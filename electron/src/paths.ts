@@ -111,6 +111,15 @@ export function getReferenceTargetsDir(): string {
   return path.join(getUserDataRoot(), "reference-targets");
 }
 
+// Bundled melody files (`*.json`). Packaged: resources/melodies (needs an
+// extraResources entry in electron-builder.yml).
+export function getMelodiesDir(): string {
+  if (app.isPackaged) {
+    return path.join(process.resourcesPath, "melodies");
+  }
+  return path.join(__dirname, "..", "..", "melodies");
+}
+
 export function getAudioDir(): string {
   return path.join(getUserDataRoot(), "audio");
 }

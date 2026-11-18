@@ -5,7 +5,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { runAnalyze, runVcCommand } from "./sidecar";
 import { buildVcArgs } from "./vcParse";
-import { getReferenceTargetsDir } from "./paths";
+import { getReferenceTargetsDir, getMelodiesDir } from "./paths";
 import { getApiKey, setApiKey, clearApiKey } from "./settings";
 import type { RecordingSummary } from "./gemini";
 import { generateInsight, regenerateWithGemini, readCachedInsight } from "./insights";
@@ -48,10 +48,43 @@ export function registerIpcHandlers(win: BrowserWindow): void {
   // The clip path never comes from the renderer: main remembers what the user
   // chose in the dialog and uses it for exactly one vc:run.
   let pickedPath: string | null = null;
-  ipcMain.handle("vc:run", (_event, args: unknown) => {
-    const argv = buildVcArgs(args, getReferenceTargetsDir(), pickedPath);
-    pickedPath = null;
-    return runVcCommand(argv);
+  // Same for a sung take: the renderer hands over bytes, main writes the temp
+  // file, uses it for one vc:run and deletes it.
+  let takePath: string | null = null;
+  const dropTake = () => {
+    if (takePath) fs.rmSync(takePath, { force: true });
+    takePath = null;
+  };
+  const listMelodies = (): { name: string; notes: unknown }[] => {
+    const dir = getMelodiesDir();
+    if (!fs.existsSync(dir)) return [];
+    return fs
+      .readdirSync(dir)
+      .filter((f) => f.endsWith(".json"))
+      .map((f) => ({
+        name: f.slice(0, -".json".length),
+        notes: JSON.parse(fs.readFileSync(path.join(dir, f), "utf-8")),
+      }));
+  };
+  ipcMain.handle("vc:setTake", (_event, audioBase64: unknown, mimeType: unknown) => {
+    if (typeof audioBase64 !== "string" || typeof mimeType !== "string") {
+      throw new Error("vc:setTake expects base64 audio and a mime type");
+    }
+    dropTake();
+    takePath = path.join(os.tmpdir(), `voicecoach-take-${randomUUID()}${extFromMimeType(mimeType)}`);
+    fs.writeFileSync(takePath, Buffer.from(audioBase64, "base64"));
+  });
+  ipcMain.handle("vc:listMelodies", listMelodies);
+  ipcMain.handle("vc:run", async (_event, args: unknown) => {
+    const melodies = { dir: getMelodiesDir(), names: listMelodies().map((m) => m.name) };
+    const argv = buildVcArgs(args, getReferenceTargetsDir(), pickedPath, takePath, melodies);
+    const cmd = argv[0];
+    if (cmd === "reference") pickedPath = null;
+    try {
+      return await runVcCommand(argv);
+    } finally {
+      if (cmd !== "reference") dropTake();
+    }
   });
   ipcMain.handle("vc:pickAudio", async () => {
     const r = await dialog.showOpenDialog(win, {

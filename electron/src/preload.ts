@@ -32,6 +32,9 @@ contextBridge.exposeInMainWorld("euphonia", {
   vc: {
     run: (args: string[]) => ipcRenderer.invoke("vc:run", args),
     pickAudio: () => ipcRenderer.invoke("vc:pickAudio"),
+    setTake: (audioBase64: string, mimeType: string) =>
+      ipcRenderer.invoke("vc:setTake", audioBase64, mimeType),
+    listMelodies: () => ipcRenderer.invoke("vc:listMelodies"),
     listTargets: () => ipcRenderer.invoke("vc:listTargets"),
   },
   setTheme: (id: string) => ipcRenderer.send("theme:set", id),

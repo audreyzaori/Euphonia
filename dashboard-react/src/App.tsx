@@ -24,6 +24,7 @@ import { RecordingCard } from "./components/RecordingCard";
 import { CheatSheet } from "./components/CheatSheet";
 import { RegisterSection } from "./components/RegisterSection";
 import { RecordButton } from "./components/RecordButton";
+import { Singing } from "./pages/Singing";
 import { ReferenceImport } from "./components/ReferenceImport";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { TitleBar } from "./components/TitleBar";
@@ -358,6 +359,12 @@ export function App() {
       <section>
         <h2 className="section-title">Reference targets</h2>
         <ReferenceImport latest={latest} />
+      </section>
+
+      {/* Singing */}
+      <section>
+        <h2 className="section-title">Singing practice</h2>
+        <Singing />
       </section>
 
       {/* 📈 Trends over time (across all recordings) */}

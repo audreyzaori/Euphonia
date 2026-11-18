@@ -1,14 +1,27 @@
 // Pure helpers for the `vc:run` sidecar channel (no electron import, so
 // scripts/test_vc_parse.js can load the compiled output).
 
-// Allow-set of renderer-callable commands. Tasks 6/7 add match/sing/range here.
-// Anything else (incl. legacy analyze.py args like --output-root) is rejected.
-const ALLOWED_FLAGS: Record<string, string[]> = { reference: ["--label"] };
+import path from "node:path";
 
-// Validates renderer-supplied args and builds the sidecar argv. For `reference`
-// the renderer sends only ["reference", "--label", text]; the clip path comes
-// from main (what the user picked in the file dialog) and --store-dir is ours.
-export function buildVcArgs(args: unknown, storeDir: string, pickedPath: string | null): string[] {
+// Allow-set of renderer-callable commands. Task 6 adds match here.
+// Anything else (incl. legacy analyze.py args like --output-root) is rejected.
+const ALLOWED_FLAGS: Record<string, string[]> = {
+  reference: ["--label"],
+  sing: ["--melody"],
+  range: [],
+};
+
+// Validates renderer-supplied args and builds the sidecar argv. The renderer
+// never supplies a filesystem path: `reference` uses the clip main got from the
+// file dialog (pickedPath), `sing`/`range` use the take main wrote to a temp
+// file (takePath), and `sing`'s melody is a *name* looked up in `melodies`.
+export function buildVcArgs(
+  args: unknown,
+  storeDir: string,
+  pickedPath: string | null,
+  takePath: string | null = null,
+  melodies: { dir: string; names: string[] } = { dir: "", names: [] },
+): string[] {
   if (!Array.isArray(args) || !args.every((a) => typeof a === "string")) {
     throw new Error("vc:run expects a string[]");
   }
@@ -16,11 +29,24 @@ export function buildVcArgs(args: unknown, storeDir: string, pickedPath: string 
   if (!Object.hasOwn(ALLOWED_FLAGS, cmd)) throw new Error(`unknown vc command: ${cmd}`);
   const bad = rest.find((a) => a.startsWith("--") && !ALLOWED_FLAGS[cmd].includes(a));
   if (bad) throw new Error(`flag not allowed: ${bad}`);
-  if (rest.length !== 2 || rest[0] !== "--label" || rest[1].startsWith("--")) {
-    throw new Error("reference expects: --label <text>");
+  if (cmd === "reference") {
+    if (rest.length !== 2 || rest[0] !== "--label" || rest[1].startsWith("--")) {
+      throw new Error("reference expects: --label <text>");
+    }
+    if (!pickedPath) throw new Error("pick an audio file first");
+    return [cmd, pickedPath, ...rest, "--store-dir", storeDir];
   }
-  if (!pickedPath) throw new Error("pick an audio file first");
-  return [cmd, pickedPath, ...rest, "--store-dir", storeDir];
+  if (cmd === "range" && rest.length !== 0) throw new Error("range expects no arguments");
+  let extra: string[] = [];
+  if (cmd === "sing") {
+    // The name must be one of the files main listed, so no separators or "..".
+    if (rest.length !== 2 || rest[0] !== "--melody" || !melodies.names.includes(rest[1])) {
+      throw new Error("sing expects: --melody <known melody name>");
+    }
+    extra = ["--melody", path.join(melodies.dir, `${rest[1]}.json`)];
+  }
+  if (!takePath) throw new Error("record a take first");
+  return [cmd, takePath, ...extra];
 }
 
 // The sidecar prints exactly one JSON object; failures are {"error": "..."}.

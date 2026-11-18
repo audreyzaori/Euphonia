@@ -10,6 +10,21 @@ export type UpdateStatus =
   | { state: "downloading"; percent: number }
   | { state: "downloaded"; version: string };
 
+export interface MelodyNote {
+  start_s: number;
+  dur_s: number;
+  midi: number;
+}
+export interface Melody {
+  name: string;
+  notes: MelodyNote[];
+}
+// Mirrors vc_analysis/cli.py's `sing` output.
+export interface SingResult {
+  notes: (MelodyNote & { median_cents_error: number | null; hit: boolean })[];
+  range: { low_hz: number; high_hz: number; low_midi: number; high_midi: number } | null;
+}
+
 // Mirrors vc_analysis/reference.py's ReferenceTarget.to_dict().
 export interface ReferenceTarget {
   id: string;
@@ -54,6 +69,8 @@ export interface EuphoniaBridge {
     run(args: string[]): Promise<unknown>;
     pickAudio(): Promise<string | null>; // file name only; main keeps the path
     listTargets(): Promise<ReferenceTarget[]>;
+    setTake(audioBase64: string, mimeType: string): Promise<void>; // main keeps the temp file
+    listMelodies(): Promise<Melody[]>;
   };
   /** Desktop only — repaints the native title bar. Absent in browser mode,
       which is why it's optional and called with `?.`. Implemented in
