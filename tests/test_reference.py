@@ -1,0 +1,61 @@
+import json
+import shutil
+import subprocess
+import sys
+
+import numpy as np
+import pytest
+
+from synth import _write, make_tone, make_vowel
+from vc_analysis.reference import NoVoicedSpeech, build_reference
+
+
+def test_pitch_stats(tmp_path):
+    p = str(tmp_path / "t.wav")
+    make_tone(p, 200, secs=2.0)
+    t = build_reference(p, "A Tone!", tmp_path / "store")
+    assert abs(t.f0_median - 200) < 3
+    assert t.f0_p10 <= t.f0_median <= t.f0_p90
+    assert t.id.startswith("a-tone-") and len(t.id.split("-")[-1]) == 6
+    assert (tmp_path / "store" / t.source_path.rsplit("\\", 1)[-1].rsplit("/", 1)[-1]).exists()
+    assert abs(float(np.median(t.contour_st))) < 0.5
+
+
+def test_formants(tmp_path):
+    p = str(tmp_path / "v.wav")
+    make_vowel(p, 180, (700, 1200, 2600), secs=1.5)
+    t = build_reference(p, "vowel", tmp_path)
+    assert t.f1 == pytest.approx(700, rel=0.15)
+
+
+@pytest.mark.parametrize("kind", ["silence", "short", "noise"])
+def test_no_voiced_speech_raises(tmp_path, kind):
+    p = str(tmp_path / "x.wav")
+    if kind == "silence":
+        make_tone(p, 0, secs=2.0)
+    elif kind == "short":
+        make_tone(p, 200, secs=0.5)
+    else:
+        _write(p, np.random.default_rng(0).standard_normal(32000), 16000)
+    with pytest.raises(NoVoicedSpeech):
+        build_reference(p, "x", tmp_path)
+
+
+def test_cli_reports_errors_as_json(tmp_path):
+    p = str(tmp_path / "s.wav")
+    make_tone(p, 0, secs=2.0)
+    r = subprocess.run(
+        [sys.executable, "analyze.py", "reference", p, "--label", "s", "--store-dir", str(tmp_path)],
+        capture_output=True, text=True,
+    )
+    assert r.returncode != 0
+    assert "error" in json.loads(r.stdout)
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+def test_stereo_mp3_input(tmp_path):
+    w = str(tmp_path / "t.wav")
+    make_tone(w, 200, secs=2.0)
+    m = str(tmp_path / "t.mp3")
+    subprocess.run(["ffmpeg", "-y", "-i", w, "-ac", "2", "-ar", "44100", m], check=True, capture_output=True)
+    assert abs(build_reference(m, "mp3", tmp_path / "s").f0_median - 200) < 3

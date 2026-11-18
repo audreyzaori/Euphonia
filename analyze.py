@@ -29,6 +29,7 @@ import os
 import shutil
 import statistics
 import subprocess
+import sys
 import tempfile
 from dataclasses import dataclass
 from datetime import datetime
@@ -597,6 +598,10 @@ def backfill(paths: Paths) -> None:
 
 
 def main() -> None:
+    if len(sys.argv) > 1 and sys.argv[1] in ("reference", "match", "sing", "range"):
+        from vc_analysis import cli
+
+        sys.exit(cli.main(sys.argv[1:]))
     parser = argparse.ArgumentParser(description="Analyze a voice training recording 💗")
     parser.add_argument("audio", nargs="?", help="Path to the audio file (mp3/m4a/wav/...)")
     parser.add_argument("--label", help="What you were trying this take")
