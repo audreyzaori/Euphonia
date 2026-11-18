@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRecorder } from "../audio/useRecorder";
 import { dropoutMessage } from "../audio/partialTake";
 import { blobToBase64 } from "../vg-bridge";
@@ -13,6 +13,7 @@ export function RecordButton({
   const [state, setState] = useState<"idle" | "recording" | "saving" | "error">("idle");
   const [label, setLabel] = useState("");
   const rec = useRecorder();
+  const stopping = useRef(false);
   useEffect(() => onRecordingChange?.(state === "recording"), [state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Headset dropped mid-take: finish through the normal stop path.
@@ -21,6 +22,7 @@ export function RecordButton({
   }, [rec.dropout]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function start() {
+    stopping.current = false;
     try {
       await rec.start();
       setState("recording");
@@ -31,6 +33,8 @@ export function RecordButton({
   }
 
   async function stop() {
+    if (stopping.current) return; // dropout effect and Stop click can race
+    stopping.current = true;
     const blob = await rec.stop();
     if (!blob) {
       setState("idle");

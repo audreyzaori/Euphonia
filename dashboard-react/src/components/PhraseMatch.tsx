@@ -18,6 +18,7 @@ function offsetWords(offset: number): string {
 export function PhraseMatch({ target }: { target: ReferenceTarget }) {
   const vc = window.euphonia.vc!;
   const rec = useRecorder();
+  const stopping = useRef(false);
   const [state, setState] = useState<"idle" | "recording" | "scoring">("idle");
   const [result, setResult] = useState<MatchResult | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -32,6 +33,7 @@ export function PhraseMatch({ target }: { target: ReferenceTarget }) {
   }
 
   async function start() {
+    stopping.current = false;
     setMessage(null);
     setResult(null);
     try {
@@ -48,6 +50,8 @@ export function PhraseMatch({ target }: { target: ReferenceTarget }) {
   }, [rec.dropout]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function stop() {
+    if (stopping.current) return; // dropout effect and Stop click can race
+    stopping.current = true;
     const blob = await rec.stop();
     if (!blob) {
       setState("idle");

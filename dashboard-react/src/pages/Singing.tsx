@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRecorder } from "../audio/useRecorder";
 import { dropoutMessage } from "../audio/partialTake";
 import { blobToBase64, type Melody, type SingResult } from "../vg-bridge";
@@ -26,6 +26,7 @@ export function Singing() {
   const [result, setResult] = useState<SingResult | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const rec = useRecorder();
+  const stopping = useRef(false);
   const [elapsed, setElapsed] = useState(0); // seconds since the mic actually started
 
   useEffect(() => {
@@ -55,6 +56,7 @@ export function Singing() {
   if (!vc) return <p className="cap">Singing practice is in the desktop app only for now.</p>;
 
   async function start() {
+    stopping.current = false;
     setMessage(null);
     setResult(null);
     try {
@@ -66,6 +68,8 @@ export function Singing() {
   }
 
   async function stop() {
+    if (stopping.current) return; // dropout effect and Stop click can race
+    stopping.current = true;
     const blob = await rec.stop();
     if (!blob) {
       setState("idle");
