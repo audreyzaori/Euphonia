@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useRecorder } from "../audio/useRecorder";
+import { dropoutMessage } from "../audio/partialTake";
 import { blobToBase64, type Melody, type SingResult } from "../vg-bridge";
 import { useThemeColors } from "../theme/ThemeProvider";
 import { FEM, GROW, zoneColor } from "../zones";
@@ -46,6 +47,11 @@ export function Singing() {
     return () => clearInterval(id);
   }, [state]);
 
+  // Headset dropped mid-take: finish through the normal stop path.
+  useEffect(() => {
+    if (rec.dropout && state === "recording") stop();
+  }, [rec.dropout]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!vc) return <p className="cap">Singing practice is in the desktop app only for now.</p>;
 
   async function start() {
@@ -61,7 +67,10 @@ export function Singing() {
 
   async function stop() {
     const blob = await rec.stop();
-    if (!blob) return;
+    if (!blob) {
+      setState("idle");
+      return;
+    }
     setState("scoring");
     try {
       await vc!.setTake(await blobToBase64(blob), blob.type);
@@ -124,6 +133,7 @@ export function Singing() {
           })}
         </p>
       )}
+      {rec.dropout && <p className="cap">{dropoutMessage(rec.dropout)}</p>}
       {message && <p className="cap">Couldn't score that take: {message}</p>}
       {result && (
         <>

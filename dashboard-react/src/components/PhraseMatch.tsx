@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRecorder } from "../audio/useRecorder";
+import { dropoutMessage } from "../audio/partialTake";
 import { blobToBase64, type MatchResult, type ReferenceTarget } from "../vg-bridge";
 import type { RecordingDetail } from "../types";
 import { ContourChart } from "./ContourChart";
@@ -41,9 +42,17 @@ export function PhraseMatch({ target }: { target: ReferenceTarget }) {
     }
   }
 
+  // Headset dropped mid-take: finish through the normal stop path.
+  useEffect(() => {
+    if (rec.dropout && state === "recording") stop();
+  }, [rec.dropout]); // eslint-disable-line react-hooks/exhaustive-deps
+
   async function stop() {
     const blob = await rec.stop();
-    if (!blob) return;
+    if (!blob) {
+      setState("idle");
+      return;
+    }
     setState("scoring");
     try {
       await vc.setTake(await blobToBase64(blob), blob.type);
@@ -89,6 +98,7 @@ export function PhraseMatch({ target }: { target: ReferenceTarget }) {
           </button>
         )}
       </div>
+      {rec.dropout && <p className="cap">{dropoutMessage(rec.dropout)}</p>}
       {message && <p className="cap">Couldn't compare that take: {message}</p>}
       {result && chart && (
         <>
