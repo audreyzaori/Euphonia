@@ -8,6 +8,7 @@ import {
   useLivePitch,
   type LiveRange,
 } from "../live/livePitch";
+import { getSavedDeviceId } from "../audio/inputDevices";
 import { useThemeColors } from "../theme/ThemeProvider";
 import { PITCH_ZONES, zoneColor } from "../zones";
 import type { ReferenceTarget } from "../vg-bridge";
@@ -25,14 +26,6 @@ function nearestNote(hz: number) {
 }
 
 const centsLabel = (c: number) => (c === 0 ? "in tune" : `${Math.abs(c)} cents ${c > 0 ? "sharp" : "flat"}`);
-
-function savedDevice(): string | undefined {
-  try {
-    return localStorage.getItem("vc:inputDevice") || undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 function savedRange(): LiveRange {
   try {
@@ -95,7 +88,7 @@ export function LiveView() {
             echoCancellation: false,
             noiseSuppression: false,
             autoGainControl: false,
-            deviceId: savedDevice(),
+            deviceId: getSavedDeviceId() ?? undefined,
           },
         }),
       );
