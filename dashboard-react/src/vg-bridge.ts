@@ -25,6 +25,14 @@ export interface SingResult {
   range: { low_hz: number; high_hz: number; low_midi: number; high_midi: number } | null;
 }
 
+// Mirrors vc_analysis/cli.py's `match` output; contour_st is the user's contour in semitones
+// relative to their own median (null = unvoiced).
+export interface MatchResult {
+  offset_semitones: number;
+  shape_error_semitones: number;
+  contour_st: (number | null)[];
+}
+
 // Mirrors vc_analysis/reference.py's ReferenceTarget.to_dict().
 export interface ReferenceTarget {
   id: string;

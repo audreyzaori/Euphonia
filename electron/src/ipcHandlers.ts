@@ -75,9 +75,15 @@ export function registerIpcHandlers(win: BrowserWindow): void {
     fs.writeFileSync(takePath, Buffer.from(audioBase64, "base64"));
   });
   ipcMain.handle("vc:listMelodies", listMelodies);
+  const targetIds = (): string[] => {
+    const dir = getReferenceTargetsDir();
+    if (!fs.existsSync(dir)) return [];
+    return fs.readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -".json".length));
+  };
   ipcMain.handle("vc:run", async (_event, args: unknown) => {
     const melodies = { dir: getMelodiesDir(), names: listMelodies().map((m) => m.name) };
-    const argv = buildVcArgs(args, getReferenceTargetsDir(), pickedPath, takePath, melodies);
+    const targets = { dir: getReferenceTargetsDir(), ids: targetIds() };
+    const argv = buildVcArgs(args, getReferenceTargetsDir(), pickedPath, takePath, melodies, targets);
     const cmd = argv[0];
     if (cmd === "reference") pickedPath = null;
     try {

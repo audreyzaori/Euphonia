@@ -26,6 +26,19 @@ assert.throws(() => buildVcArgs(["range", "C:/s.wav"], "D", null, "T", M), /rang
 assert.throws(() => buildVcArgs(["range", "--melody", "scale"], "D", null, "T", M), /flag not allowed/);
 assert.throws(() => buildVcArgs(["sing", "--melody", "scale"], "D", "P.wav", null, M), /record a take/);
 assert.throws(() => buildVcArgs(["range"], "D", null, null, M), /record a take/);
+const T = { dir: "T", ids: ["bright-ah-1a2b3c"] };
+const nodePath = require("node:path");
+assert.deepStrictEqual(buildVcArgs(["match", "--target", "bright-ah-1a2b3c"], "D", null, "TK.webm", M, T),
+  ["match", "TK.webm", "--reference", nodePath.join("T", "bright-ah-1a2b3c.json")]);
+for (const bad of ["../x", "..", "a/b", "a\b", "C:/x.json", "nope", "bright-ah-1a2b3c.json", ""]) {
+  assert.throws(() => buildVcArgs(["match", "--target", bad], "D", null, "TK", M, T), /target/);
+}
+assert.throws(() => buildVcArgs(["match", "--reference", "C:/x.json"], "D", null, "TK", M, T), /flag not allowed/);
+assert.throws(() => buildVcArgs(["match", "--target", "bright-ah-1a2b3c", "--output-root", "x"], "D", null, "TK", M, T), /flag not allowed/);
+assert.throws(() => buildVcArgs(["match", "--target", "bright-ah-1a2b3c", "--store-dir", "x"], "D", null, "TK", M, T), /flag not allowed/);
+assert.throws(() => buildVcArgs(["match", "C:/s.wav", "--target", "bright-ah-1a2b3c"], "D", null, "TK", M, T), /target/);
+assert.throws(() => buildVcArgs(["match", "--target", "bright-ah-1a2b3c"], "D", null, null, M, T), /record a take/);
+assert.throws(() => buildVcArgs(["match"], "D", null, "TK", M, T), /target/);
 assert.deepStrictEqual(parseVcOutput('{"id":"a"}', 0, ""), { id: "a" });
 assert.throws(() => parseVcOutput('{"error":"no voice"}', 1, ""), /no voice/);
 assert.throws(() => parseVcOutput("", 1, "boom"), /boom/);

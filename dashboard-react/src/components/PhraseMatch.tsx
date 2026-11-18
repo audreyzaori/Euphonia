@@ -1,0 +1,104 @@
+import { useMemo, useRef, useState } from "react";
+import { useRecorder } from "../audio/useRecorder";
+import { blobToBase64, type MatchResult, type ReferenceTarget } from "../vg-bridge";
+import type { RecordingDetail } from "../types";
+import { ContourChart } from "./ContourChart";
+
+const hzAt = (target: ReferenceTarget, st: number) => target.f0_median * 2 ** (st / 12);
+
+function offsetWords(offset: number): string {
+  if (Math.abs(offset) < 0.5) return "about the same register as the reference";
+  const n = Math.max(1, Math.round(Math.abs(offset)));
+  return `about ${n} semitone${n === 1 ? "" : "s"} ${offset < 0 ? "lower" : "higher"} than the reference`;
+}
+
+// Hear a saved reference, sing the phrase, and see the two contours together.
+export function PhraseMatch({ target }: { target: ReferenceTarget }) {
+  const vc = window.euphonia.vc!;
+  const rec = useRecorder();
+  const [state, setState] = useState<"idle" | "recording" | "scoring">("idle");
+  const [result, setResult] = useState<MatchResult | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const audio = useRef<HTMLAudioElement | null>(null);
+
+  function hear() {
+    audio.current?.pause();
+    // Served by the app:// protocol from the reference-targets folder (file name only).
+    const file = target.source_path.split(/[\/]/).pop()!;
+    audio.current = new Audio(`app://dashboard/reference-targets/${encodeURIComponent(file)}`);
+    audio.current.play().catch((e) => setMessage(`Couldn't play the reference: ${e}`));
+  }
+
+  async function start() {
+    setMessage(null);
+    setResult(null);
+    try {
+      await rec.start();
+      setState("recording");
+    } catch (e) {
+      setMessage(`Couldn't open the microphone: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  async function stop() {
+    const blob = await rec.stop();
+    if (!blob) return;
+    setState("scoring");
+    try {
+      await vc.setTake(await blobToBase64(blob), blob.type);
+      setResult((await vc.run(["match", "--target", target.id])) as MatchResult);
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : String(e));
+    } finally {
+      setState("idle");
+    }
+  }
+
+  const chart = useMemo(() => {
+    if (!result) return null;
+    const n = result.contour_st.length;
+    const detail: RecordingDetail = {
+      register_floor_hz: 0,
+      semitone_ref_hz: target.f0_median,
+      duration_s: 1,
+      time_step: 1 / Math.max(n, 1),
+      frames: {
+        t: result.contour_st.map((_, i) => i / Math.max(n - 1, 1)),
+        hz: result.contour_st.map((st) =>
+          st == null ? null : hzAt(target, result.offset_semitones + st),
+        ),
+      },
+      phrases: [],
+      summary: {} as RecordingDetail["summary"],
+    };
+    const k = Math.ceil(target.contour_st.length / 200);
+    return { detail, overlay: target.contour_st.filter((_, i) => i % k === 0).map((st) => hzAt(target, st)) };
+  }, [result, target]);
+
+  return (
+    <div style={{ margin: "12px 0" }}>
+      <b>{target.label}</b>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "6px 0" }}>
+        <button className="settings-btn" onClick={hear}>Hear reference</button>
+        {state === "recording" ? (
+          <button className="settings-btn" onClick={stop}>Stop</button>
+        ) : (
+          <button className="settings-btn" disabled={state === "scoring"} onClick={start}>
+            {state === "scoring" ? "Listening…" : "Practice this phrase"}
+          </button>
+        )}
+      </div>
+      {message && <p className="cap">Couldn't compare that take: {message}</p>}
+      {result && chart && (
+        <>
+          <p>
+            Your take sat {offsetWords(result.offset_semitones)}. Its shape differed by about{" "}
+            {result.shape_error_semitones.toFixed(1)} semitones on average once register is lined up.
+          </p>
+          <ContourChart detail={chart.detail} overlay={chart.overlay} plain />
+          <p className="cap">Solid line: your take. Dashed line: the reference. A compass, not a verdict.</p>
+        </>
+      )}
+    </div>
+  );
+}

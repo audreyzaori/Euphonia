@@ -3,24 +3,27 @@
 
 import path from "node:path";
 
-// Allow-set of renderer-callable commands. Task 6 adds match here.
+// Allow-set of renderer-callable commands.
 // Anything else (incl. legacy analyze.py args like --output-root) is rejected.
 const ALLOWED_FLAGS: Record<string, string[]> = {
   reference: ["--label"],
   sing: ["--melody"],
   range: [],
+  match: ["--target"],
 };
 
 // Validates renderer-supplied args and builds the sidecar argv. The renderer
 // never supplies a filesystem path: `reference` uses the clip main got from the
 // file dialog (pickedPath), `sing`/`range` use the take main wrote to a temp
-// file (takePath), and `sing`'s melody is a *name* looked up in `melodies`.
+// file (takePath), and `sing`'s melody is a *name* looked up in `melodies`, and `match`'s
+// --target is an *id* looked up in `targets`.
 export function buildVcArgs(
   args: unknown,
   storeDir: string,
   pickedPath: string | null,
   takePath: string | null = null,
   melodies: { dir: string; names: string[] } = { dir: "", names: [] },
+  targets: { dir: string; ids: string[] } = { dir: "", ids: [] },
 ): string[] {
   if (!Array.isArray(args) || !args.every((a) => typeof a === "string")) {
     throw new Error("vc:run expects a string[]");
@@ -44,6 +47,13 @@ export function buildVcArgs(
       throw new Error("sing expects: --melody <known melody name>");
     }
     extra = ["--melody", path.join(melodies.dir, `${rest[1]}.json`)];
+  }
+  if (cmd === "match") {
+    // Same rule as melodies: only ids main listed, so no separators or "..".
+    if (rest.length !== 2 || rest[0] !== "--target" || !targets.ids.includes(rest[1])) {
+      throw new Error("match expects: --target <known reference id>");
+    }
+    extra = ["--reference", path.join(targets.dir, `${rest[1]}.json`)];
   }
   if (!takePath) throw new Error("record a take first");
   return [cmd, takePath, ...extra];

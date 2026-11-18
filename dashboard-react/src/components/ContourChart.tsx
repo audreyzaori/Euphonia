@@ -6,6 +6,11 @@ import { useThemeColors } from "../theme/ThemeProvider";
 interface Props {
   detail: RecordingDetail;
   femThreshold?: number; // Hz that reads feminine (for the soft pink band)
+  // Optional second line (Hz, spread evenly across the chart's duration), drawn dashed.
+  overlay?: (number | null)[];
+  // Neutral drawing for comparisons (phrase matching): no register floor or zone bands,
+  // and the main line is never painted in the below-floor blue.
+  plain?: boolean;
 }
 
 // The pitch contour over time, with the register floor drawn across it.
@@ -13,7 +18,7 @@ interface Props {
 // so register breaks at phrase endings jump out visually. Phrase boundaries
 // are marked with soft dividers and a dot under each ending (pink = landed in
 // register, blue = fell out).
-export function ContourChart({ detail, femThreshold = 165 }: Props) {
+export function ContourChart({ detail, femThreshold = 165, overlay, plain = false }: Props) {
   const colors = useThemeColors();
   // The viewBox tracks the rendered width so the scale stays near 1:1 and the
   // 9-10 unit labels below land at 9-10 real pixels. A fixed 900 made them
@@ -49,9 +54,9 @@ export function ContourChart({ detail, femThreshold = 165 }: Props) {
   const { t, hz } = detail.frames;
   const dur = detail.duration_s || t[t.length - 1] || 1;
 
-  const voiced = hz.filter((v): v is number => v != null);
-  const maxHz = Math.max(220, ...voiced, femThreshold) * 1.05;
-  const minHz = Math.min(80, floor - 20, ...voiced);
+  const voiced = hz.filter((v): v is number => v != null).concat((overlay ?? []).filter((v): v is number => v != null));
+  const maxHz = plain ? Math.max(...voiced) * 1.05 : Math.max(220, ...voiced, femThreshold) * 1.05;
+  const minHz = plain ? Math.min(...voiced) * 0.95 : Math.min(80, floor - 20, ...voiced);
 
   const x = (time: number) => pad.l + (time / dur) * iw;
   const y = (f: number) =>
@@ -68,7 +73,7 @@ export function ContourChart({ detail, femThreshold = 165 }: Props) {
       cur = null;
       continue;
     }
-    const below = f < floor;
+    const below = !plain && f < floor;
     if (!cur || cur.below !== below) {
       cur = { below, pts: [] };
       segs.push(cur);
@@ -78,13 +83,25 @@ export function ContourChart({ detail, femThreshold = 165 }: Props) {
   const toPath = (pts: [number, number][]) =>
     pts.map((p, k) => `${k ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
 
-  const yTicks = [minHz, floor, femThreshold, maxHz].filter(
+  const overlaySegs: [number, number][][] = [];
+  let ocur: [number, number][] | null = null;
+  (overlay ?? []).forEach((f, i, a) => {
+    if (f == null) {
+      ocur = null;
+      return;
+    }
+    if (!ocur) overlaySegs.push((ocur = []));
+    ocur.push([x((i / Math.max(a.length - 1, 1)) * dur), y(f)]);
+  });
+
+  const yTicks = (plain ? [minHz, maxHz] : [minHz, floor, femThreshold, maxHz]).filter(
     (v, i, a) => a.indexOf(v) === i && v <= maxHz && v >= minHz,
   );
 
   return (
     <div ref={wrapRef} className="contour-wrap">
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="contour">
+      {!plain && (<>
       {/* feminine band (soft pink, above the fem threshold) */}
       <rect
         x={pad.l}
@@ -117,6 +134,7 @@ export function ContourChart({ detail, femThreshold = 165 }: Props) {
       <text x={W - pad.r} y={y(floor) - 5} fontSize="10" fill={colors.zoneMascInk} textAnchor="end">
         register floor {floor} Hz
       </text>
+      </>)}
 
       {/* phrase dividers */}
       {detail.phrases.map((p, k) => (
@@ -150,11 +168,24 @@ export function ContourChart({ detail, femThreshold = 165 }: Props) {
           key={`s${k}`}
           d={toPath(s.pts)}
           fill="none"
-          stroke={s.below ? colors.zoneMascInk : zoneColor(FEM, colors)}
+          stroke={plain ? colors.accent : s.below ? colors.zoneMascInk : zoneColor(FEM, colors)}
           strokeWidth={s.below ? 3 : 2.4}
           strokeLinecap="round"
           strokeLinejoin="round"
           opacity={s.below ? 1 : 0.9}
+        />
+      ))}
+
+      {overlaySegs.map((pts, k) => (
+        <path
+          key={`o${k}`}
+          d={toPath(pts)}
+          fill="none"
+          stroke={colors.inkSoft}
+          strokeWidth={2}
+          strokeDasharray="6 4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
       ))}
 

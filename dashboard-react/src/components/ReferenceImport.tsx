@@ -3,6 +3,7 @@ import type { Recording } from "../types";
 import type { ReferenceTarget } from "../vg-bridge";
 import { fmt } from "../zones";
 import { StatCard } from "./StatCard";
+import { PhraseMatch } from "./PhraseMatch";
 
 const formantLine = (f: (number | null)[]) =>
   `F1 ${fmt(f[0])} · F2 ${fmt(f[1])} · F3 ${fmt(f[2])} Hz`;
@@ -85,6 +86,9 @@ export function ReferenceImport({ latest }: { latest: Recording | null }) {
           </div>
         ))}
       </div>
+      {targets.map((t) => (
+        <PhraseMatch key={t.id} target={t} />
+      ))}
     </>
   );
 }

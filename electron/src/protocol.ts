@@ -2,7 +2,7 @@ import { net, protocol } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { getAudioDir, getAnalysisDir, getRecordingsJsonPath, getRendererDistDir } from "./paths";
+import { getReferenceTargetsDir, getAudioDir, getAnalysisDir, getRecordingsJsonPath, getRendererDistDir } from "./paths";
 
 export function registerAppProtocolScheme(): void {
   protocol.registerSchemesAsPrivileged([
@@ -23,7 +23,8 @@ function isDynamicPath(pathname: string): boolean {
   return (
     pathname === "recordings.json" ||
     pathname.startsWith("audio/") ||
-    pathname.startsWith("analysis/")
+    pathname.startsWith("analysis/") ||
+    pathname.startsWith("reference-targets/")
   );
 }
 
@@ -59,6 +60,17 @@ export function registerAppProtocolHandler(): void {
         const relative = pathname.slice("audio/".length);
         const filePath = resolveWithinBase(getAudioDir(), relative);
         if (!filePath) {
+          return new Response("Forbidden", { status: 403 });
+        }
+        if (!fs.existsSync(filePath)) {
+          return new Response("Not found", { status: 404 });
+        }
+        return net.fetch(pathToFileURL(filePath).toString());
+      } else if (pathname.startsWith("reference-targets/")) {
+        // Imported clips for "hear the reference". Target JSON stays behind vc:listTargets.
+        const relative = pathname.slice("reference-targets/".length);
+        const filePath = resolveWithinBase(getReferenceTargetsDir(), relative);
+        if (!filePath || relative.toLowerCase().endsWith(".json")) {
           return new Response("Forbidden", { status: 403 });
         }
         if (!fs.existsSync(filePath)) {
