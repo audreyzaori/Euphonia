@@ -8,7 +8,7 @@ async function openMic(): Promise<MediaStream> {
     try {
       return await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: id } } });
     } catch (e) {
-      const name = e instanceof DOMException ? e.name : "";
+      const name = (e as { name?: string }).name;
       if (name !== "OverconstrainedError" && name !== "NotFoundError") throw e;
     }
   }

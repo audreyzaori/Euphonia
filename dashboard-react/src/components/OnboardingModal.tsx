@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ThemePicker } from "./ThemePicker";
+import { InputDevicePicker } from "./InputDevicePicker";
 
 const GUIDE_STEPS = [
   ["Go to Google AI Studio", "aistudio.google.com/apikey"],
@@ -84,6 +85,7 @@ export function OnboardingModal({
       <div className="modal onboarding">
         <h2>⚙️ Settings</h2>
         <ThemePicker />
+        <InputDevicePicker />
         <h3>💗 Gemini key (optional)</h3>
         <p>
           Euphonia already writes a short insight for every take — no setup needed.
