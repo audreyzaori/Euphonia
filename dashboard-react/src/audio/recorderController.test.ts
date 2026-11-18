@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { RecorderController } from "./recorderController";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { RecorderController, openMic, RAW_AUDIO } from "./recorderController";
 import { dropoutMessage, type Dropout } from "./partialTake";
 
 class FakeTrack extends EventTarget {
@@ -101,5 +101,32 @@ describe("RecorderController", () => {
     tracks[0].end();
     expect(drops).toEqual([]);
     expect(recs[1].state).toBe("recording");
+  });
+});
+
+describe("openMic constraints", () => {
+  const raw = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+  function stubMedia(getUserMedia: ReturnType<typeof vi.fn>, saved: string | null) {
+    vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } });
+    vi.stubGlobal("localStorage", { getItem: () => saved });
+  }
+
+  it("records unprocessed audio with the default device", async () => {
+    const gum = vi.fn().mockResolvedValue({});
+    stubMedia(gum, null);
+    await openMic();
+    expect(gum).toHaveBeenCalledWith({ audio: raw });
+    expect(RAW_AUDIO).toEqual(raw);
+  });
+
+  it("keeps the processing off for the saved device and for the fallback", async () => {
+    const gum = vi
+      .fn()
+      .mockRejectedValueOnce({ name: "OverconstrainedError" })
+      .mockResolvedValue({});
+    stubMedia(gum, "dev1");
+    await openMic();
+    expect(gum).toHaveBeenNthCalledWith(1, { audio: { ...raw, deviceId: { exact: "dev1" } } });
+    expect(gum).toHaveBeenNthCalledWith(2, { audio: raw });
   });
 });

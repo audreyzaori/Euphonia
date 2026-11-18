@@ -6,9 +6,15 @@ import { StatCard } from "./StatCard";
 import { PhraseMatch } from "./PhraseMatch";
 
 const formantLine = (f: (number | null)[]) =>
-  `F1 ${fmt(f[0])} · F2 ${fmt(f[1])} · F3 ${fmt(f[2])} Hz`;
+  `F1 ${fmt(f[0])} · F2 ${fmt(f[1])} · F3 ≈ ${fmt(f[2])} (rough) Hz`;
 
-export function ReferenceImport({ latest }: { latest: Recording | null }) {
+export function ReferenceImport({
+  latest,
+  onRecordingChange,
+}: {
+  latest: Recording | null;
+  onRecordingChange?: (recording: boolean) => void;
+}) {
   const vc = window.euphonia.vc;
   const [targets, setTargets] = useState<ReferenceTarget[]>([]);
   const [label, setLabel] = useState("");
@@ -67,7 +73,7 @@ export function ReferenceImport({ latest }: { latest: Recording | null }) {
               title={`Target: ${t.label}`}
               value={t.f0_median}
               unit="Hz"
-              sub={`range ${fmt(t.f0_p10)}–${fmt(t.f0_p90)} Hz · ${formantLine([t.f1, t.f2, t.f3])}`}
+              sub={`typical range (p10–p90) ${fmt(t.f0_p10)}–${fmt(t.f0_p90)} Hz · ${formantLine([t.f1, t.f2, t.f3])}`}
             />
             <StatCard
               title="Your latest take"
@@ -75,7 +81,7 @@ export function ReferenceImport({ latest }: { latest: Recording | null }) {
               unit="Hz"
               sub={
                 latest
-                  ? `range ${fmt(latest.pitch.min_hz)}–${fmt(latest.pitch.max_hz)} Hz · ${formantLine([
+                  ? `min–max ${fmt(latest.pitch.min_hz)}–${fmt(latest.pitch.max_hz)} Hz · ${formantLine([
                       latest.formants.f1_hz,
                       latest.formants.f2_hz,
                       latest.formants.f3_hz,
@@ -87,7 +93,7 @@ export function ReferenceImport({ latest }: { latest: Recording | null }) {
         ))}
       </div>
       {targets.map((t) => (
-        <PhraseMatch key={t.id} target={t} />
+        <PhraseMatch key={t.id} target={t} onRecordingChange={onRecordingChange} />
       ))}
     </>
   );

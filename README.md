@@ -127,7 +127,7 @@ uv run scripts/build_sidecar.py && uv run scripts/smoke_sidecar.py   # frozen si
 
 ## Building the desktop app
 
-Prerequisites: **uv** (Python), **Node + npm**, and **ffmpeg** on your PATH for the dev build steps below. The packaged app bundles its own copy of ffmpeg for end users.
+Prerequisites: **uv** (Python), **Node + npm**, and **ffmpeg** on your PATH for the dev build steps below. The packaged app bundles ffmpeg once you stage it (see Voice Coach additions); wav files work without it.
 
 ```fish
 # 1. Build the dashboard UI

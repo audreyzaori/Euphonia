@@ -15,7 +15,7 @@ Renderer -> main -> child process, one-shot per call, no long-lived process.
   - Env: `PYTHONIOENCODING=utf-8` (required, see section 6), `FFMPEG_BIN` when packaged.
 - Output does NOT come back over stdout. `analyze.py` writes `<userData>/recordings.json`, `audio/NNN.ext`, `analysis/<id>.json`; stdout is human text only; the promise resolves on exit 0 and rejects with stderr on non-zero. The renderer then calls `onRecorded()` and reloads recordings.json.
 - Other IPC channels: `recordings:delete|deleteAll|export`, `updates:install` and `updates:status` (event), `settings:getStatus|setKey|clearKey`, `insights:get|generate|regenerateWithGemini`, `theme:set` (send).
-- Implication for new subcommands: `analyze.py` is a flat argparse CLI (positional `audio`, `--backfill`, no subparsers). New subcommands need argparse subparsers that keep the legacy form working, or a first-arg dispatch. A subcommand that must return data should print JSON on stdout, and `sidecar.ts` needs a variant that captures stdout (today `runAnalyze` returns `Promise<void>`). Add the matching `ipcMain.handle`, `preload.ts` entry and `window.euphonia` typing.
+- Implication for new subcommands: `analyze.py` is a flat argparse CLI (positional `audio`, `--backfill`, no subparsers). New subcommands need a first-arg dispatch (chosen) that keeps the legacy form working, or argparse subparsers. A subcommand that must return data should print JSON on stdout, and `sidecar.ts` needs a variant that captures stdout (today `runAnalyze` returns `Promise<void>`). Add the matching `ipcMain.handle`, `preload.ts` entry and `window.euphonia` typing.
 
 ## 2. Pitch and formants (`analyze.py`, 692 lines, single file)
 
@@ -63,12 +63,14 @@ Renderer -> main -> child process, one-shot per call, no long-lived process.
 
 ## Decision
 
-**GO.** The fork is a sound base: it builds cleanly, existing tests pass, the sidecar pattern (IPC -> spawn `analyze.py` -> files in userData) is simple and extendable, and parselmouth is already wired in. Required adjustments, not blockers: make pitch floor/ceiling configurable (500 Hz is too low for singing), add argparse subparsers and a stdout-JSON variant of `runAnalyze`, set up pytest/vitest, install ffmpeg for dev recording, and decide whether browser (Pyodide) mode is out of scope for new features.
+**GO.** The fork is a sound base: it builds cleanly, existing tests pass, the sidecar pattern (IPC -> spawn `analyze.py` -> files in userData) is simple and extendable, and parselmouth is already wired in. Required adjustments, not blockers: make pitch floor/ceiling configurable (500 Hz is too low for singing), dispatch on `sys.argv[1]` (chosen over argparse subparsers; the legacy form stays untouched) and add a stdout-JSON variant of `runAnalyze`, set up pytest/vitest, install ffmpeg for dev recording, and decide whether browser (Pyodide) mode is out of scope for new features.
 
 ## Final status (Voice Coach, Task 9)
 
 Verified automatically: `uv run pytest`, `dashboard-react` `npm test` and `npm run build`, electron `npm run build`, all `scripts/test_*`, and the frozen sidecar (`uv run scripts/smoke_sidecar.py`: `reference`, `match`, `sing`, `range`, error exits and the legacy `--output-root` run, with PYTHONIOENCODING unset). `vc_analysis` is collected via `--collect-submodules`; `melodies/` ships as `resources/melodies` (matches `getMelodiesDir`).
 
 Not built: the installer needs a static `ffmpeg.exe` at `electron/resources/ffmpeg/ffmpeg.exe` (owner to stage; also required at runtime for webm takes).
+
+Update 2026-11-18: takes now record unprocessed audio (echo cancellation, noise suppression and auto gain off, as in the live view), so loudness/shimmer baselines differ from older takes.
 
 Pending owner verification (needs GUI, mic, A50 headset): pick the device in Settings; record 10 s; switch the headset off mid-take and check the "kept N seconds" message and the partial take; a take cut under 1 s; unplugged saved device; singing the scale; live view; reference import and phrase match with a real clip; teleprompter feel; install the packaged app and run it offline with no Gemini key.

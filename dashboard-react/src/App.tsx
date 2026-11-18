@@ -64,6 +64,7 @@ export function App() {
   );
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [practicing, setPracticing] = useState(false); // a Singing / phrase-match take is recording
 
   function refetchRecordings() {
     const load = isBrowserMode
@@ -166,7 +167,7 @@ export function App() {
       </header>
 
       <RecordButton onRecorded={refetchRecordings} onRecordingChange={setRecording} />
-      <Teleprompter running={recording} />
+      <Teleprompter running={recording || practicing} />
 
       {error && (
         <div className="empty">
@@ -362,13 +363,13 @@ export function App() {
       {/* 🎯 Reference targets */}
       <section>
         <h2 className="section-title">Reference targets</h2>
-        <ReferenceImport latest={latest} />
+        <ReferenceImport latest={latest} onRecordingChange={setPracticing} />
       </section>
 
       {/* Singing */}
       <section>
         <h2 className="section-title">Singing practice</h2>
-        <Singing />
+        <Singing onRecordingChange={setPracticing} />
       </section>
 
       {/* Live pitch */}

@@ -15,7 +15,13 @@ function offsetWords(offset: number): string {
 }
 
 // Hear a saved reference, sing the phrase, and see the two contours together.
-export function PhraseMatch({ target }: { target: ReferenceTarget }) {
+export function PhraseMatch({
+  target,
+  onRecordingChange,
+}: {
+  target: ReferenceTarget;
+  onRecordingChange?: (recording: boolean) => void;
+}) {
   const vc = window.euphonia.vc!;
   const rec = useRecorder();
   const stopping = useRef(false);
@@ -23,6 +29,7 @@ export function PhraseMatch({ target }: { target: ReferenceTarget }) {
   const [result, setResult] = useState<MatchResult | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => onRecordingChange?.(state === "recording"), [state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function hear() {
     audio.current?.pause();
@@ -59,8 +66,8 @@ export function PhraseMatch({ target }: { target: ReferenceTarget }) {
     }
     setState("scoring");
     try {
-      await vc.setTake(await blobToBase64(blob), blob.type);
-      setResult((await vc.run(["match", "--target", target.id])) as MatchResult);
+      const token = await vc.setTake(await blobToBase64(blob), blob.type);
+      setResult((await vc.run(["match", "--target", target.id], token)) as MatchResult);
     } catch (e) {
       setMessage(e instanceof Error ? e.message : String(e));
     } finally {

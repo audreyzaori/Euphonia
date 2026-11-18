@@ -74,10 +74,10 @@ export interface EuphoniaBridge {
   /** Desktop only (absent in browser mode): Voice Coach sidecar commands.
       `run` resolves with the JSON the sidecar prints; rejects with its error. */
   vc?: {
-    run(args: string[]): Promise<unknown>;
+    run(args: string[], takeToken?: string): Promise<unknown>; // sing/range/match need setTake's token
     pickAudio(): Promise<string | null>; // file name only; main keeps the path
     listTargets(): Promise<ReferenceTarget[]>;
-    setTake(audioBase64: string, mimeType: string): Promise<void>; // main keeps the temp file
+    setTake(audioBase64: string, mimeType: string): Promise<string>; // main keeps the temp file; returns an opaque token
     listMelodies(): Promise<Melody[]>;
   };
   /** Desktop only — repaints the native title bar. Absent in browser mode,

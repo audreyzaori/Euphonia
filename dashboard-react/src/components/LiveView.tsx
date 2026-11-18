@@ -9,6 +9,7 @@ import {
   type LiveRange,
 } from "../live/livePitch";
 import { getSavedDeviceId } from "../audio/inputDevices";
+import { RAW_AUDIO } from "../audio/recorderController";
 import { useThemeColors } from "../theme/ThemeProvider";
 import { PITCH_ZONES, zoneColor } from "../zones";
 import type { ReferenceTarget } from "../vg-bridge";
@@ -85,9 +86,7 @@ export function LiveView() {
       setStream(
         await navigator.mediaDevices.getUserMedia({
           audio: {
-            echoCancellation: false,
-            noiseSuppression: false,
-            autoGainControl: false,
+            ...RAW_AUDIO,
             deviceId: getSavedDeviceId() ?? undefined,
           },
         }),
@@ -224,7 +223,7 @@ export function LiveView() {
           : hz === null || note === null
             ? "no voice detected"
             : `${note.name} · ${Math.round(hz)} Hz`}
-        {note && <span className="cap"> {centsLabel(note.cents)}</span>}
+        {note && <span className="cap"> approximate · {centsLabel(note.cents)}</span>}
       </p>
       <canvas
         ref={canvasRef}

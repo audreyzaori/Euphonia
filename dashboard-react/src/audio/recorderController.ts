@@ -1,18 +1,21 @@
 import { getSavedDeviceId } from "./inputDevices";
 import { partialTake, type Dropout } from "./partialTake";
 
+// Browser processing would distort pitch, loudness and brightness; live view uses the same.
+export const RAW_AUDIO = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+
 // Saved device first; if it is unplugged, fall back to the system default.
 export async function openMic(): Promise<MediaStream> {
   const id = getSavedDeviceId();
   if (id) {
     try {
-      return await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: id } } });
+      return await navigator.mediaDevices.getUserMedia({ audio: { ...RAW_AUDIO, deviceId: { exact: id } } });
     } catch (e) {
       const name = (e as { name?: string }).name;
       if (name !== "OverconstrainedError" && name !== "NotFoundError") throw e;
     }
   }
-  return navigator.mediaDevices.getUserMedia({ audio: true });
+  return navigator.mediaDevices.getUserMedia({ audio: RAW_AUDIO });
 }
 
 export type Deps = {

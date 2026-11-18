@@ -4,6 +4,7 @@ import { dropoutMessage } from "../audio/partialTake";
 import { blobToBase64, type Melody, type SingResult } from "../vg-bridge";
 import { useThemeColors } from "../theme/ThemeProvider";
 import { FEM, GROW, zoneColor } from "../zones";
+import { playTones } from "../audio/pitchTone";
 
 const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const noteName = (midi: number) => {
@@ -17,7 +18,7 @@ function errorLabel(cents: number | null): string {
   return Math.abs(c) < 1 ? "right on" : `${Math.abs(c)} cents ${c > 0 ? "sharp" : "flat"}`;
 }
 
-export function Singing() {
+export function Singing({ onRecordingChange }: { onRecordingChange?: (recording: boolean) => void }) {
   const vc = window.euphonia.vc;
   const colors = useThemeColors();
   const [melodies, setMelodies] = useState<Melody[]>([]);
@@ -27,6 +28,9 @@ export function Singing() {
   const [message, setMessage] = useState<string | null>(null);
   const rec = useRecorder();
   const stopping = useRef(false);
+  const [playing, setPlaying] = useState(false);
+  const player = useRef<{ stop: () => void } | null>(null);
+  useEffect(() => () => player.current?.stop(), []);
   const [elapsed, setElapsed] = useState(0); // seconds since the mic actually started
 
   useEffect(() => {
@@ -39,6 +43,17 @@ export function Singing() {
   }, [vc]);
 
   const melody = melodies.find((m) => m.name === name);
+  const notes = Array.isArray(melody?.notes) ? melody.notes : [];
+
+  useEffect(() => onRecordingChange?.(state === "recording"), [state]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function hear(tones: [number, number][]) {
+    if (!tones.length) return;
+    setPlaying(true);
+    const p = playTones(tones);
+    player.current = p;
+    p.done.finally(() => setPlaying(false));
+  }
 
   useEffect(() => {
     if (state !== "recording") return;
@@ -77,8 +92,8 @@ export function Singing() {
     }
     setState("scoring");
     try {
-      await vc!.setTake(await blobToBase64(blob), blob.type);
-      setResult((await vc!.run(["sing", "--melody", name])) as SingResult);
+      const token = await vc!.setTake(await blobToBase64(blob), blob.type);
+      setResult((await vc!.run(["sing", "--melody", name], token)) as SingResult);
     } catch (e) {
       setMessage(e instanceof Error ? e.message : String(e));
     } finally {
@@ -108,6 +123,20 @@ export function Singing() {
             </option>
           ))}
         </select>
+        <button
+          className="settings-btn"
+          disabled={!notes.length || state !== "idle" || playing}
+          onClick={() => hear([[notes[0].midi, 1.5]])}
+        >
+          Hear starting note
+        </button>
+        <button
+          className="settings-btn"
+          disabled={!notes.length || state !== "idle" || playing}
+          onClick={() => hear(notes.map((n) => [n.midi, n.dur_s]))}
+        >
+          Hear melody
+        </button>
         {state === "recording" ? (
           <button className="settings-btn" onClick={stop}>Stop</button>
         ) : (
@@ -117,9 +146,9 @@ export function Singing() {
         )}
       </div>
       {melodies.length === 0 && <p className="cap">No melodies found.</p>}
-      {melody && (
+      {notes.length > 0 && (
         <p style={{ fontSize: 28, fontWeight: 600, lineHeight: 1.5, letterSpacing: 1 }}>
-          {melody.notes.map((n, i) => {
+          {notes.map((n, i) => {
             const now = state === "recording" && elapsed >= n.start_s && elapsed < n.start_s + n.dur_s;
             return (
               <span
