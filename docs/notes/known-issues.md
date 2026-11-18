@@ -1,0 +1,46 @@
+# Known issues and owner decisions (from the build review, 2026-11-18)
+
+Deferred minor findings from per-task reviews, kept so they are not lost. Each line starts with the task that raised it.
+
+-   Parked observation: F3 measured ~2139 vs 2600 requested on synthetic vowel (F1 730 vs 700 ok) — F3 unreliable.
+- Task 5: minor (deferred): F3 shown as firm number in ReferenceImport.tsx:140-141 (measured 18% low) — drop or label rough
+- Task 5: minor (deferred): target p10-p90 "range" vs take min-max "range" same label, ReferenceImport.tsx:203/211
+- Task 5: minor (deferred): ffmpeg-missing error cryptic (reference.py to_wav_mono FileNotFoundError) -> friendly message
+- Task 5: minor (deferred): cli.py KeyError for unknown command gives {"error":"'match'"}; use COMMANDS.get (Tasks 6/7 fill the dict)
+- Task 5: minor (deferred): argparse --help/errors bypass JSON contract (cli.py)
+- Task 5: minor (deferred): one corrupt target .json hides all targets (ipcHandlers.ts vc:listTargets)
+- Task 5: minor (deferred): to_wav_mono temp dir never deleted (copies analyze.py leak)
+- Task 5: minor (deferred): test_reference.py runs "analyze.py" relative to cwd; hand-split path; test_vc_parse.js needs prior electron build
+- Task 7: minor (deferred): vc:setTake payload unbounded (cap ~50MB)
+- Task 7: minor (deferred): take temp file survives if buildVcArgs throws or no run follows setTake
+- Task 7: minor (deferred): vc:run reads/parses every melody JSON on every call (incl. reference); one bad melody breaks reference import
+- Task 7: minor (deferred): melody notes not validated; non-array JSON could crash Singing.tsx
+- Task 7: minor (deferred): vocal_range raises IndexError on empty voiced list (CLI guards it)
+- Task 7: minor (deferred): mic stream not stopped on unmount mid-recording
+- Task 7: minor (deferred): no octave-off test
+- Task 6: minor (deferred): protocol.ts:473 .json refusal bypassable on Windows (x.json. / ::$DATA), route untested in test_protocol_paths.js; better allow-list audio extensions
+- Task 6: minor (deferred): ContourChart time bases differ (user line includes silence gaps; reference contour voiced-only)
+- Task 6: minor (deferred): match.py _thin keeps first not last point; empty/None contour_st -> cryptic error (guard with NoVoicedSpeech)
+- Task 6: minor (deferred): no test over the 300-point DTW cap
+- Task 6: minor (deferred): PhraseMatch.tsx:247 `if (!blob) return` leaves UI stuck on "Stop"
+- Task 6: minor (deferred): ipcHandlers.ts:403 take temp file not dropped if buildVcArgs throws (pre-existing pattern, also sing/range)
+- Task 3: minor (deferred): RecordButton effect returns callback value implicitly + eslint-disable on deps; reduced-motion step can hide up to 39px at end; matchMedia read once; no current-position highlight (brief Step 5 mentioned; not in refinement); invalid stored wpm falls back to 120 instead of clamping
+- Task 8: minor (deferred): canvas ignores devicePixelRatio; mic not released when track ends (device unplugged); aria-valuenow not clamped; hook has no test
+- Task 2: minor (deferred): InputDevicePicker "Saved device not found" flashes before enumeration resolves / on failure (need loaded flag); labels stay "Microphone N" until next devicechange, empty deviceId entries could duplicate keys; <h3> inside <label> invalid, no role=status; dropout notice uses rec-error class and only shows in idle state; Singing scores partial take vs full melody without saying missed notes count; no 1001 ms boundary test, no tests for listInputDevices label fallback / get/saveDeviceId
+- Task 2: observation for owner hardware test: drivers that keep the track alive sending silence won't fire `ended`.
+- Task 9: minor (deferred): README Building section still says packaged app bundles ffmpeg (pre-existing contradiction with new section); README test commands assume electron build ran; electron-builder.yml line 1 points at Gyan full_build URL (pre-existing; provenance is owner's call); error-case smoke coverage is thin.
+
+## Parked after the final review (5 minors)
+- "Hear melody" does not disable Record, so with speakers a take can capture the reference tone.
+- `practicing` (teleprompter running state) is last-writer-wins across PhraseMatch and Singing.
+- `will-quit` cleanup (`fs.rmSync`) may throw EBUSY if a sidecar still holds the take.
+- Negative or zero `dur_s` passes melody validation.
+- "Hear melody" ignores `start_s` rests.
+- The main RecordButton path (recordings:create -> legacy analyze.py) still shows a raw error when ffmpeg is missing for a webm take; `pickedPath` is one shared slot for `reference`.
+
+## Owner decisions not taken
+- Saving singing and phrase-match results with dates (spec: "saved sessions"), and a vocal range profile beyond per-take low/high (the `range` command has no screen).
+- Transposition-invariant singing scoring.
+- A way to delete reference targets and their copied clips.
+- Recorder block duplicated across RecordButton, Singing and PhraseMatch.
+- Publishing license (Praat/Parselmouth are GPL).
