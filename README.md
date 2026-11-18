@@ -100,6 +100,31 @@ The difference from the other two paths is where insights come from. Rather than
 
 If that sounds like more than you want, use the desktop app above instead.
 
+## Voice Coach additions
+
+This fork adds practice tools on top of Euphonia (desktop app only; the browser/Pyodide build does not include them):
+
+- **Teleprompter** for reading a passage while you record.
+- **Reference clips as targets**: import an audio clip of a voice you like and keep its pitch contour as a target.
+- **Phrase matching**: record the same phrase and see the pitch offset and contour shape error against a target.
+- **Singing scoring and vocal range**: sing a bundled melody (`melodies/`) and get per-note hits and cents error, plus your range.
+- **Live pitch/brightness view** while you speak.
+- **Input device picker** in Settings, and a **partial take** is kept if the headset drops out mid-recording.
+
+**ffmpeg is required for recording in the packaged app.** MediaRecorder produces webm, which is converted with a static `ffmpeg.exe` staged at `electron/resources/ffmpeg/ffmpeg.exe` (not committed; see `electron/electron-builder.yml`). Without it the installer cannot be built and recordings cannot be decoded. WAV input does not need it.
+
+Tests:
+
+```
+uv run pytest
+cd dashboard-react && npm test
+node scripts/test_protocol_paths.js && node scripts/test_theme_tokens.js && node scripts/test_vc_parse.js
+node --experimental-strip-types scripts/test_file_name.mjs   # Node >= 22.18 runs it without the flag
+uv run scripts/build_sidecar.py && uv run scripts/smoke_sidecar.py   # frozen sidecar check
+```
+
+**License note:** Praat and Parselmouth are GPL, so a distributed build is likely effectively GPL even though Euphonia's own code is MIT. The license decision for publishing is still open, and nothing has been published.
+
 ## Building the desktop app
 
 Prerequisites: **uv** (Python), **Node + npm**, and **ffmpeg** on your PATH for the dev build steps below. The packaged app bundles its own copy of ffmpeg for end users.

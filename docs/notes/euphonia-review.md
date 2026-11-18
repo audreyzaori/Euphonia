@@ -64,3 +64,11 @@ Renderer -> main -> child process, one-shot per call, no long-lived process.
 ## Decision
 
 **GO.** The fork is a sound base: it builds cleanly, existing tests pass, the sidecar pattern (IPC -> spawn `analyze.py` -> files in userData) is simple and extendable, and parselmouth is already wired in. Required adjustments, not blockers: make pitch floor/ceiling configurable (500 Hz is too low for singing), add argparse subparsers and a stdout-JSON variant of `runAnalyze`, set up pytest/vitest, install ffmpeg for dev recording, and decide whether browser (Pyodide) mode is out of scope for new features.
+
+## Final status (Voice Coach, Task 9)
+
+Verified automatically: `uv run pytest`, `dashboard-react` `npm test` and `npm run build`, electron `npm run build`, all `scripts/test_*`, and the frozen sidecar (`uv run scripts/smoke_sidecar.py`: `reference`, `match`, `sing`, `range`, error exits and the legacy `--output-root` run, with PYTHONIOENCODING unset). `vc_analysis` is collected via `--collect-submodules`; `melodies/` ships as `resources/melodies` (matches `getMelodiesDir`).
+
+Not built: the installer needs a static `ffmpeg.exe` at `electron/resources/ffmpeg/ffmpeg.exe` (owner to stage; also required at runtime for webm takes).
+
+Pending owner verification (needs GUI, mic, A50 headset): pick the device in Settings; record 10 s; switch the headset off mid-take and check the "kept N seconds" message and the partial take; a take cut under 1 s; unplugged saved device; singing the scale; live view; reference import and phrase match with a real clip; teleprompter feel; install the packaged app and run it offline with no Gemini key.

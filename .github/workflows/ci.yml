@@ -31,6 +31,11 @@ jobs:
       - name: Test protocol path containment (resolveWithinBase)
         run: node scripts/test_protocol_paths.js
 
+      - name: Test vc:run arg validation and file names
+        run: |
+          node scripts/test_vc_parse.js
+          node --experimental-strip-types scripts/test_file_name.mjs
+
       - name: Test theme tokens (parity + contrast)
         run: node scripts/test_theme_tokens.js
 
@@ -40,3 +45,10 @@ jobs:
         run: |
           uv sync
           uv run scripts/test_analyze_paths.py
+
+      - name: Python tests
+        run: uv run pytest
+
+      - name: Dashboard tests
+        working-directory: dashboard-react
+        run: npm test

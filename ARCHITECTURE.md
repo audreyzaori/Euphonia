@@ -793,7 +793,9 @@ load re-downloads Pyodide + the wheel (~28MB) each time a cache is cleared.
   `nsis.artifactName` for `electron-updater`), `resources/icon.ico` +
   `resources/licenses/` (real, committed assets), `resources/ffmpeg/` (gitignored,
   fetched manually — see the source URL comment in `electron-builder.yml`).
-- `scripts/` — `build_sidecar.py` (freezes `analyze.py` via PyInstaller),
+- `scripts/` — `build_sidecar.py` (freezes `analyze.py` via PyInstaller, incl. `vc_analysis`),
+  `smoke_sidecar.py` (runs the frozen exe on every command; `uv run scripts/smoke_sidecar.py`),
+  `test_vc_parse.js` + `test_file_name.mjs` (Voice Coach arg-validation and file-name checks),
   `_rthook_utf8_stdio.py` (a PyInstaller runtime hook fixing a Windows-only frozen-exe
   stdio encoding bug), `test_analyze_paths.py` + `test_protocol_paths.js` (the two
   small committed regression checks — `analyze.py`'s `resolve_paths()` branching and
