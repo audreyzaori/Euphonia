@@ -1,11 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRecorder } from "../audio/useRecorder";
 import { blobToBase64 } from "../vg-bridge";
 
-export function RecordButton({ onRecorded }: { onRecorded: () => void }) {
+export function RecordButton({
+  onRecorded,
+  onRecordingChange,
+}: {
+  onRecorded: () => void;
+  onRecordingChange?: (recording: boolean) => void;
+}) {
   const [state, setState] = useState<"idle" | "recording" | "saving" | "error">("idle");
   const [label, setLabel] = useState("");
   const rec = useRecorder();
+  useEffect(() => onRecordingChange?.(state === "recording"), [state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function start() {
     try {

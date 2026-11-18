@@ -24,6 +24,7 @@ import { RecordingCard } from "./components/RecordingCard";
 import { CheatSheet } from "./components/CheatSheet";
 import { RegisterSection } from "./components/RegisterSection";
 import { RecordButton } from "./components/RecordButton";
+import { Teleprompter } from "./components/Teleprompter";
 import { Singing } from "./pages/Singing";
 import { ReferenceImport } from "./components/ReferenceImport";
 import { ThemeToggle } from "./components/ThemeToggle";
@@ -61,6 +62,7 @@ export function App() {
     null,
   );
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [recording, setRecording] = useState(false);
 
   function refetchRecordings() {
     const load = isBrowserMode
@@ -162,7 +164,8 @@ export function App() {
         )}
       </header>
 
-      <RecordButton onRecorded={refetchRecordings} />
+      <RecordButton onRecorded={refetchRecordings} onRecordingChange={setRecording} />
+      <Teleprompter running={recording} />
 
       {error && (
         <div className="empty">
