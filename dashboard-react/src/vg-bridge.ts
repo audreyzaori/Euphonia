@@ -23,6 +23,10 @@ export interface Melody {
 export interface SingResult {
   notes: (MelodyNote & { median_cents_error: number | null; hit: boolean })[];
   range: { low_hz: number; high_hz: number; low_midi: number; high_midi: number } | null;
+  mode: "exact" | "relative";
+  transposition_cents: number | null;
+  transposition_semitones: number | null;
+  summary: { hits: number; voiced: number; total: number; mean_abs_cents: number | null };
 }
 
 // Mirrors vc_analysis/cli.py's `match` output; contour_st is the user's contour in semitones

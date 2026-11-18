@@ -1,0 +1,66 @@
+import type { Session, SessionInput } from "../vg-bridge";
+
+export type Kind = "sing" | "match";
+
+// Sessions arrive newest first (vc.listSessions); the series is oldest first.
+export function progressSeries(sessions: Session[], kind: Kind): { date: string; value: number }[] {
+  const out: { date: string; value: number }[] = [];
+  for (const s of sessions) {
+    if (s.kind !== kind) continue;
+    let value: number | null | undefined;
+    if (kind === "sing") {
+      value = s.voiced && s.hits != null ? s.hits / s.voiced : null;
+    } else {
+      value = s.shape_error_semitones;
+    }
+    if (value != null && Number.isFinite(value)) out.push({ date: s.date, value });
+  }
+  return out.reverse();
+}
+
+const median = (xs: number[]) => {
+  const a = [...xs].sort((p, q) => p - q);
+  const m = a.length >> 1;
+  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+};
+
+export function headline(sessions: Session[], kind: Kind): string {
+  const vals = progressSeries(sessions, kind).map((p) => p.value);
+  if (vals.length === 0 && sessions.length === 0) {
+    return "No results yet — record a take to start your progress.";
+  }
+  if (vals.length < 2) return "First result saved — your trend appears after your next take.";
+  const latest = vals[vals.length - 1];
+  const diff = latest - median(vals.slice(0, -1));
+  if (kind === "sing") {
+    if (diff > 0.05) return "a bit steadier than your earlier takes";
+    if (diff >= -0.05) return "about the same as your earlier takes";
+    return "a little lower than your usual today, that happens — notes are a compass, not a grade";
+  }
+  if (diff < -0.2) return "closer to the reference than your earlier takes";
+  if (diff <= 0.2) return "about as close as your earlier takes";
+  return "a little further today — try the phrase once more";
+}
+
+export function describeTransposition(cents: number | null): string {
+  if (cents === null || !Number.isFinite(cents)) return "";
+  if (Math.abs(cents) < 50) return "right on the written pitch";
+  const n = Math.max(1, Math.round(Math.abs(cents) / 100));
+  return `about ${n} semitone${n === 1 ? "" : "s"} ${cents > 0 ? "higher" : "lower"} than written`;
+}
+
+export function formatDate(iso: string, locale?: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
+}
+
+// Auto-save a scored take. Returns null on success or a readable error; never throws.
+export async function saveTake(input: SessionInput): Promise<string | null> {
+  try {
+    const r = await window.euphonia.vc!.saveSession(input);
+    return "error" in r ? r.error : null;
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+}

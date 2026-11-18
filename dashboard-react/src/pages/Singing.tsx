@@ -5,6 +5,19 @@ import { blobToBase64, type Melody, type SingResult } from "../vg-bridge";
 import { useThemeColors } from "../theme/ThemeProvider";
 import { FEM, GROW, zoneColor } from "../zones";
 import { playTones, type Note } from "../audio/pitchTone";
+import { describeTransposition, saveTake } from "../lib/progress";
+
+type SingMode = "exact" | "relative";
+const MODE_KEY = "vc:singMode";
+function loadMode(): SingMode {
+  try {
+    const v = localStorage.getItem(MODE_KEY);
+    if (v === "exact" || v === "relative") return v;
+  } catch {
+    /* storage unavailable */
+  }
+  return "relative";
+}
 
 const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const noteName = (midi: number) => {
@@ -18,7 +31,13 @@ function errorLabel(cents: number | null): string {
   return Math.abs(c) < 1 ? "right on" : `${Math.abs(c)} cents ${c > 0 ? "sharp" : "flat"}`;
 }
 
-export function Singing({ onRecordingChange }: { onRecordingChange?: (id: string, recording: boolean) => void }) {
+export function Singing({
+  onRecordingChange,
+  onSaved,
+}: {
+  onRecordingChange?: (id: string, recording: boolean) => void;
+  onSaved?: () => void;
+}) {
   const vc = window.euphonia.vc;
   const colors = useThemeColors();
   const [melodies, setMelodies] = useState<Melody[]>([]);
@@ -26,6 +45,9 @@ export function Singing({ onRecordingChange }: { onRecordingChange?: (id: string
   const [state, setState] = useState<"idle" | "recording" | "scoring">("idle");
   const [result, setResult] = useState<SingResult | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [mode, setMode] = useState<SingMode>(loadMode);
+  const [resultMode, setResultMode] = useState<SingMode>("relative"); // what was asked for this take
+  const [saveNote, setSaveNote] = useState<string | null>(null);
   const rec = useRecorder();
   const stopping = useRef(false);
   const [playing, setPlaying] = useState(false);
@@ -83,6 +105,7 @@ export function Singing({ onRecordingChange }: { onRecordingChange?: (id: string
     stopHearing(); // never record our own reference tone
     setMessage(null);
     setResult(null);
+    setSaveNote(null);
     try {
       await rec.start();
       setState("recording");
@@ -102,7 +125,26 @@ export function Singing({ onRecordingChange }: { onRecordingChange?: (id: string
     setState("scoring");
     try {
       const token = await vc!.setTake(await blobToBase64(blob), blob.type);
-      setResult((await vc!.run(["sing", "--melody", name], token)) as SingResult);
+      const r = (await vc!.run(
+        ["sing", "--melody", name, ...(mode === "relative" ? ["--relative"] : [])],
+        token,
+      )) as SingResult;
+      setResultMode(mode);
+      setResult(r);
+      const err = await saveTake({
+        kind: "sing",
+        label: name,
+        mode: r.mode,
+        hits: r.summary.hits,
+        voiced: r.summary.voiced,
+        total: r.summary.total,
+        mean_abs_cents: r.summary.mean_abs_cents,
+        transposition_cents: r.transposition_cents,
+        low_hz: r.range?.low_hz ?? null,
+        high_hz: r.range?.high_hz ?? null,
+      });
+      setSaveNote(err ? `Couldn't save this result: ${err}` : "Saved to your progress");
+      if (!err) onSaved?.();
     } catch (e) {
       setMessage(e instanceof Error ? e.message : String(e));
     } finally {
@@ -132,6 +174,25 @@ export function Singing({ onRecordingChange }: { onRecordingChange?: (id: string
             </option>
           ))}
         </select>
+        <label className="cap" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          Scoring
+          <select
+            value={mode}
+            onChange={(e) => {
+              const v = e.target.value === "exact" ? "exact" : "relative";
+              setMode(v);
+              try {
+                localStorage.setItem(MODE_KEY, v);
+              } catch {
+                /* storage unavailable */
+              }
+            }}
+            disabled={state !== "idle"}
+          >
+            <option value="exact">Exact pitch</option>
+            <option value="relative">In my own key</option>
+          </select>
+        </label>
         <button
           className="settings-btn"
           disabled={!notes.length || state !== "idle"}
@@ -179,6 +240,18 @@ export function Singing({ onRecordingChange }: { onRecordingChange?: (id: string
       {message && <p className="cap">Couldn't score that take: {message}</p>}
       {result && (
         <>
+          <p>
+            You landed <b>{result.summary.hits}</b> of <b>{result.summary.total}</b> notes.
+            {result.mode === "relative" && result.transposition_cents !== null && (
+              <> You sang {describeTransposition(result.transposition_cents)}.</>
+            )}
+          </p>
+          {resultMode === "relative" && result.mode === "exact" && (
+            <p className="cap">
+              Not enough sung notes to find your key, so this was scored against the written pitch
+            </p>
+          )}
+          {saveNote && <p className="cap" role="status">{saveNote}</p>}
           {result.range && (
             <p>
               Your range this take: <b>{noteName(result.range.low_midi)}</b> to{" "}

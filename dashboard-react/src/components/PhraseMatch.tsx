@@ -5,6 +5,7 @@ import { blobToBase64, type MatchResult, type ReferenceTarget } from "../vg-brid
 import type { RecordingDetail } from "../types";
 import { ContourChart } from "./ContourChart";
 import { fileNameOf } from "../fileName";
+import { saveTake } from "../lib/progress";
 
 const hzAt = (target: ReferenceTarget, st: number) => target.f0_median * 2 ** (st / 12);
 
@@ -18,9 +19,11 @@ function offsetWords(offset: number): string {
 export function PhraseMatch({
   target,
   onRecordingChange,
+  onSaved,
 }: {
   target: ReferenceTarget;
   onRecordingChange?: (id: string, recording: boolean) => void;
+  onSaved?: () => void;
 }) {
   const vc = window.euphonia.vc!;
   const rec = useRecorder();
@@ -28,6 +31,7 @@ export function PhraseMatch({
   const [state, setState] = useState<"idle" | "recording" | "scoring">("idle");
   const [result, setResult] = useState<MatchResult | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [saveNote, setSaveNote] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   const id = useId();
   useEffect(() => {
@@ -47,6 +51,7 @@ export function PhraseMatch({
     stopping.current = false;
     setMessage(null);
     setResult(null);
+    setSaveNote(null);
     try {
       await rec.start();
       setState("recording");
@@ -71,7 +76,16 @@ export function PhraseMatch({
     setState("scoring");
     try {
       const token = await vc.setTake(await blobToBase64(blob), blob.type);
-      setResult((await vc.run(["match", "--target", target.id], token)) as MatchResult);
+      const r = (await vc.run(["match", "--target", target.id], token)) as MatchResult;
+      setResult(r);
+      const err = await saveTake({
+        kind: "match",
+        label: target.label,
+        offset_semitones: r.offset_semitones,
+        shape_error_semitones: r.shape_error_semitones,
+      });
+      setSaveNote(err ? `Couldn't save this result: ${err}` : "Saved to your progress");
+      if (!err) onSaved?.();
     } catch (e) {
       setMessage(e instanceof Error ? e.message : String(e));
     } finally {
@@ -121,6 +135,7 @@ export function PhraseMatch({
             Your take sat {offsetWords(result.offset_semitones)}. Its shape differed by about{" "}
             {result.shape_error_semitones.toFixed(1)} semitones on average once register is lined up.
           </p>
+          {saveNote && <p className="cap" role="status">{saveNote}</p>}
           <ContourChart detail={chart.detail} overlay={chart.overlay} plain />
           <p className="cap">Solid line: your take. Dashed line: the reference. A compass, not a verdict.</p>
         </>

@@ -27,6 +27,7 @@ import { RegisterSection } from "./components/RegisterSection";
 import { RecordButton } from "./components/RecordButton";
 import { Teleprompter } from "./components/Teleprompter";
 import { Singing } from "./pages/Singing";
+import { Progress } from "./components/Progress";
 import { LiveView } from "./components/LiveView";
 import { ReferenceImport } from "./components/ReferenceImport";
 import { ThemeToggle } from "./components/ThemeToggle";
@@ -71,6 +72,10 @@ export function App() {
     (id: string, on: boolean) => setPracticeIds((s) => setActive(s, id, on)),
     [],
   );
+
+  // bumped after every saved result so Progress reloads
+  const [refreshKey, setRefreshKey] = useState(0);
+  const onSaved = useCallback(() => setRefreshKey((k) => k + 1), []);
 
   function refetchRecordings() {
     const load = isBrowserMode
@@ -369,13 +374,19 @@ export function App() {
       {/* 🎯 Reference targets */}
       <section>
         <h2 className="section-title">Reference targets</h2>
-        <ReferenceImport latest={latest} onRecordingChange={reportPracticing} />
+        <ReferenceImport latest={latest} onRecordingChange={reportPracticing} onSaved={onSaved} />
       </section>
 
       {/* Singing */}
       <section>
         <h2 className="section-title">Singing practice</h2>
-        <Singing onRecordingChange={reportPracticing} />
+        <Singing onRecordingChange={reportPracticing} onSaved={onSaved} />
+      </section>
+
+      {/* Saved singing / phrase-match results */}
+      <section>
+        <h2 className="section-title">Progress</h2>
+        <Progress refreshKey={refreshKey} />
       </section>
 
       {/* Live pitch */}

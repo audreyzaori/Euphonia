@@ -11,9 +11,11 @@ const formantLine = (f: (number | null)[]) =>
 export function ReferenceImport({
   latest,
   onRecordingChange,
+  onSaved,
 }: {
   latest: Recording | null;
   onRecordingChange?: (id: string, recording: boolean) => void;
+  onSaved?: () => void;
 }) {
   const vc = window.euphonia.vc;
   const [targets, setTargets] = useState<ReferenceTarget[]>([]);
@@ -93,7 +95,7 @@ export function ReferenceImport({
         ))}
       </div>
       {targets.map((t) => (
-        <PhraseMatch key={t.id} target={t} onRecordingChange={onRecordingChange} />
+        <PhraseMatch key={t.id} target={t} onRecordingChange={onRecordingChange} onSaved={onSaved} />
       ))}
     </>
   );
