@@ -30,7 +30,7 @@ contextBridge.exposeInMainWorld("euphonia", {
     install: () => ipcRenderer.invoke("updates:install"),
   },
   vc: {
-    run: (args: string[]) => ipcRenderer.invoke("vc:run", args),
+    run: (args: string[], takeToken?: string) => ipcRenderer.invoke("vc:run", args, takeToken),
     pickAudio: () => ipcRenderer.invoke("vc:pickAudio"),
     setTake: (audioBase64: string, mimeType: string) =>
       ipcRenderer.invoke("vc:setTake", audioBase64, mimeType),

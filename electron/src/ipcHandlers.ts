@@ -1,10 +1,10 @@
-import { ipcMain, BrowserWindow, dialog } from "electron";
+import { app, ipcMain, BrowserWindow, dialog } from "electron";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { runAnalyze, runVcCommand } from "./sidecar";
-import { buildVcArgs } from "./vcParse";
+import { buildVcArgs, isValidMelody, takeFor } from "./vcParse";
 import { getReferenceTargetsDir, getMelodiesDir } from "./paths";
 import { getApiKey, setApiKey, clearApiKey } from "./settings";
 import type { RecordingSummary } from "./gemini";
@@ -48,48 +48,57 @@ export function registerIpcHandlers(win: BrowserWindow): void {
   // The clip path never comes from the renderer: main remembers what the user
   // chose in the dialog and uses it for exactly one vc:run.
   let pickedPath: string | null = null;
-  // Same for a sung take: the renderer hands over bytes, main writes the temp
-  // file, uses it for one vc:run and deletes it.
-  let takePath: string | null = null;
-  const dropTake = () => {
-    if (takePath) fs.rmSync(takePath, { force: true });
-    takePath = null;
+  // Same for a sung take: the renderer hands over bytes and gets an opaque token;
+  // main keeps token -> temp file, so concurrent takes never touch each other's
+  // file, and each run deletes only its own.
+  const takes = new Map<string, string>();
+  const dropTake = (token: unknown) => {
+    const p = typeof token === "string" ? takes.get(token) : undefined;
+    if (p) fs.rmSync(p, { force: true });
+    if (typeof token === "string") takes.delete(token);
   };
-  const listMelodies = (): { name: string; notes: unknown }[] => {
-    const dir = getMelodiesDir();
+  app.on("will-quit", () => [...takes.keys()].forEach(dropTake));
+  // Unreadable or malformed files are skipped so one bad file never hides the rest.
+  const readJsonDir = (dir: string): { id: string; data: unknown }[] => {
     if (!fs.existsSync(dir)) return [];
-    return fs
-      .readdirSync(dir)
-      .filter((f) => f.endsWith(".json"))
-      .map((f) => ({
-        name: f.slice(0, -".json".length),
-        notes: JSON.parse(fs.readFileSync(path.join(dir, f), "utf-8")),
-      }));
+    const out: { id: string; data: unknown }[] = [];
+    for (const f of fs.readdirSync(dir).filter((f) => f.endsWith(".json"))) {
+      try {
+        out.push({ id: f.slice(0, -".json".length), data: JSON.parse(fs.readFileSync(path.join(dir, f), "utf-8")) });
+      } catch {
+        /* skip */
+      }
+    }
+    return out;
   };
+  const listMelodies = () =>
+    readJsonDir(getMelodiesDir())
+      .filter((m) => isValidMelody(m.data))
+      .map((m) => ({ name: m.id, notes: m.data }));
   ipcMain.handle("vc:setTake", (_event, audioBase64: unknown, mimeType: unknown) => {
     if (typeof audioBase64 !== "string" || typeof mimeType !== "string") {
       throw new Error("vc:setTake expects base64 audio and a mime type");
     }
-    dropTake();
-    takePath = path.join(os.tmpdir(), `voicecoach-take-${randomUUID()}${extFromMimeType(mimeType)}`);
-    fs.writeFileSync(takePath, Buffer.from(audioBase64, "base64"));
+    const token = randomUUID();
+    const p = path.join(os.tmpdir(), `voicecoach-take-${randomUUID()}${extFromMimeType(mimeType)}`);
+    fs.writeFileSync(p, Buffer.from(audioBase64, "base64"));
+    takes.set(token, p);
+    return token;
   });
   ipcMain.handle("vc:listMelodies", listMelodies);
-  const targetIds = (): string[] => {
-    const dir = getReferenceTargetsDir();
-    if (!fs.existsSync(dir)) return [];
-    return fs.readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -".json".length));
-  };
-  ipcMain.handle("vc:run", async (_event, args: unknown) => {
-    const melodies = { dir: getMelodiesDir(), names: listMelodies().map((m) => m.name) };
-    const targets = { dir: getReferenceTargetsDir(), ids: targetIds() };
-    const argv = buildVcArgs(args, getReferenceTargetsDir(), pickedPath, takePath, melodies, targets);
-    const cmd = argv[0];
-    if (cmd === "reference") pickedPath = null;
+  ipcMain.handle("vc:run", async (_event, args: unknown, takeToken?: unknown) => {
     try {
+      const cmd = Array.isArray(args) ? args[0] : undefined;
+      const melodies = { dir: getMelodiesDir(), names: cmd === "sing" ? listMelodies().map((m) => m.name) : [] };
+      const targets = {
+        dir: getReferenceTargetsDir(),
+        ids: cmd === "match" ? readJsonDir(getReferenceTargetsDir()).map((t) => t.id) : [],
+      };
+      const argv = buildVcArgs(args, getReferenceTargetsDir(), pickedPath, takeFor(takes, takeToken), melodies, targets);
+      if (cmd === "reference") pickedPath = null;
       return await runVcCommand(argv);
     } finally {
-      if (cmd !== "reference") dropTake();
+      dropTake(takeToken);
     }
   });
   ipcMain.handle("vc:pickAudio", async () => {
@@ -101,12 +110,7 @@ export function registerIpcHandlers(win: BrowserWindow): void {
     return pickedPath ? path.basename(pickedPath) : null;
   });
   ipcMain.handle("vc:listTargets", () => {
-    const dir = getReferenceTargetsDir();
-    if (!fs.existsSync(dir)) return [];
-    return fs
-      .readdirSync(dir)
-      .filter((f) => f.endsWith(".json"))
-      .map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf-8")));
+    return readJsonDir(getReferenceTargetsDir()).map((t) => t.data);
   });
 
   ipcMain.handle("updates:install", () => installUpdate());

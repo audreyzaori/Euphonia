@@ -107,11 +107,15 @@ def to_wav_mono(src: Path) -> Path:
     """Convert any audio file to a temp mono WAV for analysis via ffmpeg."""
     tmp = Path(tempfile.mkdtemp()) / "analysis.wav"
     ffmpeg_bin = os.environ.get("FFMPEG_BIN", "ffmpeg")
-    subprocess.run(
-        [ffmpeg_bin, "-y", "-i", str(src), "-ac", "1", "-ar", "44100", str(tmp)],
-        check=True,
-        capture_output=True,
-    )
+    try:
+        subprocess.run(
+            [ffmpeg_bin, "-y", "-i", str(src), "-ac", "1", "-ar", "44100", str(tmp)],
+            check=True,
+            capture_output=True,
+        )
+    except BaseException:
+        shutil.rmtree(tmp.parent, ignore_errors=True)  # don't leak the folder on failure
+        raise
     return tmp
 
 

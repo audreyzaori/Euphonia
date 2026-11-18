@@ -30,3 +30,32 @@ def test_make_vowel_pitches_at_f0(tmp_path):
     p = tmp_path / "v.wav"
     make_vowel(str(p), 150, (700, 1200, 2500))
     assert abs(statistics.median(_voiced(p)) - 150) < 3
+
+
+def test_missing_ffmpeg_is_readable_and_leaves_no_temp_folder(tmp_path, monkeypatch):
+    import subprocess
+    import tempfile
+    import pytest
+    from vc_analysis.cli import main
+    from vc_analysis.pitch import FfmpegMissing, wav_for
+
+    made = []
+    real_mkdtemp = tempfile.mkdtemp
+    monkeypatch.setattr(tempfile, "mkdtemp", lambda *a, **k: made.append(real_mkdtemp(*a, **k)) or made[-1])
+
+    def no_ffmpeg(*a, **k):
+        raise FileNotFoundError(2, "The system cannot find the file specified")
+
+    monkeypatch.setattr(subprocess, "run", no_ffmpeg)
+    src = tmp_path / "take.webm"
+    src.write_bytes(b"x")
+    with pytest.raises(FfmpegMissing, match="ffmpeg not found"):
+        with wav_for(src):
+            pass
+    assert made and not any(__import__("os").path.exists(d) for d in made)
+
+    import json
+    out = []
+    monkeypatch.setattr("builtins.print", lambda s: out.append(s))
+    assert main(["range", str(src)]) == 1
+    assert "ffmpeg not found" in json.loads(out[0])["error"]

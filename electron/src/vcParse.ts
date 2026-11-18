@@ -59,6 +59,21 @@ export function buildVcArgs(
   return [cmd, takePath, ...extra];
 }
 
+// A take is addressed by the opaque token setTake returned; unknown/stale -> null,
+// which buildVcArgs reports as "record a take first".
+export function takeFor(takes: Map<string, string>, token: unknown): string | null {
+  return typeof token === "string" ? (takes.get(token) ?? null) : null;
+}
+
+// A melody file is an array of {start_s, dur_s, midi} numbers.
+export function isValidMelody(x: unknown): boolean {
+  return (
+    Array.isArray(x) &&
+    x.length > 0 &&
+    x.every((n) => n && ["start_s", "dur_s", "midi"].every((k) => Number.isFinite((n as Record<string, unknown>)[k])))
+  );
+}
+
 // The sidecar prints exactly one JSON object; failures are {"error": "..."}.
 export function parseVcOutput(stdout: string, code: number | null, stderr: string): unknown {
   let parsed: unknown;

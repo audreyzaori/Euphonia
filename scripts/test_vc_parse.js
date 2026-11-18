@@ -2,7 +2,7 @@
 // then `node scripts/test_vc_parse.js`.
 "use strict";
 const assert = require("node:assert");
-const { buildVcArgs, parseVcOutput } = require("../electron/dist/vcParse.js");
+const { buildVcArgs, parseVcOutput, takeFor, isValidMelody } = require("../electron/dist/vcParse.js");
 
 assert.deepStrictEqual(buildVcArgs(["reference", "--label", "x"], "D", "P.wav"),
   ["reference", "P.wav", "--label", "x", "--store-dir", "D"]);
@@ -16,7 +16,7 @@ const M = { dir: "M", names: ["scale", "my-song"] };
 assert.deepStrictEqual(buildVcArgs(["sing", "--melody", "scale"], "D", null, "T.webm", M),
   ["sing", "T.webm", "--melody", require("node:path").join("M", "scale.json")]);
 assert.deepStrictEqual(buildVcArgs(["range"], "D", null, "T.webm", M), ["range", "T.webm"]);
-for (const bad of ["../x", "..", "a/b", "a\b", "C:/x.json", "nope", "scale.json", ""]) {
+for (const bad of ["../x", "..", "a/b", "a\\b", "C:/x.json", "nope", "scale.json", ""]) {
   assert.throws(() => buildVcArgs(["sing", "--melody", bad], "D", null, "T", M), /melody/);
 }
 assert.throws(() => buildVcArgs(["sing", "--melody", "scale", "--output-root", "x"], "D", null, "T", M), /flag not allowed/);
@@ -30,7 +30,7 @@ const T = { dir: "T", ids: ["bright-ah-1a2b3c"] };
 const nodePath = require("node:path");
 assert.deepStrictEqual(buildVcArgs(["match", "--target", "bright-ah-1a2b3c"], "D", null, "TK.webm", M, T),
   ["match", "TK.webm", "--reference", nodePath.join("T", "bright-ah-1a2b3c.json")]);
-for (const bad of ["../x", "..", "a/b", "a\b", "C:/x.json", "nope", "bright-ah-1a2b3c.json", ""]) {
+for (const bad of ["../x", "..", "a/b", "a\\b", "C:/x.json", "nope", "bright-ah-1a2b3c.json", ""]) {
   assert.throws(() => buildVcArgs(["match", "--target", bad], "D", null, "TK", M, T), /target/);
 }
 assert.throws(() => buildVcArgs(["match", "--reference", "C:/x.json"], "D", null, "TK", M, T), /flag not allowed/);
@@ -43,4 +43,13 @@ assert.deepStrictEqual(parseVcOutput('{"id":"a"}', 0, ""), { id: "a" });
 assert.throws(() => parseVcOutput('{"error":"no voice"}', 1, ""), /no voice/);
 assert.throws(() => parseVcOutput("", 1, "boom"), /boom/);
 assert.throws(() => parseVcOutput('{"id":"a"}', 3, "oops"), /oops/);
+const takes = new Map([["tok-1", "A.webm"], ["tok-2", "B.webm"]]);
+assert.strictEqual(takeFor(takes, "tok-1"), "A.webm");
+assert.strictEqual(takeFor(takes, "tok-2"), "B.webm");
+for (const bad of ["stale", undefined, 5, null, "C:/x.webm"]) assert.strictEqual(takeFor(takes, bad), null);
+assert.throws(() => buildVcArgs(["range"], "D", null, takeFor(takes, "stale"), M), /record a take/);
+assert.strictEqual(isValidMelody([{ start_s: 0, dur_s: 1, midi: 60 }]), true);
+for (const bad of [{}, "x", [], [null], [{ start_s: 0, dur_s: 1 }], [{ start_s: 0, dur_s: "1", midi: 60 }], { notes: [] }]) {
+  assert.strictEqual(isValidMelody(bad), false);
+}
 console.log("[OK] vc parse tests passed");

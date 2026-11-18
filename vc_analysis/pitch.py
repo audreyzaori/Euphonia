@@ -8,6 +8,10 @@ import parselmouth
 import analyze
 
 
+class FfmpegMissing(Exception):
+    pass
+
+
 @contextmanager
 def wav_for(path):
     """Yield a wav for `path`; non-wav input is converted and its temp folder removed afterwards."""
@@ -15,7 +19,13 @@ def wav_for(path):
     if src.suffix.lower() == ".wav":
         yield src
         return
-    wav = analyze.to_wav_mono(src)
+    try:
+        wav = analyze.to_wav_mono(src)  # removes its own temp folder if it fails
+    except FileNotFoundError as e:
+        raise FfmpegMissing(
+            "ffmpeg not found - install ffmpeg or stage electron/resources/ffmpeg/ffmpeg.exe; "
+            "wav files work without it"
+        ) from e
     try:
         yield wav
     finally:
