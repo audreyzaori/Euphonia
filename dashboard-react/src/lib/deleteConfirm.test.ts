@@ -29,3 +29,11 @@ test("deleting is not re-entrant and ignores ask/cancel/confirm", () => {
 test("confirm without a confirmation does nothing", () => {
   expect(confirmReducer(idle, { type: "confirm" })).toBe(idle);
 });
+
+test("a take turning busy closes that target's confirmation only", () => {
+  expect(confirmReducer({ phase: "confirming", id: "a" }, { type: "busy", id: "a" })).toEqual(idle);
+  const other: ConfirmState = { phase: "confirming", id: "a" };
+  expect(confirmReducer(other, { type: "busy", id: "b" })).toBe(other);
+  const d: ConfirmState = { phase: "deleting", id: "a" };
+  expect(confirmReducer(d, { type: "busy", id: "a" })).toBe(d);
+});

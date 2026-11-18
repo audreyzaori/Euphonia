@@ -67,7 +67,12 @@ export function ReferenceImport({
     }
   }
 
+  useEffect(() => {
+    for (const id of busyIds) dispatch({ type: "busy", id });
+  }, [busyIds]);
+
   async function removeTarget(id: string) {
+    if (busyIds.has(id)) return;
     dispatch({ type: "confirm" });
     let failed = false;
     try {
@@ -134,7 +139,7 @@ export function ReferenceImport({
           {confirm.phase !== "idle" && confirm.id === t.id ? (
             <div role="group" aria-label={`Confirm deleting reference ${t.label}`} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
               <span>Delete this reference and its copied clip? This can't be undone.</span>
-              <button className="settings-btn" disabled={confirm.phase === "deleting"} onClick={() => removeTarget(t.id)}>
+              <button className="settings-btn" disabled={confirm.phase === "deleting" || busyIds.has(t.id)} onClick={() => removeTarget(t.id)}>
                 Delete
               </button>
               <button className="settings-btn" autoFocus disabled={confirm.phase === "deleting"} onClick={() => dispatch({ type: "cancel" })}>
