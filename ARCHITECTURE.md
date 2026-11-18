@@ -601,7 +601,7 @@ assigns session ids and dates:
 - `vc:run(args, takeToken?)` — runs an allow-listed `analyze.py` command (`sing`, `range`, `reference`, `match`, ...) and returns its JSON.
 - `vc:listMelodies()` — lists the bundled `melodies/*.json`.
 - `vc:listTargets()` — lists saved reference targets.
-- `vc:deleteTarget(id)` — deletes a reference target's JSON, then its clip best-effort; refused while its take is in flight.
+- `vc:deleteTarget(id)` — deletes a reference target's JSON, then its clip best-effort. (The renderer disables Delete while a take for that target is in flight; main does not enforce it.)
 - `vc:saveSession(input)` — validates and stores one numbers-only result in `voice-coach-sessions/`; main assigns id and date.
 - `vc:listSessions()` — lists saved results, newest first.
 - `vc:deleteSession(id)` — deletes one saved result; returns whether it was removed.

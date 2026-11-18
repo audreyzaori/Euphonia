@@ -48,3 +48,6 @@ Deferred minor findings from per-task reviews, kept so they are not lost. Each l
 - Non-integer/negative counts accepted in saved sessions.
 - `readJsonDir` throws ENOTDIR if the sessions path is a file.
 - No rate bound on `vc:saveSession`.
+- Orphan clips: if a copied reference clip cannot be removed on delete (for example it is still playing and Windows holds it), it stays in the user-data targets folder with no way to remove it from the app. A playing reference is only paused when the target becomes busy, not when Delete is pressed on an idle target.
+- Even-count singing takes (like the 8-note scale) use `median_low` for the key estimate: that fixes the +/-600-cent boundary case, but it biases the estimate slightly flat, so a borderline sharp note (about +45 cents) can flip to a miss. A better estimate exists (`t0 = median_low(errs); t = t0 + median(fold(e - t0))`) but it changes the two-note edge case; owner trade-off.
+- Pausing a pending reference `play()` (double click, or Practice pressed while it loads) shows a spurious "Couldn't play the reference" message (AbortError should be ignored); the Hear button is not disabled during recording, so the reference can bleed into a take on speakers.
