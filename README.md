@@ -123,7 +123,7 @@ node --experimental-strip-types scripts/test_file_name.mjs   # Node >= 22.18 run
 uv run scripts/build_sidecar.py && uv run scripts/smoke_sidecar.py   # frozen sidecar check
 ```
 
-**License note:** Praat and Parselmouth are GPL, so a distributed build is likely effectively GPL even though Euphonia's own code is MIT. The license decision for publishing is still open, and nothing has been published.
+**License:** Voice Coach is open source under **GPL-3.0-or-later** (see `LICENSE`). Praat and Parselmouth are GPL, and the bundled ffmpeg build is GPL, so a distributed build is a GPL work anyway. The Euphonia code this is forked from stays available under its original MIT license (`LICENSE-EUPHONIA-MIT`).
 
 ## Building the desktop app
 
@@ -151,7 +151,11 @@ The full architecture — the Electron shell, the `app://` protocol that bridges
 
 ## License
 
-All code and content I wrote — `analyze.py`, the React dashboard, the annotation skill, and the docs — is licensed under the **MIT License** (see `LICENSE`).
+**Voice Coach (this fork)** is licensed under the **GNU General Public License, version 3 or (at your option) any later version** — see `LICENSE`. That covers the additions in this repo (`vc_analysis/`, the teleprompter, reference targets, phrase matching, singing, live view, device picker, packaging scripts and docs) and the combined work.
+
+**Upstream Euphonia** (the code this fork is based on, by its original author) is licensed under the **MIT License**; its copyright and permission notice is kept in `LICENSE-EUPHONIA-MIT`, as the MIT License requires. The upstream text below describes that original code.
+
+All upstream code and content — `analyze.py`, the React dashboard, the annotation skill, and the docs — is licensed under the **MIT License** (see `LICENSE-EUPHONIA-MIT`).
 
 I also dedicate my own code and content to the **public domain**, in jurisdictions where that's legally meaningful — use it under the MIT License or as public domain, whichever suits you. (Many countries lack a legal framework for public-domain dedication, which is why the MIT License is there too.) This doesn't apply to the third-party assets credited below.
 

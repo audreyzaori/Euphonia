@@ -43,4 +43,4 @@ Deferred minor findings from per-task reviews, kept so they are not lost. Each l
 - Transposition-invariant singing scoring.
 - A way to delete reference targets and their copied clips.
 - Recorder block duplicated across RecordButton, Singing and PhraseMatch.
-- Publishing license (Praat/Parselmouth are GPL).
+- (Decided 2026-11-18) License: GPL-3.0-or-later for this fork; upstream MIT notice kept in `LICENSE-EUPHONIA-MIT`.
