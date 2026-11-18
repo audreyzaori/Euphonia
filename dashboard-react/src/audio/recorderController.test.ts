@@ -107,16 +107,29 @@ describe("RecorderController", () => {
 describe("stop timeout", () => {
   afterEach(() => vi.useRealTimers());
 
-  it("a recorder that never fires stop still resolves with what was collected", async () => {
+  it("timeout with no chunks resolves null, not an empty blob", async () => {
     vi.useFakeTimers();
     await ctl.start();
-    recs[0].stop = () => { recs[0].state = "inactive"; }; // never emits dataavailable or stop
+    recs[0].stop = () => { recs[0].state = "inactive"; };
+    clock = 5000;
+    const p = ctl.stop();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await p).toBeNull();
+    expect(drops).toEqual([]); // user-initiated: no dropout
+    expect(tracks[0].stopped).toBe(true);
+  });
+
+  it("timeout with chunks present still resolves the blob", async () => {
+    vi.useFakeTimers();
+    await ctl.start();
+    recs[0].stop = () => { recs[0].state = "inactive"; };
+    const e = new Event("dataavailable") as Event & { data: Blob };
+    e.data = new Blob(["x"]);
+    recs[0].dispatchEvent(e);
     clock = 5000;
     const p = ctl.stop();
     await vi.advanceTimersByTimeAsync(2000);
     expect(await p).toBeInstanceOf(Blob);
-    expect(drops).toEqual([]); // user-initiated: no dropout
-    expect(tracks[0].stopped).toBe(true);
   });
 
   it("reports a dropout if the stop was not user-initiated", async () => {

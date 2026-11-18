@@ -100,7 +100,7 @@ export class RecorderController {
       clearTimeout(timer);
       s.stream.getTracks().forEach((t) => t.stop());
       if (this.session === s) this.session = null;
-      return s.keep ? new Blob(s.chunks, { type: s.recorder.mimeType }) : null;
+      return s.keep && s.chunks.length > 0 ? new Blob(s.chunks, { type: s.recorder.mimeType }) : null;
     })();
     return s.result;
   }
