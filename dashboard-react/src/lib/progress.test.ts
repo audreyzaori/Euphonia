@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { describeTransposition, formatDate, headline, progressSeries } from "./progress";
+import { deleteOutcomeMessage, describeTransposition, formatDate, headline, progressSeries } from "./progress";
 import type { Session } from "../vg-bridge";
 
 const sing = (id: string, date: string, hits: number | null, voiced: number | null): Session => ({
@@ -86,4 +86,12 @@ test("describeTransposition", () => {
 test("formatDate takes the locale and survives bad input", () => {
   expect(formatDate("2026-11-18T12:00:00Z", "en-US")).toMatch(/2026/);
   expect(formatDate("not a date", "en-US")).toBe("not a date");
+});
+
+test("deleteOutcomeMessage", () => {
+  expect(deleteOutcomeMessage("one", true, 3)).toBeNull();
+  expect(deleteOutcomeMessage("one", false, 3)).toMatch(/Couldn't delete that result/);
+  expect(deleteOutcomeMessage("all", 3, 3)).toBeNull();
+  expect(deleteOutcomeMessage("all", 1, 3)).toBe("Some results could not be deleted.");
+  expect(deleteOutcomeMessage("all", 0, 0)).toBeNull();
 });

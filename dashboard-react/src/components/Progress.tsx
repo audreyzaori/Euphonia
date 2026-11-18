@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "../vg-bridge";
 import { LineChart } from "./LineChart";
-import { formatDate, headline, progressSeries, type Kind } from "../lib/progress";
+import { deleteOutcomeMessage, formatDate, headline, progressSeries, type Kind } from "../lib/progress";
 
 const dash = (v: number | null | undefined, f: (n: number) => string) =>
   v == null || !Number.isFinite(v) ? "—" : f(v);
@@ -20,6 +20,7 @@ export function Progress({ refreshKey }: { refreshKey: number }) {
   const vc = window.euphonia.vc;
   const [sessions, setSessions] = useState<Session[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null); // kept apart so load() cannot clear it
   const [confirming, setConfirming] = useState(false);
   const locale = typeof navigator === "undefined" ? undefined : navigator.language;
 
@@ -42,12 +43,15 @@ export function Progress({ refreshKey }: { refreshKey: number }) {
 
   if (!vc) return <p className="cap">Your saved progress is in the desktop app only for now.</p>;
 
-  async function act(fn: () => Promise<unknown>) {
+  async function act(kind: "one" | "all", fn: () => Promise<boolean | number>) {
+    const listed = sessions?.length ?? 0;
+    let msg: string | null;
     try {
-      await fn();
+      msg = deleteOutcomeMessage(kind, await fn(), listed);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      msg = e instanceof Error ? e.message : String(e);
     }
+    setActionError(msg);
     load();
   }
 
@@ -57,7 +61,8 @@ export function Progress({ refreshKey }: { refreshKey: number }) {
       <p className="cap">
         Every scored take is saved here (numbers only, never audio). A trend is a compass, not a grade.
       </p>
-      {error && <p className="cap" role="alert">Couldn't load or change your progress: {error}</p>}
+      {error && <p className="cap" role="alert">Couldn't load your progress: {error}</p>}
+      {actionError && <p className="cap" role="alert">{actionError}</p>}
       {sessions && list.length === 0 && !error && (
         <p className="cap">No results yet — record a singing or phrase take and it will show up here.</p>
       )}
@@ -94,7 +99,7 @@ export function Progress({ refreshKey }: { refreshKey: number }) {
                   <button
                     className="settings-btn"
                     aria-label={`Delete result from ${when}`}
-                    onClick={() => act(() => vc.deleteSession(s.id))}
+                    onClick={() => act("one", () => vc.deleteSession(s.id))}
                   >
                     Delete
                   </button>
@@ -109,7 +114,7 @@ export function Progress({ refreshKey }: { refreshKey: number }) {
                 className="settings-btn"
                 onClick={() => {
                   setConfirming(false);
-                  act(() => vc.clearSessions());
+                  act("all", () => vc.clearSessions());
                 }}
               >
                 Yes, delete all

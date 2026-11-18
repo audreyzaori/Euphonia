@@ -49,6 +49,12 @@ export function describeTransposition(cents: number | null): string {
   return `about ${n} semitone${n === 1 ? "" : "s"} ${cents > 0 ? "higher" : "lower"} than written`;
 }
 
+// Main reports a failed delete by returning false / a short count, not by throwing.
+export function deleteOutcomeMessage(kind: "one" | "all", result: boolean | number, listedCount: number): string | null {
+  if (kind === "one") return result === true ? null : "Couldn't delete that result — it may be in use. Try again in a moment.";
+  return typeof result === "number" && result >= listedCount ? null : "Some results could not be deleted.";
+}
+
 export function formatDate(iso: string, locale?: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
