@@ -24,12 +24,11 @@ export function ReferenceImport({ latest }: { latest: Recording | null }) {
   }
 
   async function importClip() {
-    const path = await vc!.pickAudio();
-    if (!path) return;
+    if (!(await vc!.pickAudio())) return;
     setBusy(true);
     setMessage(null);
     try {
-      await vc!.run(["reference", path, "--label", label.trim() || "reference"]);
+      await vc!.run(["reference", "--label", label.trim() || "reference"]);
       setLabel("");
       await reload();
     } catch (e) {

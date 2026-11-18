@@ -52,7 +52,7 @@ export interface EuphoniaBridge {
       `run` resolves with the JSON the sidecar prints; rejects with its error. */
   vc?: {
     run(args: string[]): Promise<unknown>;
-    pickAudio(): Promise<string | null>;
+    pickAudio(): Promise<string | null>; // file name only; main keeps the path
     listTargets(): Promise<ReferenceTarget[]>;
   };
   /** Desktop only — repaints the native title bar. Absent in browser mode,

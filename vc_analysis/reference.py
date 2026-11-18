@@ -68,8 +68,10 @@ def build_reference(path: str, label: str, store_dir) -> ReferenceTarget:
     shutil.copyfile(src, dest)
     return ReferenceTarget(
         id=tid, label=label,
-        f0_median=median, f0_p10=_quantile(voiced, 0.1), f0_p90=_quantile(voiced, 0.9),
-        f1=f[1], f2=f[2], f3=f[3],
+        f0_median=analyze.clean(median),
+        f0_p10=analyze.clean(_quantile(voiced, 0.1)),
+        f0_p90=analyze.clean(_quantile(voiced, 0.9)),
+        f1=analyze.clean(f[1]), f2=analyze.clean(f[2]), f3=analyze.clean(f[3]),
         contour_st=[analyze.hz_to_st(h) - analyze.hz_to_st(median) for h in voiced],
         source_path=str(dest),
     )

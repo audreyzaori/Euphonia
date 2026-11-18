@@ -1,8 +1,8 @@
 import { app } from "electron";
 import { spawn } from "node:child_process";
 import path from "node:path";
-import { getReferenceTargetsDir, getUserDataRoot } from "./paths";
-import { buildVcArgs, parseVcOutput } from "./vcParse";
+import { getUserDataRoot } from "./paths";
+import { parseVcOutput } from "./vcParse";
 
 export interface AnalyzeInput {
   audioTempPath: string;
@@ -68,7 +68,7 @@ export function runAnalyze(input: AnalyzeInput): Promise<void> {
 // resolves with the JSON object the sidecar prints on stdout.
 export function runVcCommand(vcArgs: string[]): Promise<unknown> {
   const { cmd, args, cwd } = getSidecarCommand();
-  const fullArgs = [...args, ...buildVcArgs(vcArgs, getReferenceTargetsDir())];
+  const fullArgs = [...args, ...vcArgs];
   return new Promise((resolve, reject) => {
     const child = spawn(cmd, fullArgs, { cwd, env: sidecarEnv() });
     let stdout = "";

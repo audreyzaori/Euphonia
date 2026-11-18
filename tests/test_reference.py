@@ -21,6 +21,14 @@ def test_pitch_stats(tmp_path):
     assert abs(float(np.median(t.contour_st))) < 0.5
 
 
+def test_values_rounded_no_nan(tmp_path):
+    p = str(tmp_path / "v.wav")
+    make_vowel(p, 180, (700, 1200, 2600), secs=1.5)
+    t = build_reference(p, "r", tmp_path)
+    for v in (t.f0_median, t.f0_p10, t.f0_p90, t.f1, t.f2, t.f3):
+        assert v is not None and v == round(v, 2)
+
+
 def test_formants(tmp_path):
     p = str(tmp_path / "v.wav")
     make_vowel(p, 180, (700, 1200, 2600), secs=1.5)

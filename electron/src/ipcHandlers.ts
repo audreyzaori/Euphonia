@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { runAnalyze, runVcCommand } from "./sidecar";
+import { buildVcArgs } from "./vcParse";
 import { getReferenceTargetsDir } from "./paths";
 import { getApiKey, setApiKey, clearApiKey } from "./settings";
 import type { RecordingSummary } from "./gemini";
@@ -44,18 +45,21 @@ export function registerIpcHandlers(win: BrowserWindow): void {
   ipcMain.handle("recordings:deleteAll", () => deleteAllRecordings());
   ipcMain.handle("recordings:export", () => exportRecordings(win));
 
+  // The clip path never comes from the renderer: main remembers what the user
+  // chose in the dialog and uses it for exactly one vc:run.
+  let pickedPath: string | null = null;
   ipcMain.handle("vc:run", (_event, args: unknown) => {
-    if (!Array.isArray(args) || !args.every((a) => typeof a === "string")) {
-      throw new Error("vc:run expects a string[]");
-    }
-    return runVcCommand(args);
+    const argv = buildVcArgs(args, getReferenceTargetsDir(), pickedPath);
+    pickedPath = null;
+    return runVcCommand(argv);
   });
   ipcMain.handle("vc:pickAudio", async () => {
     const r = await dialog.showOpenDialog(win, {
       properties: ["openFile"],
       filters: [{ name: "Audio", extensions: ["wav", "mp3", "m4a", "flac", "ogg", "webm"] }],
     });
-    return r.canceled ? null : r.filePaths[0];
+    pickedPath = r.canceled ? null : r.filePaths[0];
+    return pickedPath ? path.basename(pickedPath) : null;
   });
   ipcMain.handle("vc:listTargets", () => {
     const dir = getReferenceTargetsDir();
