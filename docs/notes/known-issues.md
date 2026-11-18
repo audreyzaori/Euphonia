@@ -14,7 +14,6 @@ Deferred minor findings from per-task reviews, kept so they are not lost. Each l
 - Task 7: minor (deferred): vc:setTake payload unbounded (cap ~50MB)
 - Task 7: minor (deferred): take temp file survives if buildVcArgs throws or no run follows setTake
 - Task 7: minor (deferred): vc:run reads/parses every melody JSON on every call (incl. reference); one bad melody breaks reference import
-- Task 7: minor (deferred): melody notes not validated; non-array JSON could crash Singing.tsx
 - Task 7: minor (deferred): vocal_range raises IndexError on empty voiced list (CLI guards it)
 - Task 7: minor (deferred): mic stream not stopped on unmount mid-recording
 - Task 7: minor (deferred): no octave-off test
@@ -30,13 +29,8 @@ Deferred minor findings from per-task reviews, kept so they are not lost. Each l
 - Task 2: observation for owner hardware test: drivers that keep the track alive sending silence won't fire `ended`.
 - Task 9: minor (deferred): README Building section still says packaged app bundles ffmpeg (pre-existing contradiction with new section); README test commands assume electron build ran; electron-builder.yml line 1 points at Gyan full_build URL (pre-existing; provenance is owner's call); error-case smoke coverage is thin.
 
-## Parked after the final review (5 minors)
-- "Hear melody" does not disable Record, so with speakers a take can capture the reference tone.
-- `practicing` (teleprompter running state) is last-writer-wins across PhraseMatch and Singing.
-- `will-quit` cleanup (`fs.rmSync`) may throw EBUSY if a sidecar still holds the take.
-- Negative or zero `dur_s` passes melody validation.
-- "Hear melody" ignores `start_s` rests.
-- The main RecordButton path (recordings:create -> legacy analyze.py) still shows a raw error when ffmpeg is missing for a webm take; `pickedPath` is one shared slot for `reference`.
+## Parked after the final review
+- `pickedPath` is one shared slot for `reference` (the other four parked minors were fixed in the cleanup wave).
 
 ## Owner decisions not taken
 - Saving singing and phrase-match results with dates (spec: "saved sessions"), and a vocal range profile beyond per-take low/high (the `range` command has no screen).

@@ -656,7 +656,13 @@ def main() -> None:
         rec_id = (max((r["id"] for r in recordings), default=0)) + 1
 
     needs_convert = src.suffix.lower() != ".wav"
-    wav_path = to_wav_mono(src) if needs_convert else src
+    try:
+        wav_path = to_wav_mono(src) if needs_convert else src
+    except FileNotFoundError:  # ffmpeg itself is missing (the input was checked above)
+        raise SystemExit(
+            "❌ ffmpeg not found - install ffmpeg or stage electron/resources/ffmpeg/ffmpeg.exe; "
+            "wav files work without it."
+        )
     print(f"🎧 Analyzing entry #{rec_id}: {src.name} ...")
     sound = parselmouth.Sound(str(wav_path))
     metrics = analyze(sound)

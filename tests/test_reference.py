@@ -1,3 +1,5 @@
+import os
+from pathlib import Path
 import json
 import shutil
 import subprocess
@@ -67,3 +69,16 @@ def test_stereo_mp3_input(tmp_path):
     m = str(tmp_path / "t.mp3")
     subprocess.run(["ffmpeg", "-y", "-i", w, "-ac", "2", "-ar", "44100", m], check=True, capture_output=True)
     assert abs(build_reference(m, "mp3", tmp_path / "s").f0_median - 200) < 3
+
+
+def test_legacy_cli_missing_ffmpeg_is_readable(tmp_path):
+    clip = tmp_path / "t.webm"
+    clip.write_bytes(b"not really audio")
+    root = Path(__file__).resolve().parent.parent
+    env = {**os.environ, "FFMPEG_BIN": str(tmp_path / "no-such-ffmpeg")}
+    r = subprocess.run(
+        [sys.executable, str(root / "analyze.py"), str(clip), "--label", "x", "--output-root", str(tmp_path / "out")],
+        capture_output=True, text=True, env=env, encoding="utf-8",
+    )
+    assert r.returncode != 0
+    assert "ffmpeg not found" in r.stderr and "Traceback" not in r.stderr
