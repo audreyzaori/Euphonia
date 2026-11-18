@@ -1,0 +1,10 @@
+[
+  {"start_s": 0, "dur_s": 1.0, "midi": 60},
+  {"start_s": 1, "dur_s": 1.0, "midi": 62},
+  {"start_s": 2, "dur_s": 1.0, "midi": 64},
+  {"start_s": 3, "dur_s": 1.0, "midi": 65},
+  {"start_s": 4, "dur_s": 1.0, "midi": 67},
+  {"start_s": 5, "dur_s": 1.0, "midi": 69},
+  {"start_s": 6, "dur_s": 1.0, "midi": 71},
+  {"start_s": 7, "dur_s": 1.0, "midi": 72}
+]
