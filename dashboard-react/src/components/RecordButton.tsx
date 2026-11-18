@@ -1,20 +1,15 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
+import { useRecorder } from "../audio/useRecorder";
 import { blobToBase64 } from "../vg-bridge";
 
 export function RecordButton({ onRecorded }: { onRecorded: () => void }) {
   const [state, setState] = useState<"idle" | "recording" | "saving" | "error">("idle");
   const [label, setLabel] = useState("");
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
+  const rec = useRecorder();
 
   async function start() {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream);
-      chunksRef.current = [];
-      recorder.ondataavailable = (e) => chunksRef.current.push(e.data);
-      recorder.start();
-      recorderRef.current = recorder;
+      await rec.start();
       setState("recording");
     } catch (e) {
       console.error(e);
@@ -23,13 +18,8 @@ export function RecordButton({ onRecorded }: { onRecorded: () => void }) {
   }
 
   async function stop() {
-    const recorder = recorderRef.current;
-    if (!recorder) return;
-    const blob: Blob = await new Promise((resolve) => {
-      recorder.onstop = () => resolve(new Blob(chunksRef.current, { type: recorder.mimeType }));
-      recorder.stop();
-      recorder.stream.getTracks().forEach((t) => t.stop());
-    });
+    const blob = await rec.stop();
+    if (!blob) return;
     setState("saving");
     try {
       const audioBase64 = await blobToBase64(blob);

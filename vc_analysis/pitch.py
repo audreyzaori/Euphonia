@@ -1,6 +1,25 @@
+import shutil
+from contextlib import contextmanager
 from dataclasses import dataclass
+from pathlib import Path
 
 import parselmouth
+
+import analyze
+
+
+@contextmanager
+def wav_for(path):
+    """Yield a wav for `path`; non-wav input is converted and its temp folder removed afterwards."""
+    src = Path(path)
+    if src.suffix.lower() == ".wav":
+        yield src
+        return
+    wav = analyze.to_wav_mono(src)
+    try:
+        yield wav
+    finally:
+        shutil.rmtree(wav.parent, ignore_errors=True)
 
 
 @dataclass

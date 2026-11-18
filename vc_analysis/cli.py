@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 
 import analyze
-from vc_analysis.pitch import extract_f0
+from vc_analysis.pitch import extract_f0, wav_for
 from vc_analysis.reference import NoVoicedSpeech, build_reference
-from vc_analysis.singing import Note, hz_to_midi, score_notes, vocal_range
+from vc_analysis.singing import Note, align_notes, hz_to_midi, score_notes, vocal_range
 
 
 def _reference(argv: list[str]) -> dict:
@@ -21,9 +21,8 @@ def _reference(argv: list[str]) -> dict:
 
 
 def _take_track(path: str):
-    src = Path(path)
-    wav = src if src.suffix.lower() == ".wav" else analyze.to_wav_mono(src)
-    return extract_f0(str(wav))  # default ceiling 1100 Hz: singing goes above speech
+    with wav_for(path) as wav:
+        return extract_f0(str(wav), ceiling=1100.0)  # singing goes well above analyze.py's 500 Hz
 
 
 def _range(track) -> dict:
@@ -42,7 +41,7 @@ def _sing(argv: list[str]) -> dict:
     notes = [Note(float(n["start_s"]), float(n["dur_s"]), float(n["midi"]))
              for n in json.loads(Path(a.melody).read_text())]
     track = _take_track(a.path)
-    results = score_notes(track, notes)
+    results = score_notes(track, align_notes(track, notes))
     try:
         rng = _range(track)
     except NoVoicedSpeech:

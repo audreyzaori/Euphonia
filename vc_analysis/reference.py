@@ -9,7 +9,7 @@ import parselmouth
 from parselmouth.praat import call
 
 import analyze
-from vc_analysis.pitch import extract_f0
+from vc_analysis.pitch import extract_f0, wav_for
 
 MIN_VOICED_SECS = 1.0
 FLOOR, CEILING = 75.0, 1100.0
@@ -48,11 +48,11 @@ def build_reference(path: str, label: str, store_dir) -> ReferenceTarget:
     tid = f"{slug}-{hashlib.sha1(data).hexdigest()[:6]}"
 
     # wav is read directly (no ffmpeg needed); anything else goes through ffmpeg
-    wav = src if src.suffix.lower() == ".wav" else analyze.to_wav_mono(src)
-    sound = parselmouth.Sound(str(wav))
-    if sound.n_channels > 1:
-        sound = sound.convert_to_mono()
-    track = extract_f0(str(wav), FLOOR, CEILING)
+    with wav_for(src) as wav:
+        sound = parselmouth.Sound(str(wav))
+        if sound.n_channels > 1:
+            sound = sound.convert_to_mono()
+        track = extract_f0(str(wav), FLOOR, CEILING)
     voiced = [h for h in track.hz if h is not None]
     dt = track.times[1] - track.times[0] if len(track.times) > 1 else 0.0
     if len(voiced) * dt < MIN_VOICED_SECS:

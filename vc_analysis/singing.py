@@ -27,14 +27,28 @@ def hz_to_midi(hz: float) -> float:
     return 69 + 12 * math.log2(hz / 440.0)
 
 
+# Ignore the first/last share of each note's window: scoops and transitions.
+EDGE_TRIM = 0.15
+
+
+def align_notes(track: F0Track, notes: list[Note]) -> list[Note]:
+    """Shift the melody so its first note starts at the take's first voiced frame."""
+    onset = next((t for t, h in zip(track.times, track.hz) if h is not None), None)
+    if onset is None or not notes:
+        return notes
+    d = onset - notes[0].start_s
+    return [Note(n.start_s + d, n.dur_s, n.midi) for n in notes]
+
+
 def score_notes(track: F0Track, notes: list[Note], tolerance_cents: float = 50.0) -> list[NoteResult]:
     results = []
     for n in notes:
         target = midi_to_hz(n.midi)
+        lo, hi = n.start_s + EDGE_TRIM * n.dur_s, n.start_s + (1 - EDGE_TRIM) * n.dur_s
         errs = [
             1200 * math.log2(h / target)
             for t, h in zip(track.times, track.hz)
-            if h is not None and n.start_s <= t < n.start_s + n.dur_s
+            if h is not None and lo <= t < hi
         ]
         if not errs:
             results.append(NoteResult(n, None, False))

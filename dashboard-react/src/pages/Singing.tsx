@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { useRecorder } from "../audio/useRecorder";
 import { blobToBase64, type Melody, type SingResult } from "../vg-bridge";
 import { useThemeColors } from "../theme/ThemeProvider";
 import { FEM, GROW, zoneColor } from "../zones";
@@ -23,8 +24,8 @@ export function Singing() {
   const [state, setState] = useState<"idle" | "recording" | "scoring">("idle");
   const [result, setResult] = useState<SingResult | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
+  const rec = useRecorder();
+  const [elapsed, setElapsed] = useState(0); // seconds since the mic actually started
 
   useEffect(() => {
     vc?.listMelodies()
@@ -35,20 +36,23 @@ export function Singing() {
       .catch(() => setMelodies([]));
   }, [vc]);
 
-  if (!vc) return <p className="cap">Singing practice is in the desktop app only for now.</p>;
-
   const melody = melodies.find((m) => m.name === name);
+
+  useEffect(() => {
+    if (state !== "recording") return;
+    const t0 = performance.now();
+    setElapsed(0);
+    const id = setInterval(() => setElapsed((performance.now() - t0) / 1000), 100);
+    return () => clearInterval(id);
+  }, [state]);
+
+  if (!vc) return <p className="cap">Singing practice is in the desktop app only for now.</p>;
 
   async function start() {
     setMessage(null);
     setResult(null);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream);
-      chunksRef.current = [];
-      recorder.ondataavailable = (e) => chunksRef.current.push(e.data);
-      recorder.start();
-      recorderRef.current = recorder;
+      await rec.start();
       setState("recording");
     } catch (e) {
       setMessage(`Couldn't open the microphone: ${e instanceof Error ? e.message : String(e)}`);
@@ -56,13 +60,8 @@ export function Singing() {
   }
 
   async function stop() {
-    const recorder = recorderRef.current;
-    if (!recorder) return;
-    const blob: Blob = await new Promise((resolve) => {
-      recorder.onstop = () => resolve(new Blob(chunksRef.current, { type: recorder.mimeType }));
-      recorder.stop();
-      recorder.stream.getTracks().forEach((t) => t.stop());
-    });
+    const blob = await rec.stop();
+    if (!blob) return;
     setState("scoring");
     try {
       await vc!.setTake(await blobToBase64(blob), blob.type);
@@ -107,7 +106,22 @@ export function Singing() {
       {melodies.length === 0 && <p className="cap">No melodies found.</p>}
       {melody && (
         <p style={{ fontSize: 28, fontWeight: 600, lineHeight: 1.5, letterSpacing: 1 }}>
-          {melody.notes.map((n) => noteName(n.midi)).join("  ")}
+          {melody.notes.map((n, i) => {
+            const now = state === "recording" && elapsed >= n.start_s && elapsed < n.start_s + n.dur_s;
+            return (
+              <span
+                key={i}
+                style={{
+                  marginRight: 14,
+                  padding: "0 6px",
+                  borderRadius: 8,
+                  background: now ? zoneColor(FEM, colors) : "transparent",
+                }}
+              >
+                {noteName(n.midi)}
+              </span>
+            );
+          })}
         </p>
       )}
       {message && <p className="cap">Couldn't score that take: {message}</p>}
