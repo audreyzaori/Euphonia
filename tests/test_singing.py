@@ -113,3 +113,67 @@ def test_wav_for_cleans_temp(tmp_path, monkeypatch):
     assert not made.exists()
     with wav_for(tmp_path / "b.wav") as w:
         assert w == Path(tmp_path / "b.wav")
+
+
+def _melody_track(midis, shift_cents=0.0, bad=None):
+    from vc_analysis.singing import midi_to_hz
+    hz = []
+    for i, m in enumerate(midis):
+        c = shift_cents + (bad[1] if bad and bad[0] == i else 0)
+        hz += [midi_to_hz(m) * 2 ** (c / 1200)] * 100
+    return F0Track(times=[i * 0.01 for i in range(len(hz))], hz=hz)
+
+
+MEL = [Note(i, 1.0, m) for i, m in enumerate([60, 64, 67])]
+
+
+def test_fold_cents():
+    from vc_analysis.singing import fold_cents
+    assert [fold_cents(c) for c in (0, 700, -700, 1200, 600)] == [0, -500, 500, 0, -600]
+
+
+def test_relative_sharp_take():
+    from vc_analysis.singing import score_notes_relative
+    tr = _melody_track([60, 64, 67], 300)
+    assert not any(r.hit for r in score_notes(tr, MEL))
+    res, t = score_notes_relative(tr, MEL)
+    assert all(r.hit for r in res) and abs(t - 300) < 5
+
+
+def test_relative_octave_lower():
+    from vc_analysis.singing import score_notes_relative
+    res, t = score_notes_relative(_melody_track([60, 64, 67], -1200), MEL)
+    assert all(r.hit for r in res) and abs(t) < 5
+
+
+def test_relative_degenerate():
+    from vc_analysis.singing import score_notes_relative
+    one = _melody_track([60, 64, 67], 300)
+    one.hz[100:] = [None] * 200
+    res, t = score_notes_relative(one, MEL)
+    assert t is None and [r.median_cents_error for r in res] == [r.median_cents_error for r in score_notes(one, MEL)]
+    res, t = score_notes_relative(track(None, 3.0), MEL)
+    assert t is None and not any(r.hit for r in res)
+    assert score_notes_relative(track(440.0), []) == ([], None)
+
+
+def test_relative_wrong_middle_note_misses():
+    from vc_analysis.singing import score_notes_relative
+    res, t = score_notes_relative(_melody_track([60, 64, 67], 0, bad=(1, 200)), MEL)
+    assert [r.hit for r in res] == [True, False, True]
+
+
+def test_cli_relative(tmp_path, capsys):
+    from vc_analysis.singing import midi_to_hz
+    wav = str(tmp_path / "r.wav")
+    _melody_wav(wav, 0.2, [midi_to_hz(64), midi_to_hz(68)])
+    mel = tmp_path / "m.json"
+    mel.write_text(json.dumps([{"start_s": 0, "dur_s": 1, "midi": 60}, {"start_s": 1, "dur_s": 1, "midi": 64}]))
+    assert cli.main(["sing", wav, "--melody", str(mel), "--relative"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["mode"] == "relative" and abs(out["transposition_semitones"] - 4) < 0.1
+    s = out["summary"]
+    assert s["voiced"] == 2 and s["hits"] == s["voiced"] and s["total"] == 2
+    assert cli.main(["sing", wav, "--melody", str(mel)]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["mode"] == "exact" and out["transposition_cents"] is None and out["summary"]["hits"] == 0

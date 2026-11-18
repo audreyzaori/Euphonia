@@ -58,6 +58,32 @@ def score_notes(track: F0Track, notes: list[Note], tolerance_cents: float = 50.0
     return results
 
 
+def fold_cents(c: float) -> float:
+    """Fold into [-600, 600): octave-equivalent error."""
+    return ((c + 600) % 1200) - 600
+
+
+def estimate_transposition(results: list[NoteResult]) -> float | None:
+    errs = [fold_cents(r.median_cents_error) for r in results if r.median_cents_error is not None]
+    return statistics.median(errs) if len(errs) >= 2 else None
+
+
+def score_notes_relative(track: F0Track, notes: list[Note], tolerance_cents: float = 50.0) -> tuple[list[NoteResult], float | None]:
+    """Score after removing the sung key: errors shown are relative to the estimated transposition."""
+    exact = score_notes(track, notes, tolerance_cents)
+    t = estimate_transposition(exact)
+    if t is None:
+        return exact, None
+    out = []
+    for r in exact:
+        if r.median_cents_error is None:
+            out.append(r)
+            continue
+        e = fold_cents(r.median_cents_error - t)
+        out.append(NoteResult(r.note, e, abs(e) <= tolerance_cents))
+    return out, t
+
+
 def vocal_range(track: F0Track) -> tuple[float, float]:
     """5th and 95th percentile of voiced Hz (trims pitch-tracker outliers)."""
     voiced = sorted(h for h in track.hz if h is not None)

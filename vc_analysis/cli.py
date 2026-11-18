@@ -7,7 +7,7 @@ import analyze
 from vc_analysis.match import contour_for_display, contour_match
 from vc_analysis.pitch import extract_f0, wav_for
 from vc_analysis.reference import NoVoicedSpeech, ReferenceTarget, build_reference
-from vc_analysis.singing import Note, align_notes, hz_to_midi, score_notes, vocal_range
+from vc_analysis.singing import Note, align_notes, hz_to_midi, score_notes, score_notes_relative, vocal_range
 
 
 def _reference(argv: list[str]) -> dict:
@@ -38,11 +38,14 @@ def _sing(argv: list[str]) -> dict:
     ap = argparse.ArgumentParser(prog="analyze.py sing")
     ap.add_argument("path")
     ap.add_argument("--melody", required=True)
+    ap.add_argument("--relative", action="store_true")
     a = ap.parse_args(argv)
     notes = [Note(float(n["start_s"]), float(n["dur_s"]), float(n["midi"]))
              for n in json.loads(Path(a.melody).read_text())]
     track = _take_track(a.path)
-    results = score_notes(track, align_notes(track, notes))
+    aligned = align_notes(track, notes)
+    results, trans = score_notes_relative(track, aligned) if a.relative else (score_notes(track, aligned), None)
+    errs = [abs(r.median_cents_error) for r in results if r.median_cents_error is not None]
     try:
         rng = _range(track)
     except NoVoicedSpeech:
@@ -50,7 +53,12 @@ def _sing(argv: list[str]) -> dict:
     return {"notes": [{"start_s": r.note.start_s, "dur_s": r.note.dur_s, "midi": r.note.midi,
                        "median_cents_error": analyze.clean(r.median_cents_error), "hit": r.hit}
                       for r in results],
-            "range": rng}
+            "range": rng,
+            "mode": "relative" if trans is not None else "exact",
+            "transposition_cents": analyze.clean(trans),
+            "transposition_semitones": analyze.clean(trans / 100) if trans is not None else None,
+            "summary": {"hits": sum(r.hit for r in results), "voiced": len(errs), "total": len(results),
+                        "mean_abs_cents": analyze.clean(sum(errs) / len(errs)) if errs else None}}
 
 
 def _range_cmd(argv: list[str]) -> dict:

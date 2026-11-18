@@ -66,6 +66,13 @@ def main() -> None:
         f = run("sing", flat, "--melody", scale)["notes"][0]
         assert not f["hit"] and abs(abs(f["median_cents_error"]) - 80) <= 15, f
 
+        sharp = _concat(t, "sharp.wav", [261.63 * 2 ** (300 / 1200), 293.66 * 2 ** (300 / 1200), 329.63 * 2 ** (300 / 1200)])
+        e = run("sing", sharp, "--melody", scale)
+        assert e["mode"] == "exact" and not all(x["hit"] for x in e["notes"][:3]), e
+        rel = run("sing", sharp, "--melody", scale, "--relative")
+        assert rel["mode"] == "relative" and abs(rel["transposition_cents"] - 300) <= 5, rel
+        assert all(x["hit"] for x in rel["notes"][:3]) and rel["summary"]["hits"] == rel["summary"]["voiced"] == 3, rel
+
         r = run("range", _concat(t, "two.wav", [220, 880]))
         assert abs(r["low_hz"] / 220 - 1) < 0.1 and abs(r["high_hz"] / 880 - 1) < 0.1, r
 
