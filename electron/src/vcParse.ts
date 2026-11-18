@@ -65,12 +65,19 @@ export function takeFor(takes: Map<string, string>, token: unknown): string | nu
   return typeof token === "string" ? (takes.get(token) ?? null) : null;
 }
 
-// A melody file is an array of {start_s, dur_s, midi} numbers.
+// A melody file is a non-empty array (at most 500 notes) of {start_s >= 0, dur_s > 0, midi 0..127} numbers.
 export function isValidMelody(x: unknown): boolean {
+  const num = (n: Record<string, unknown>, k: string) => (typeof n[k] === "number" && Number.isFinite(n[k]) ? (n[k] as number) : NaN);
   return (
     Array.isArray(x) &&
     x.length > 0 &&
-    x.every((n) => n && ["start_s", "dur_s", "midi"].every((k) => Number.isFinite((n as Record<string, unknown>)[k])))
+    x.length <= 500 &&
+    x.every((n) => {
+      if (!n || typeof n !== "object") return false;
+      const r = n as Record<string, unknown>;
+      const midi = num(r, "midi");
+      return num(r, "dur_s") > 0 && num(r, "start_s") >= 0 && midi >= 0 && midi <= 127;
+    })
   );
 }
 

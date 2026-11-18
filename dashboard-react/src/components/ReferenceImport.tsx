@@ -13,7 +13,7 @@ export function ReferenceImport({
   onRecordingChange,
 }: {
   latest: Recording | null;
-  onRecordingChange?: (recording: boolean) => void;
+  onRecordingChange?: (id: string, recording: boolean) => void;
 }) {
   const vc = window.euphonia.vc;
   const [targets, setTargets] = useState<ReferenceTarget[]>([]);

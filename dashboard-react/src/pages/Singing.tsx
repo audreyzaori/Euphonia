@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRecorder } from "../audio/useRecorder";
 import { dropoutMessage } from "../audio/partialTake";
 import { blobToBase64, type Melody, type SingResult } from "../vg-bridge";
 import { useThemeColors } from "../theme/ThemeProvider";
 import { FEM, GROW, zoneColor } from "../zones";
-import { playTones } from "../audio/pitchTone";
+import { playTones, type Note } from "../audio/pitchTone";
 
 const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const noteName = (midi: number) => {
@@ -18,7 +18,7 @@ function errorLabel(cents: number | null): string {
   return Math.abs(c) < 1 ? "right on" : `${Math.abs(c)} cents ${c > 0 ? "sharp" : "flat"}`;
 }
 
-export function Singing({ onRecordingChange }: { onRecordingChange?: (recording: boolean) => void }) {
+export function Singing({ onRecordingChange }: { onRecordingChange?: (id: string, recording: boolean) => void }) {
   const vc = window.euphonia.vc;
   const colors = useThemeColors();
   const [melodies, setMelodies] = useState<Melody[]>([]);
@@ -45,14 +45,22 @@ export function Singing({ onRecordingChange }: { onRecordingChange?: (recording:
   const melody = melodies.find((m) => m.name === name);
   const notes = Array.isArray(melody?.notes) ? melody.notes : [];
 
-  useEffect(() => onRecordingChange?.(state === "recording"), [state]); // eslint-disable-line react-hooks/exhaustive-deps
+  const id = useId();
+  useEffect(() => {
+    onRecordingChange?.(id, state === "recording");
+    return () => onRecordingChange?.(id, false); // also covers unmount mid-recording
+  }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function hear(tones: [number, number][]) {
+  function hear(tones: Note[]) {
     if (!tones.length) return;
     setPlaying(true);
     const p = playTones(tones);
     player.current = p;
     p.done.finally(() => setPlaying(false));
+  }
+  function stopHearing() {
+    player.current?.stop();
+    setPlaying(false);
   }
 
   useEffect(() => {
@@ -72,6 +80,7 @@ export function Singing({ onRecordingChange }: { onRecordingChange?: (recording:
 
   async function start() {
     stopping.current = false;
+    stopHearing(); // never record our own reference tone
     setMessage(null);
     setResult(null);
     try {
@@ -125,22 +134,22 @@ export function Singing({ onRecordingChange }: { onRecordingChange?: (recording:
         </select>
         <button
           className="settings-btn"
-          disabled={!notes.length || state !== "idle" || playing}
-          onClick={() => hear([[notes[0].midi, 1.5]])}
+          disabled={!notes.length || state !== "idle"}
+          onClick={() => (playing ? stopHearing() : hear([{ start_s: 0, dur_s: 1.5, midi: notes[0].midi }]))}
         >
-          Hear starting note
+          {playing ? "Stop" : "Hear starting note"}
         </button>
         <button
           className="settings-btn"
-          disabled={!notes.length || state !== "idle" || playing}
-          onClick={() => hear(notes.map((n) => [n.midi, n.dur_s]))}
+          disabled={!notes.length || state !== "idle"}
+          onClick={() => (playing ? stopHearing() : hear(notes))}
         >
-          Hear melody
+          {playing ? "Stop" : "Hear melody"}
         </button>
         {state === "recording" ? (
           <button className="settings-btn" onClick={stop}>Stop</button>
         ) : (
-          <button className="settings-btn" disabled={!melody || state === "scoring"} onClick={start}>
+          <button className="settings-btn" disabled={!melody || state === "scoring" || playing} onClick={start}>
             {state === "scoring" ? "Listening…" : "Record"}
           </button>
         )}

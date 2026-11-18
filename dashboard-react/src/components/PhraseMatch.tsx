@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRecorder } from "../audio/useRecorder";
 import { dropoutMessage } from "../audio/partialTake";
 import { blobToBase64, type MatchResult, type ReferenceTarget } from "../vg-bridge";
@@ -20,7 +20,7 @@ export function PhraseMatch({
   onRecordingChange,
 }: {
   target: ReferenceTarget;
-  onRecordingChange?: (recording: boolean) => void;
+  onRecordingChange?: (id: string, recording: boolean) => void;
 }) {
   const vc = window.euphonia.vc!;
   const rec = useRecorder();
@@ -29,7 +29,11 @@ export function PhraseMatch({
   const [result, setResult] = useState<MatchResult | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
-  useEffect(() => onRecordingChange?.(state === "recording"), [state]); // eslint-disable-line react-hooks/exhaustive-deps
+  const id = useId();
+  useEffect(() => {
+    onRecordingChange?.(id, state === "recording");
+    return () => onRecordingChange?.(id, false); // also covers unmount mid-recording
+  }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function hear() {
     audio.current?.pause();

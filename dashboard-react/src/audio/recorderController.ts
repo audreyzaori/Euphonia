@@ -30,6 +30,8 @@ const realDeps: Deps = {
   now: () => performance.now(),
 };
 
+const STOP_TIMEOUT_MS = 2000;
+
 type Session = {
   recorder: MediaRecorder;
   stream: MediaStream;
@@ -91,7 +93,11 @@ export class RecorderController {
     if (!s.dropped && s.recorder.state !== "inactive") s.userStop = true;
     s.result = (async () => {
       if (s.recorder.state !== "inactive") s.recorder.stop();
-      await s.stopped;
+      // Safety net: a recorder that never fires "stop" must not leave the UI stuck.
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const timedOut = new Promise<void>((r) => (timer = setTimeout(() => { this.markDropout(s); r(); }, STOP_TIMEOUT_MS)));
+      await Promise.race([s.stopped, timedOut]);
+      clearTimeout(timer);
       s.stream.getTracks().forEach((t) => t.stop());
       if (this.session === s) this.session = null;
       return s.keep ? new Blob(s.chunks, { type: s.recorder.mimeType }) : null;

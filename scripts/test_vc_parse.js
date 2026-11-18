@@ -52,4 +52,11 @@ assert.strictEqual(isValidMelody([{ start_s: 0, dur_s: 1, midi: 60 }]), true);
 for (const bad of [{}, "x", [], [null], [{ start_s: 0, dur_s: 1 }], [{ start_s: 0, dur_s: "1", midi: 60 }], { notes: [] }]) {
   assert.strictEqual(isValidMelody(bad), false);
 }
+const note = { start_s: 0, dur_s: 1, midi: 60 };
+for (const bad of [
+  [{ ...note, dur_s: -1 }], [{ ...note, dur_s: 0 }], [{ ...note, dur_s: NaN }], [{ ...note, start_s: -0.5 }],
+  [{ ...note, midi: -1 }], [{ ...note, midi: 128 }], Array(501).fill(note),
+]) assert.strictEqual(isValidMelody(bad), false);
+assert.strictEqual(isValidMelody(Array(500).fill(note)), true);
+assert.strictEqual(isValidMelody([{ ...note, midi: 0 }, { ...note, midi: 127 }]), true);
 console.log("[OK] vc parse tests passed");

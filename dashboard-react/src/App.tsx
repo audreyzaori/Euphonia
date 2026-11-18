@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { setActive } from "./audio/activeSet";
 import type { Recording, ReferenceVoice } from "./types";
 import {
   PITCH_ZONES,
@@ -64,7 +65,12 @@ export function App() {
   );
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [recording, setRecording] = useState(false);
-  const [practicing, setPracticing] = useState(false); // a Singing / phrase-match take is recording
+  // ids of the Singing / phrase-match recorders that are recording right now
+  const [practiceIds, setPracticeIds] = useState<ReadonlySet<string>>(new Set());
+  const reportPracticing = useCallback(
+    (id: string, on: boolean) => setPracticeIds((s) => setActive(s, id, on)),
+    [],
+  );
 
   function refetchRecordings() {
     const load = isBrowserMode
@@ -167,7 +173,7 @@ export function App() {
       </header>
 
       <RecordButton onRecorded={refetchRecordings} onRecordingChange={setRecording} />
-      <Teleprompter running={recording || practicing} />
+      <Teleprompter running={recording || practiceIds.size > 0} />
 
       {error && (
         <div className="empty">
@@ -363,13 +369,13 @@ export function App() {
       {/* 🎯 Reference targets */}
       <section>
         <h2 className="section-title">Reference targets</h2>
-        <ReferenceImport latest={latest} onRecordingChange={setPracticing} />
+        <ReferenceImport latest={latest} onRecordingChange={reportPracticing} />
       </section>
 
       {/* Singing */}
       <section>
         <h2 className="section-title">Singing practice</h2>
-        <Singing onRecordingChange={setPracticing} />
+        <Singing onRecordingChange={reportPracticing} />
       </section>
 
       {/* Live pitch */}

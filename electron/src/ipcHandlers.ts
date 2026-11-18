@@ -54,7 +54,11 @@ export function registerIpcHandlers(win: BrowserWindow): void {
   const takes = new Map<string, string>();
   const dropTake = (token: unknown) => {
     const p = typeof token === "string" ? takes.get(token) : undefined;
-    if (p) fs.rmSync(p, { force: true });
+    try {
+      if (p) fs.rmSync(p, { force: true });
+    } catch {
+      /* best effort: a sidecar may still hold the file (EBUSY) */
+    }
     if (typeof token === "string") takes.delete(token);
   };
   app.on("will-quit", () => [...takes.keys()].forEach(dropTake));

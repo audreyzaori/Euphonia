@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RecorderController, openMic, RAW_AUDIO } from "./recorderController";
 import { dropoutMessage, type Dropout } from "./partialTake";
 
@@ -101,6 +101,34 @@ describe("RecorderController", () => {
     tracks[0].end();
     expect(drops).toEqual([]);
     expect(recs[1].state).toBe("recording");
+  });
+});
+
+describe("stop timeout", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("a recorder that never fires stop still resolves with what was collected", async () => {
+    vi.useFakeTimers();
+    await ctl.start();
+    recs[0].stop = () => { recs[0].state = "inactive"; }; // never emits dataavailable or stop
+    clock = 5000;
+    const p = ctl.stop();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await p).toBeInstanceOf(Blob);
+    expect(drops).toEqual([]); // user-initiated: no dropout
+    expect(tracks[0].stopped).toBe(true);
+  });
+
+  it("reports a dropout if the stop was not user-initiated", async () => {
+    vi.useFakeTimers();
+    await ctl.start();
+    recs[0].stop = () => { recs[0].state = "inactive"; };
+    clock = 3000;
+    tracks[0].end(); // dropped; recorder.stop() is a no-op fake, "stop" never arrives
+    const p = ctl.stop();
+    await vi.advanceTimersByTimeAsync(2000);
+    await p;
+    expect(drops).toEqual([{ seconds: 3 }]);
   });
 });
 
