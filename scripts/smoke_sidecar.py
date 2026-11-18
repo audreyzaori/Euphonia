@@ -24,6 +24,20 @@ def run(*args, ok=True):
     return None
 
 
+def _concat(t, name, hzs):
+    """One 1 s harmonic tone per frequency, back to back (0 = silence)."""
+    import wave
+    frames = b""
+    for i, hz in enumerate(hzs):
+        make_tone(str(t / f"_p{i}.wav"), hz, secs=1.0)
+        with wave.open(str(t / f"_p{i}.wav")) as w:
+            frames += w.readframes(w.getnframes())
+    with wave.open(str(t / name), "wb") as w:
+        w.setnchannels(1), w.setsampwidth(2), w.setframerate(16000)
+        w.writeframes(frames)
+    return t / name
+
+
 def main() -> None:
     assert EXE.exists(), f"build the sidecar first: {EXE}"
     with tempfile.TemporaryDirectory() as t:
@@ -40,12 +54,23 @@ def main() -> None:
         m = run("match", vowel, "--reference", target)
         assert "offset_semitones" in m and m["contour_st"], m
 
-        s = run("sing", tone, "--melody", ROOT / "melodies" / "scale.json")
-        assert s["notes"] and "range" in s, s
+        scale = ROOT / "melodies" / "scale.json"
+        sung = _concat(t, "sung.wav", [261.63, 293.66, 329.63])
+        s = run("sing", sung, "--melody", scale)
+        n = s["notes"]
+        for x in n[:3]:
+            assert x["hit"] and abs(x["median_cents_error"]) <= 50, x
+        for x in n[3:]:
+            assert not x["hit"] and x["median_cents_error"] is None, x
+        flat = _concat(t, "flat.wav", [261.63 * 2 ** (-80 / 1200)])
+        f = run("sing", flat, "--melody", scale)["notes"][0]
+        assert not f["hit"] and abs(abs(f["median_cents_error"]) - 80) <= 15, f
 
-        r = run("range", tone)
-        assert r["low_hz"] and r["high_hz"], r
+        r = run("range", _concat(t, "two.wav", [220, 880]))
+        assert abs(r["low_hz"] / 220 - 1) < 0.1 and abs(r["high_hz"] / 880 - 1) < 0.1, r
 
+        run("sing", sung, "--melody", t / "nope.json", ok=False)
+        run("reference", _concat(t, "silent.wav", [0]), "--label", "x", "--store-dir", store, ok=False)
         run("reference", t / "missing.wav", "--label", "x", "--store-dir", store, ok=False)
         run("range", t / "missing.wav", ok=False)
 
