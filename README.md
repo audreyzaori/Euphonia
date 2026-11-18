@@ -108,6 +108,10 @@ This fork adds practice tools on top of Euphonia (desktop app only; the browser/
 - **Reference clips as targets**: import an audio clip of a voice you like and keep its pitch contour as a target.
 - **Phrase matching**: record the same phrase and see the pitch offset and contour shape error against a target.
 - **Singing scoring and vocal range**: sing a bundled melody (`melodies/`) and get per-note hits and cents error, plus your range.
+- **"In my own key" singing mode** (the default, remembered between sessions): notes are scored relative to the key you actually sang in, and the shift is shown in words (for example "about 2 semitones lower than written"). "Exact pitch" is still available.
+- **Saved results and Progress**: every scored take is saved automatically as numbers only (never audio), dated, and shown in the Progress section with trends. You can delete one result or all of them. Results live in a `voice-coach-sessions/` folder under the app's user-data folder.
+- **Deleting reference targets** from the reference screen (the clip and its contour are removed).
+- Settings' "export all recordings" and "delete all recordings" do **not** touch saved results or reference targets.
 - **Live pitch/brightness view** while you speak.
 - **Input device picker** in Settings, and a **partial take** is kept if the headset drops out mid-recording.
 

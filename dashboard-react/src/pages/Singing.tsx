@@ -45,6 +45,7 @@ export function Singing({
   const [state, setState] = useState<"idle" | "recording" | "scoring">("idle");
   const [result, setResult] = useState<SingResult | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const [mode, setMode] = useState<SingMode>(loadMode);
   const [resultMode, setResultMode] = useState<SingMode>("relative"); // what was asked for this take
   const [saveNote, setSaveNote] = useState<string | null>(null);
@@ -104,6 +105,7 @@ export function Singing({
     stopping.current = false;
     stopHearing(); // never record our own reference tone
     setMessage(null);
+    setNote(null);
     setResult(null);
     setSaveNote(null);
     try {
@@ -119,6 +121,7 @@ export function Singing({
     stopping.current = true;
     const blob = await rec.stop();
     if (!blob) {
+      setNote("Nothing was recorded — try again");
       setState("idle");
       return;
     }
@@ -237,6 +240,7 @@ export function Singing({
         </p>
       )}
       {rec.dropout && <p className="cap">{dropoutMessage(rec.dropout)}</p>}
+      {note && <p className="cap" role="status">{note}</p>}
       {message && <p className="cap">Couldn't score that take: {message}</p>}
       {result && (
         <>

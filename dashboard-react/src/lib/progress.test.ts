@@ -95,3 +95,10 @@ test("deleteOutcomeMessage", () => {
   expect(deleteOutcomeMessage("all", 1, 3)).toBe("Some results could not be deleted.");
   expect(deleteOutcomeMessage("all", 0, 0)).toBeNull();
 });
+
+import { safeLabel } from "./progress";
+test("safeLabel trims, truncates to 80, falls back", () => {
+  expect(safeLabel("  hi  ")).toBe("hi");
+  expect(safeLabel("x".repeat(100))).toHaveLength(80);
+  expect(safeLabel("   ")).toBe("Untitled");
+});

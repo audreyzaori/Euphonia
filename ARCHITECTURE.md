@@ -593,6 +593,20 @@ surface:
   button, shown only when the cached insight's `source === "template"` AND a
   key is present) — the throw path is a safety guard, not a normal occurrence.
 
+Voice Coach channels (`window.euphonia.vc`, registered in `ipcHandlers.ts`). The
+renderer never passes a filesystem path or a flag outside the allow-list; main
+assigns session ids and dates:
+- `vc:setTake(audioBase64, mimeType)` — stages a recorded take in a temp file and returns a one-shot token for `vc:run`.
+- `vc:pickAudio()` — native file picker for a reference clip; main remembers the chosen path.
+- `vc:run(args, takeToken?)` — runs an allow-listed `analyze.py` command (`sing`, `range`, `reference`, `match`, ...) and returns its JSON.
+- `vc:listMelodies()` — lists the bundled `melodies/*.json`.
+- `vc:listTargets()` — lists saved reference targets.
+- `vc:deleteTarget(id)` — deletes a reference target's JSON, then its clip best-effort; refused while its take is in flight.
+- `vc:saveSession(input)` — validates and stores one numbers-only result in `voice-coach-sessions/`; main assigns id and date.
+- `vc:listSessions()` — lists saved results, newest first.
+- `vc:deleteSession(id)` — deletes one saved result; returns whether it was removed.
+- `vc:clearSessions()` — deletes all saved results; returns how many were removed.
+
 ### Data storage
 
 No database. Same file layout as the dev workflow's `dashboard-react/public/`, just

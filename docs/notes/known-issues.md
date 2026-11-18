@@ -37,13 +37,11 @@ Deferred minor findings from per-task reviews, kept so they are not lost. Each l
 - (Decided 2026-11-18) License: GPL-3.0-or-later for this fork; upstream MIT notice kept in `LICENSE-EUPHONIA-MIT`.
 
 ## v2 deferred minors
-- Target labels over 80 chars make every phrase-match save fail (truncate in `saveTake` or `maxLength={80}`).
 - Headline float drift at the band edges and no edge tests.
 - `headline()` counts sessions of the other kind for its 0/1 checks.
 - Headlines are lowercase fragments.
 - Delete aria-labels in Progress lack kind/label.
 - Focus lost after Progress confirmation closes.
-- Chart tooltips show raw floats and the match axis rounds to whole semitones.
 - A late reload can resurrect a deleted Progress entry.
 - Singing trend mixes exact and own-key modes.
 - Session `date` only type-checked.

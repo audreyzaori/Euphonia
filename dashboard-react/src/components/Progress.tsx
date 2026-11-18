@@ -75,7 +75,7 @@ export function Progress({ refreshKey }: { refreshKey: number }) {
               <h3>{TITLES[kind]}</h3>
               <p className="cap" role="status">{headline(list, kind)}</p>
               <LineChart
-                points={series.map((p, i) => ({ label: i + 1, y: kind === "sing" ? p.value * 100 : p.value }))}
+                points={series.map((p, i) => ({ label: i + 1, y: kind === "sing" ? Math.round(p.value * 100) : Math.round(p.value * 10) / 10 }))}
               />
               <p className="cap">
                 Take 1 = {formatDate(series[0].date, locale)}; take {series.length} ={" "}

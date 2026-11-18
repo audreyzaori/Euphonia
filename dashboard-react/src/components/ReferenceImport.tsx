@@ -48,6 +48,10 @@ export function ReferenceImport({
     return () => window.removeEventListener("keydown", onKey);
   }, [confirm.phase]);
 
+  useEffect(() => {
+    for (const id of busyIds) dispatch({ type: "busy", id });
+  }, [busyIds]);
+
   if (!vc) {
     return <p className="cap">Reference targets are in the desktop app only for now.</p>;
   }
@@ -66,10 +70,6 @@ export function ReferenceImport({
       setBusy(false);
     }
   }
-
-  useEffect(() => {
-    for (const id of busyIds) dispatch({ type: "busy", id });
-  }, [busyIds]);
 
   async function removeTarget(id: string) {
     if (busyIds.has(id)) return;
@@ -97,6 +97,7 @@ export function ReferenceImport({
           onChange={(e) => setLabel(e.target.value)}
           placeholder="name this target (e.g. bright 'ah')"
           aria-label="Reference target name"
+          maxLength={80}
         />
         <button className="settings-btn" disabled={busy} onClick={importClip}>
           {busy ? "Listening…" : "Import reference clip"}

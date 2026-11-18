@@ -177,3 +177,25 @@ def test_cli_relative(tmp_path, capsys):
     assert cli.main(["sing", wav, "--melody", str(mel)]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["mode"] == "exact" and out["transposition_cents"] is None and out["summary"]["hits"] == 0
+
+
+def _results(errs):
+    from vc_analysis.singing import NoteResult
+    return [NoteResult(Note(i, 1.0, 60), e, False) for i, e in enumerate(errs)]
+
+
+def _relative_hits(errs):
+    from vc_analysis import singing
+    exact = _results(errs)
+    t = singing.estimate_transposition(exact)
+    return t, [abs(singing.fold_cents(e - t)) <= 50 for e in errs]
+
+
+def test_transposition_even_split_at_fold_boundary():
+    t, hits = _relative_hits([590, -590, 595, -595])
+    assert t != 0 and all(hits)
+
+
+def test_transposition_two_notes_keeps_zero_error_hit():
+    t, hits = _relative_hits([0, 200])
+    assert hits[0]

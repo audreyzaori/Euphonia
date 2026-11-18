@@ -61,10 +61,13 @@ export function formatDate(iso: string, locale?: string): string {
   return d.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
 }
 
+// Main rejects labels over 80 chars; v1 targets may be longer or empty.
+export const safeLabel = (label: string): string => label.trim().slice(0, 80) || "Untitled";
+
 // Auto-save a scored take. Returns null on success or a readable error; never throws.
 export async function saveTake(input: SessionInput): Promise<string | null> {
   try {
-    const r = await window.euphonia.vc!.saveSession(input);
+    const r = await window.euphonia.vc!.saveSession({ ...input, label: safeLabel(input.label) });
     return "error" in r ? r.error : null;
   } catch (e) {
     return e instanceof Error ? e.message : String(e);

@@ -1,3 +1,4 @@
+import { formatTick } from "../lib/formatTick";
 import { useThemeColors } from "../theme/ThemeProvider";
 
 export interface Point {
@@ -103,7 +104,7 @@ export function LineChart({ points, color, band, bandColor, bands }: Props) {
           fill={colors.inkSoft}
           textAnchor="end"
         >
-          {Math.round(v)}
+          {formatTick(v, max - min)}
         </text>
       ))}
       <path

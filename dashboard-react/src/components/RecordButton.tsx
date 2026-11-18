@@ -12,6 +12,7 @@ export function RecordButton({
 }) {
   const [state, setState] = useState<"idle" | "recording" | "saving" | "error">("idle");
   const [label, setLabel] = useState("");
+  const [note, setNote] = useState<string | null>(null);
   const rec = useRecorder();
   const stopping = useRef(false);
   useEffect(() => onRecordingChange?.(state === "recording"), [state]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -23,6 +24,7 @@ export function RecordButton({
 
   async function start() {
     stopping.current = false;
+    setNote(null);
     try {
       await rec.start();
       setState("recording");
@@ -37,6 +39,7 @@ export function RecordButton({
     stopping.current = true;
     const blob = await rec.stop();
     if (!blob) {
+      setNote("Nothing was recorded — try again");
       setState("idle");
       return;
     }
@@ -61,6 +64,7 @@ export function RecordButton({
     <div className="record-panel">
       {state === "idle" && (
         <>
+          {note && <span className="cap" role="status">{note}</span>}
           {rec.dropout && <span className="rec-error">{dropoutMessage(rec.dropout)}</span>}
           <input
             type="text"

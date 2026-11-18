@@ -33,6 +33,7 @@ export function PhraseMatch({
   const [state, setState] = useState<"idle" | "recording" | "scoring">("idle");
   const [result, setResult] = useState<MatchResult | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const [saveNote, setSaveNote] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   const id = useId();
@@ -46,8 +47,18 @@ export function PhraseMatch({
     return () => onBusyChange?.(target.id, false);
   }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function hear() {
+  // Release the clip on unmount or when a delete is pending, so it can be removed.
+  const stopAudio = () => {
     audio.current?.pause();
+    audio.current = null;
+  };
+  useEffect(() => stopAudio, []);
+  useEffect(() => {
+    if (state !== "idle") stopAudio();
+  }, [state]);
+
+  function hear() {
+    stopAudio();
     // Served by the app:// protocol from the reference-targets folder (file name only).
     const file = fileNameOf(target.source_path);
     audio.current = new Audio(`app://dashboard/reference-targets/${encodeURIComponent(file)}`);
@@ -57,6 +68,7 @@ export function PhraseMatch({
   async function start() {
     stopping.current = false;
     setMessage(null);
+    setNote(null);
     setResult(null);
     setSaveNote(null);
     try {
@@ -77,6 +89,7 @@ export function PhraseMatch({
     stopping.current = true;
     const blob = await rec.stop();
     if (!blob) {
+      setNote("Nothing was recorded — try again");
       setState("idle");
       return;
     }
@@ -135,6 +148,7 @@ export function PhraseMatch({
         )}
       </div>
       {rec.dropout && <p className="cap">{dropoutMessage(rec.dropout)}</p>}
+      {note && <p className="cap" role="status">{note}</p>}
       {message && <p className="cap">Couldn't compare that take: {message}</p>}
       {result && chart && (
         <>

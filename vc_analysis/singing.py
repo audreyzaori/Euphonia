@@ -65,7 +65,7 @@ def fold_cents(c: float) -> float:
 
 def estimate_transposition(results: list[NoteResult]) -> float | None:
     errs = [fold_cents(r.median_cents_error) for r in results if r.median_cents_error is not None]
-    return statistics.median(errs) if len(errs) >= 2 else None
+    return statistics.median_low(errs) if len(errs) >= 2 else None  # median_low: a real datum, not a mean across the fold
 
 
 def score_notes_relative(track: F0Track, notes: list[Note], tolerance_cents: float = 50.0) -> tuple[list[NoteResult], float | None]:
