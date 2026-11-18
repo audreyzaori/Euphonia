@@ -1,9 +1,10 @@
-import { ipcMain, BrowserWindow } from "electron";
+import { ipcMain, BrowserWindow, dialog } from "electron";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { runAnalyze } from "./sidecar";
+import { runAnalyze, runVcCommand } from "./sidecar";
+import { getReferenceTargetsDir } from "./paths";
 import { getApiKey, setApiKey, clearApiKey } from "./settings";
 import type { RecordingSummary } from "./gemini";
 import { generateInsight, regenerateWithGemini, readCachedInsight } from "./insights";
@@ -42,6 +43,28 @@ export function registerIpcHandlers(win: BrowserWindow): void {
   ipcMain.handle("recordings:delete", (_event, id: number) => deleteRecording(id));
   ipcMain.handle("recordings:deleteAll", () => deleteAllRecordings());
   ipcMain.handle("recordings:export", () => exportRecordings(win));
+
+  ipcMain.handle("vc:run", (_event, args: unknown) => {
+    if (!Array.isArray(args) || !args.every((a) => typeof a === "string")) {
+      throw new Error("vc:run expects a string[]");
+    }
+    return runVcCommand(args);
+  });
+  ipcMain.handle("vc:pickAudio", async () => {
+    const r = await dialog.showOpenDialog(win, {
+      properties: ["openFile"],
+      filters: [{ name: "Audio", extensions: ["wav", "mp3", "m4a", "flac", "ogg", "webm"] }],
+    });
+    return r.canceled ? null : r.filePaths[0];
+  });
+  ipcMain.handle("vc:listTargets", () => {
+    const dir = getReferenceTargetsDir();
+    if (!fs.existsSync(dir)) return [];
+    return fs
+      .readdirSync(dir)
+      .filter((f) => f.endsWith(".json"))
+      .map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf-8")));
+  });
 
   ipcMain.handle("updates:install", () => installUpdate());
 

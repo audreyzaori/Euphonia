@@ -107,6 +107,10 @@ export function getUserDataRoot(): string {
   return app.getPath("userData");
 }
 
+export function getReferenceTargetsDir(): string {
+  return path.join(getUserDataRoot(), "reference-targets");
+}
+
 export function getAudioDir(): string {
   return path.join(getUserDataRoot(), "audio");
 }

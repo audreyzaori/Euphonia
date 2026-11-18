@@ -29,5 +29,10 @@ contextBridge.exposeInMainWorld("euphonia", {
     },
     install: () => ipcRenderer.invoke("updates:install"),
   },
+  vc: {
+    run: (args: string[]) => ipcRenderer.invoke("vc:run", args),
+    pickAudio: () => ipcRenderer.invoke("vc:pickAudio"),
+    listTargets: () => ipcRenderer.invoke("vc:listTargets"),
+  },
   setTheme: (id: string) => ipcRenderer.send("theme:set", id),
 });

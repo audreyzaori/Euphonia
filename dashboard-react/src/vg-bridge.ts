@@ -10,6 +10,20 @@ export type UpdateStatus =
   | { state: "downloading"; percent: number }
   | { state: "downloaded"; version: string };
 
+// Mirrors vc_analysis/reference.py's ReferenceTarget.to_dict().
+export interface ReferenceTarget {
+  id: string;
+  label: string;
+  f0_median: number;
+  f0_p10: number;
+  f0_p90: number;
+  f1: number | null;
+  f2: number | null;
+  f3: number | null;
+  contour_st: number[];
+  source_path: string;
+}
+
 export interface EuphoniaBridge {
   createRecording(payload: {
     audioBase64: string;
@@ -33,6 +47,13 @@ export interface EuphoniaBridge {
   updates: {
     onStatus(callback: (status: UpdateStatus) => void): () => void;
     install(): Promise<void>;
+  };
+  /** Desktop only (absent in browser mode): Voice Coach sidecar commands.
+      `run` resolves with the JSON the sidecar prints; rejects with its error. */
+  vc?: {
+    run(args: string[]): Promise<unknown>;
+    pickAudio(): Promise<string | null>;
+    listTargets(): Promise<ReferenceTarget[]>;
   };
   /** Desktop only — repaints the native title bar. Absent in browser mode,
       which is why it's optional and called with `?.`. Implemented in

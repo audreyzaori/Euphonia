@@ -1,7 +1,8 @@
 import { app } from "electron";
 import { spawn } from "node:child_process";
 import path from "node:path";
-import { getUserDataRoot } from "./paths";
+import { getReferenceTargetsDir, getUserDataRoot } from "./paths";
+import { buildVcArgs, parseVcOutput } from "./vcParse";
 
 export interface AnalyzeInput {
   audioTempPath: string;
@@ -25,6 +26,18 @@ function getSidecarCommand(): { cmd: string; args: string[]; cwd: string } {
   return { cmd: exe, args: [], cwd: process.resourcesPath };
 }
 
+function sidecarEnv(): NodeJS.ProcessEnv {
+  const ffmpegBin = getFfmpegBinPath();
+  return {
+    ...process.env,
+    ...(ffmpegBin ? { FFMPEG_BIN: ffmpegBin } : {}),
+    // analyze.py prints emoji; on Windows a piped stdout falls back to the
+    // OS ANSI codepage (cp1252), which can't encode them and crashes the
+    // process. Force UTF-8 stdio regardless of console codepage.
+    PYTHONIOENCODING: "utf-8",
+  };
+}
+
 export function runAnalyze(input: AnalyzeInput): Promise<void> {
   const { cmd, args, cwd } = getSidecarCommand();
   const fullArgs = [
@@ -37,15 +50,7 @@ export function runAnalyze(input: AnalyzeInput): Promise<void> {
   ];
   if (input.note) fullArgs.push("--note", input.note);
 
-  const ffmpegBin = getFfmpegBinPath();
-  const env = {
-    ...process.env,
-    ...(ffmpegBin ? { FFMPEG_BIN: ffmpegBin } : {}),
-    // analyze.py prints emoji; on Windows a piped stdout falls back to the
-    // OS ANSI codepage (cp1252), which can't encode them and crashes the
-    // process. Force UTF-8 stdio regardless of console codepage.
-    PYTHONIOENCODING: "utf-8",
-  };
+  const env = sidecarEnv();
 
   return new Promise((resolve, reject) => {
     const child = spawn(cmd, fullArgs, { cwd, env });
@@ -55,6 +60,28 @@ export function runAnalyze(input: AnalyzeInput): Promise<void> {
     child.on("close", (code) => {
       if (code === 0) resolve();
       else reject(new Error(`analyze.py exited ${code}: ${stderr}`));
+    });
+  });
+}
+
+// Runs a Voice Coach command (`reference`, later `match`/`sing`/`range`) and
+// resolves with the JSON object the sidecar prints on stdout.
+export function runVcCommand(vcArgs: string[]): Promise<unknown> {
+  const { cmd, args, cwd } = getSidecarCommand();
+  const fullArgs = [...args, ...buildVcArgs(vcArgs, getReferenceTargetsDir())];
+  return new Promise((resolve, reject) => {
+    const child = spawn(cmd, fullArgs, { cwd, env: sidecarEnv() });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (d) => (stdout += d.toString()));
+    child.stderr.on("data", (d) => (stderr += d.toString()));
+    child.on("error", reject);
+    child.on("close", (code) => {
+      try {
+        resolve(parseVcOutput(stdout, code, stderr));
+      } catch (e) {
+        reject(e);
+      }
     });
   });
 }

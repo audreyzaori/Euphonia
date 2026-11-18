@@ -24,6 +24,7 @@ import { RecordingCard } from "./components/RecordingCard";
 import { CheatSheet } from "./components/CheatSheet";
 import { RegisterSection } from "./components/RegisterSection";
 import { RecordButton } from "./components/RecordButton";
+import { ReferenceImport } from "./components/ReferenceImport";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { TitleBar } from "./components/TitleBar";
 import { UpdateBanner } from "./components/UpdateBanner";
@@ -352,6 +353,12 @@ export function App() {
           <Region id="region.bottom" />
         </AnnotationsProvider>
       )}
+
+      {/* 🎯 Reference targets */}
+      <section>
+        <h2 className="section-title">Reference targets</h2>
+        <ReferenceImport latest={latest} />
+      </section>
 
       {/* 📈 Trends over time (across all recordings) */}
       <section>
