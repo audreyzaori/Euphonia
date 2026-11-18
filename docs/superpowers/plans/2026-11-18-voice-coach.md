@@ -30,32 +30,15 @@
 
 ---
 
-## Assignment (who does what)
+## Execution
 
-Source: `E:\QuantumWolf\Brain\projects\Claude's Assistant\uso-para-agentes.md`. Rule: delegate only a self-contained piece whose test I write first and can run; keep architecture, hardware, integration, and review.
+Run subagent-driven: one implementer subagent per task, then a task review. Each implementer writes all of its own code (no `delegar` split). Hardware steps (A50 capture in Tasks 2 and 8, installer walkthrough in Task 9) are finished to automated checks only and logged as "pending owner verification". Order: 1 → 4 → (5, 7) → 6 (needs 5); 3 and 8 are UI-only and can follow Task 1 at any time.
 
-| Task | Owner | Delegated piece (MCP `delegar`) | Kept by Claude |
-|---|---|---|---|
-| 1 Fork baseline + review | Claude | none | all (needs judgment; reads code; go/no-go) |
-| 2 A50 capture + dropout | Claude + **owner** | none | code; the owner must test with the real headset |
-| 3 Teleprompter | Claude + delegate | `scroll.ts` (`tarea=codigo`, tests from Step 1); `Teleprompter.tsx` styling (`tarea=diseno`) | wiring into `App.tsx`; visual check in the app (light/dark/focus) |
-| 4 Pitch package | Claude + delegate | `tests/synth.py` `make_tone` / `make_vowel` (`codigo`) | `extract_f0` and its reuse of `analyze.py` pitch code |
-| 5 Reference targets | Claude + delegate | `ReferenceTarget` stats helpers (percentiles, formant median) (`codigo`) | `build_reference`, ffmpeg conversion, `analyze.py` subcommand, IPC, import UI |
-| 6 Phrase matching | Delegate + Claude | `contour_match` DTW, tests from Step 1 (`codigo`) | CLI/IPC wiring, chart overlay |
-| 7 Singing | Delegate + Claude | `score_notes`, `vocal_range` with the Step 1 tests (`codigo`); `melodies/scale.json` | `Singing.tsx`, wiring, singing on a real take |
-| 8 Live view | Delegate + Claude | `hzToCents`, `spectralCentroid` with Step 1 tests (`codigo`) | `useLivePitch`, `LiveView.tsx`, A50 check |
-| 9 Package + smoke test | Claude + **owner** | README prose (draft in English, `redaccion`) | build, install, walkthrough; owner confirms |
-| Final | Claude | none | whole-branch review before the owner is told it is done |
-
-**Delegation protocol (every delegated piece):**
-1. Write the test first and commit it. Paste the signature, the exact test, and the constraints into a self-contained prompt; ask for "only a code block". The model sees nothing else.
-2. Run the test. PASS → keep it, read it once. FAIL → retry once with the error pasted in; second FAIL → Claude writes it.
-3. Prompts and code comments in English. Quote nothing literal from the model without checking it.
-4. Nothing secret goes in a prompt (the repo has none). The router cannot detect personal data: no recordings of the owner's voice or their paths in prompts.
-5. Check the `[answered by ...]` line; if it fell back to local Ollama (8k context), keep prompts short.
-6. Never delegate: go/no-go in Task 1, hardware verification, anything touching Electron IPC or the sidecar build, or the final review.
-
-**Order and dependencies:** 1 → 4 → (5, 7 in parallel) → 6 (needs 5) → 3 and 8 are UI-only and can run any time after 1. 2 and 9 need the owner at the machine.
+**Findings from Task 1 that bind later tasks:**
+- `analyze.py` has one positional `audio` argument and no subparsers, and `PITCH_CEILING = 500.0`. New commands are dispatched in `main()` on `sys.argv[1]` (`reference`, `match`, `sing`, `range`) to `vc_analysis/cli.py` before argparse runs. They print one JSON object on stdout.
+- The existing sidecar call returns nothing to the app (`runAnalyze` returns void), so Task 5 adds the JSON-returning path in `electron/src` (function `runVcCommand(args: string[]): Promise<unknown>` and an IPC channel `vc:run`), and Tasks 6 and 7 reuse it.
+- The browser/Pyodide build does not get the new commands (desktop only).
+- `ffmpeg` may be missing on the dev machine; wav input must work without it.
 
 ---
 
@@ -138,7 +121,7 @@ def test_silence_all_unvoiced(tmp_path):
     assert all(h is None for h in extract_f0(str(p)).hz)
 ```
 - [ ] **Step 2:** `uv run pytest tests/test_pitch.py -v`. Expected: FAIL (import error).
-- [ ] **Step 3:** Implement `extract_f0` with `parselmouth.Sound(path).to_pitch(pitch_floor=floor, pitch_ceiling=ceiling)`. If `analyze.py` already has pitch extraction (Task 1 notes), wrap or reuse it so the two cannot drift. Implement the synth helpers.
+- [ ] **Step 3:** Implement `extract_f0` with `parselmouth.Sound(path).to_pitch(pitch_floor=floor, pitch_ceiling=ceiling)`. Do not reuse `analyze.py`'s `PITCH_CEILING = 500.0` (it halves notes above 500 Hz); take the ceiling as an argument. Implement the synth helpers.
 - [ ] **Step 4:** Run tests. Expected: PASS.
 - [ ] **Step 5:** Commit: `git commit -m "feat: vc_analysis pitch extraction"`.
 
@@ -146,7 +129,8 @@ def test_silence_all_unvoiced(tmp_path):
 
 **Files:**
 - Create: `vc_analysis/reference.py`, `tests/test_reference.py`
-- Modify: `analyze.py` (new subcommand `reference <path> --label <text>`, JSON to stdout, following the CLI pattern found in Task 1)
+- Create: `vc_analysis/cli.py` (dispatch for `reference <path> --label <text>`, JSON on stdout)
+- Modify: `analyze.py` (`main()` hands off to `vc_analysis.cli` when `sys.argv[1]` is a new command); `electron/src` (add `runVcCommand` and IPC `vc:run`)
 
 **Interfaces:**
 - Consumes: `extract_f0`, `make_tone`, `make_vowel`.
@@ -157,10 +141,11 @@ def test_silence_all_unvoiced(tmp_path):
 def test_pitch_stats(tmp_path): # tone 200 Hz -> f0_median within 3, p10 <= median <= p90
 def test_formants(tmp_path):    # make_vowel(f0=180, (700,1200,2600)) -> f1 within 15% of 700
 def test_silence_raises(tmp_path):  # pytest.raises(NoVoicedSpeech)
+@pytest.mark.skipif(shutil.which('ffmpeg') is None, reason='needs ffmpeg')
 def test_stereo_mp3_input(tmp_path):# stereo 44.1 kHz mp3 made with ffmpeg from a tone -> median within 3
 ```
 - [ ] **Step 2:** Run `uv run pytest tests/test_reference.py -v`. Expected: FAIL.
-- [ ] **Step 3:** Implement `build_reference`: convert any input to mono 16 kHz WAV with ffmpeg first; use percentiles of voiced F0; formants via Praat Burg on voiced frames (median F1–F3); raise `NoVoicedSpeech` if fewer than 1.0 s voiced.
+- [ ] **Step 3:** Implement `build_reference`: convert any input with the existing `to_wav_mono` in `analyze.py`; use percentiles of voiced F0; formants via the existing `vowel_formants(sound, pitch)` (it tries two formant ceilings) and take the median F1–F3; use `hz_to_st` for semitones; raise `NoVoicedSpeech` if fewer than 1.0 s voiced.
 - [ ] **Step 4:** Run tests. Expected: PASS.
 - [ ] **Step 5:** UI: "Import reference clip" button in `dashboard-react/src/components/ReferenceImport.tsx` (file picker → IPC to the new subcommand → store JSON under the app's user-data folder). List saved targets; show target F0 range and formants beside the latest take's metrics. Verify with a real local clip.
 - [ ] **Step 6:** Commit: `git commit -m "feat: reference targets"`.
@@ -169,7 +154,7 @@ def test_stereo_mp3_input(tmp_path):# stereo 44.1 kHz mp3 made with ffmpeg from 
 
 **Files:**
 - Create: `vc_analysis/match.py`, `tests/test_match.py`
-- Modify: `analyze.py` (subcommand `match <take> --reference <json>`), `dashboard-react/src/components/ContourChart.tsx` (overlay reference contour)
+- Modify: `vc_analysis/cli.py` (command `match <take> --reference <json>`, JSON on stdout; reuse `runVcCommand`), `dashboard-react/src/components/ContourChart.tsx` (overlay reference contour)
 
 **Interfaces:**
 - Consumes: `F0Track`, `ReferenceTarget`.
@@ -186,7 +171,7 @@ def test_stereo_mp3_input(tmp_path):# stereo 44.1 kHz mp3 made with ffmpeg from 
 
 **Files:**
 - Create: `vc_analysis/singing.py`, `tests/test_singing.py`, `dashboard-react/src/pages/Singing.tsx`, `melodies/scale.json`
-- Modify: `analyze.py` (subcommands `sing <take> --melody <json>` and `range <take>`)
+- Modify: `vc_analysis/cli.py` (commands `sing <take> --melody <json>` and `range <take>`; reuse `runVcCommand`)
 
 **Interfaces:**
 - Consumes: `F0Track`, `extract_f0`.
