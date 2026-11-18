@@ -4,8 +4,9 @@ import json
 from pathlib import Path
 
 import analyze
+from vc_analysis.match import contour_for_display, contour_match
 from vc_analysis.pitch import extract_f0, wav_for
-from vc_analysis.reference import NoVoicedSpeech, build_reference
+from vc_analysis.reference import NoVoicedSpeech, ReferenceTarget, build_reference
 from vc_analysis.singing import Note, align_notes, hz_to_midi, score_notes, vocal_range
 
 
@@ -58,7 +59,20 @@ def _range_cmd(argv: list[str]) -> dict:
     return _range(_take_track(ap.parse_args(argv).path))
 
 
-COMMANDS = {"reference": _reference, "sing": _sing, "range": _range_cmd}
+def _match(argv: list[str]) -> dict:
+    ap = argparse.ArgumentParser(prog="analyze.py match")
+    ap.add_argument("path")
+    ap.add_argument("--reference", required=True)
+    a = ap.parse_args(argv)
+    ref = ReferenceTarget(**json.loads(Path(a.reference).read_text()))
+    track = _take_track(a.path)
+    m = contour_match(track, ref)
+    return {"offset_semitones": analyze.clean(m.offset_semitones),
+            "shape_error_semitones": analyze.clean(m.shape_error_semitones),
+            "contour_st": contour_for_display(track)}
+
+
+COMMANDS = {"reference": _reference, "sing": _sing, "range": _range_cmd, "match": _match}
 
 
 def main(argv: list[str]) -> int:
