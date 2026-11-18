@@ -612,9 +612,8 @@ rooted at the OS userData dir instead:
 
 See the root `README.md`'s "Building the desktop app" section for the exact
 commands. In short: `dashboard-react` build → `uv run scripts/build_sidecar.py`
-(produces `dist-sidecar/analyze.exe`, gitignored) → stage a static ffmpeg binary at
-`electron/resources/ffmpeg/ffmpeg.exe` (gitignored, fetch your own — see the source
-URL comment in `electron/electron-builder.yml`) → `electron` build → `electron-builder`.
+(produces `dist-sidecar/analyze.exe`, gitignored) → use the static ffmpeg binary at
+`electron/resources/ffmpeg/ffmpeg.exe` (committed with Git LFS; ffmpeg 9.0.2 essentials from gyan.dev) → `electron` build → `electron-builder`.
 `dist-sidecar/`, `electron/resources/ffmpeg/`, and `electron/release/` are all
 gitignored build output; only `electron/resources/licenses/` and
 `electron/resources/icon.ico` are real, committed assets.

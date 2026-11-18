@@ -69,7 +69,7 @@ Renderer -> main -> child process, one-shot per call, no long-lived process.
 
 Verified automatically: `uv run pytest`, `dashboard-react` `npm test` and `npm run build`, electron `npm run build`, all `scripts/test_*`, and the frozen sidecar (`uv run scripts/smoke_sidecar.py`: `reference`, `match`, `sing`, `range`, error exits and the legacy `--output-root` run, with PYTHONIOENCODING unset). `vc_analysis` is collected via `--collect-submodules`; `melodies/` ships as `resources/melodies` (matches `getMelodiesDir`).
 
-Not built: the installer needs a static `ffmpeg.exe` at `electron/resources/ffmpeg/ffmpeg.exe` (owner to stage; also required at runtime for webm takes).
+Not built: the installer needs a static `ffmpeg.exe` at `electron/resources/ffmpeg/ffmpeg.exe` (now committed via Git LFS: ffmpeg 9.0.2 essentials from gyan.dev, supplied by the owner; also required at runtime for webm takes; installer still not built).
 
 Update 2026-11-18: takes now record unprocessed audio (echo cancellation, noise suppression and auto gain off, as in the live view), so loudness/shimmer baselines differ from older takes.
 

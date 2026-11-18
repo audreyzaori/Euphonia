@@ -111,7 +111,7 @@ This fork adds practice tools on top of Euphonia (desktop app only; the browser/
 - **Live pitch/brightness view** while you speak.
 - **Input device picker** in Settings, and a **partial take** is kept if the headset drops out mid-recording.
 
-**ffmpeg is required for recording in the packaged app.** MediaRecorder produces webm, which is converted with a static `ffmpeg.exe` staged at `electron/resources/ffmpeg/ffmpeg.exe` (not committed; see `electron/electron-builder.yml`). Without it the installer cannot be built and recordings cannot be decoded. WAV input does not need it.
+**ffmpeg is required for recording in the packaged app.** MediaRecorder produces webm, which is converted with a static `ffmpeg.exe` committed at `electron/resources/ffmpeg/ffmpeg.exe` (ffmpeg 9.0.2 essentials build from gyan.dev, stored with Git LFS, so run `git lfs pull` after cloning; its license is next to it). Without it the installer cannot be built and recordings cannot be decoded. WAV input does not need it.
 
 Tests:
 
@@ -127,7 +127,7 @@ uv run scripts/build_sidecar.py && uv run scripts/smoke_sidecar.py   # frozen si
 
 ## Building the desktop app
 
-Prerequisites: **uv** (Python), **Node + npm**, and **ffmpeg** on your PATH for the dev build steps below. The packaged app bundles ffmpeg once you stage it (see Voice Coach additions); wav files work without it.
+Prerequisites: **uv** (Python), **Node + npm**, and **ffmpeg** on your PATH for the dev build steps below. The packaged app bundles the ffmpeg.exe committed under `electron/resources/ffmpeg/` (see Voice Coach additions); wav files work without it.
 
 ```fish
 # 1. Build the dashboard UI
@@ -137,9 +137,8 @@ cd dashboard-react && npm install && npm run build && cd ..
 uv sync
 uv run scripts/build_sidecar.py          # → dist-sidecar/analyze.exe
 
-# 3. Stage a static ffmpeg build for bundling (not committed — fetch your own)
-#    See the source URL comment at the top of electron/electron-builder.yml.
-#    Place the binary at: electron/resources/ffmpeg/ffmpeg.exe
+# 3. ffmpeg for bundling is already committed (Git LFS) at
+#    electron/resources/ffmpeg/ffmpeg.exe; run `git lfs pull` if it is a pointer file.
 
 # 4. Build the Electron app + installer
 cd electron && npm install && npm run build && npx electron-builder
