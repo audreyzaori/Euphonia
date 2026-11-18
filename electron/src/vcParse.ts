@@ -7,7 +7,7 @@ import path from "node:path";
 // Anything else (incl. legacy analyze.py args like --output-root) is rejected.
 const ALLOWED_FLAGS: Record<string, string[]> = {
   reference: ["--label"],
-  sing: ["--melody"],
+  sing: ["--melody", "--relative"],
   range: [],
   match: ["--target"],
 };
@@ -43,10 +43,11 @@ export function buildVcArgs(
   let extra: string[] = [];
   if (cmd === "sing") {
     // The name must be one of the files main listed, so no separators or "..".
-    if (rest.length !== 2 || rest[0] !== "--melody" || !melodies.names.includes(rest[1])) {
-      throw new Error("sing expects: --melody <known melody name>");
+    const relative = rest.length === 3 && rest[2] === "--relative";
+    if ((rest.length !== 2 && !relative) || rest[0] !== "--melody" || !melodies.names.includes(rest[1])) {
+      throw new Error("sing expects: --melody <known melody name> [--relative]");
     }
-    extra = ["--melody", path.join(melodies.dir, `${rest[1]}.json`)];
+    extra = ["--melody", path.join(melodies.dir, `${rest[1]}.json`), ...(relative ? ["--relative"] : [])];
   }
   if (cmd === "match") {
     // Same rule as melodies: only ids main listed, so no separators or "..".
@@ -93,4 +94,69 @@ export function parseVcOutput(stdout: string, code: number | null, stderr: strin
   if (typeof err === "string") throw new Error(err);
   if (code !== 0) throw new Error(`sidecar exited ${code}: ${stderr.trim()}`);
   return parsed;
+}
+
+export interface SessionInput {
+  kind: "sing" | "match";
+  label: string;
+  mode?: "exact" | "relative";
+  hits?: number | null;
+  voiced?: number | null;
+  total?: number | null;
+  mean_abs_cents?: number | null;
+  transposition_cents?: number | null;
+  low_hz?: number | null;
+  high_hz?: number | null;
+  offset_semitones?: number | null;
+  shape_error_semitones?: number | null;
+}
+export type Session = SessionInput & { id: string; date: string };
+
+const SESSION_NUMBERS = [
+  "hits", "voiced", "total", "mean_abs_cents", "transposition_cents",
+  "low_hz", "high_hz", "offset_semitones", "shape_error_semitones",
+] as const;
+
+// Whitelist-copy of a renderer-supplied record: unknown keys dropped, else null.
+export function validateSession(input: unknown): SessionInput | null {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return null;
+  const r = input as Record<string, unknown>;
+  if (r.kind !== "sing" && r.kind !== "match") return null;
+  if (typeof r.label !== "string") return null;
+  const label = r.label.trim();
+  if (label.length < 1 || label.length > 80) return null;
+  const out: SessionInput = { kind: r.kind, label };
+  if (r.mode !== undefined) {
+    if (r.mode !== "exact" && r.mode !== "relative") return null;
+    out.mode = r.mode;
+  }
+  for (const k of SESSION_NUMBERS) {
+    const v = r[k];
+    if (v === undefined) continue;
+    if (v !== null && !(typeof v === "number" && Number.isFinite(v))) return null;
+    out[k] = v;
+  }
+  return out;
+}
+
+// Ids become file names, so: no separators, no "..", no drive prefix, no extension.
+export function isSafeId(id: unknown): boolean {
+  return typeof id === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(id);
+}
+
+// Clip to delete for a target: only the BASENAME of source_path, inside dir. Null
+// if it is not a plain file name (ADS "::$DATA", trailing dot/space, a .json).
+export function safeClipPath(dir: string, sourcePath: unknown): string | null {
+  if (typeof sourcePath !== "string" || /[\\/]$/.test(sourcePath)) return null;
+  const name = path.win32.basename(sourcePath); // handles / and \ on every OS
+  if (!name || name === "." || name === ".." || /[:*?"<>|\\\/\0]|[. ]$|\.json$/i.test(name)) return null;
+  return resolveWithinBase(dir, name);
+}
+
+// A resolved path must stay within its base directory (traversal guard).
+export function resolveWithinBase(baseDir: string, relativePath: string): string | null {
+  const resolved = path.resolve(baseDir, relativePath);
+  const normalizedBase = path.resolve(baseDir) + path.sep;
+  if (resolved !== path.resolve(baseDir) && !resolved.startsWith(normalizedBase)) return null;
+  return resolved;
 }

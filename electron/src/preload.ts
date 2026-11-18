@@ -36,6 +36,11 @@ contextBridge.exposeInMainWorld("euphonia", {
       ipcRenderer.invoke("vc:setTake", audioBase64, mimeType),
     listMelodies: () => ipcRenderer.invoke("vc:listMelodies"),
     listTargets: () => ipcRenderer.invoke("vc:listTargets"),
+    deleteTarget: (id: string) => ipcRenderer.invoke("vc:deleteTarget", id),
+    saveSession: (input: unknown) => ipcRenderer.invoke("vc:saveSession", input),
+    listSessions: () => ipcRenderer.invoke("vc:listSessions"),
+    deleteSession: (id: string) => ipcRenderer.invoke("vc:deleteSession", id),
+    clearSessions: () => ipcRenderer.invoke("vc:clearSessions"),
   },
   setTheme: (id: string) => ipcRenderer.send("theme:set", id),
 });

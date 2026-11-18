@@ -2,7 +2,7 @@
 // then `node scripts/test_vc_parse.js`.
 "use strict";
 const assert = require("node:assert");
-const { buildVcArgs, parseVcOutput, takeFor, isValidMelody } = require("../electron/dist/vcParse.js");
+const { buildVcArgs, parseVcOutput, takeFor, isValidMelody, validateSession, isSafeId, safeClipPath } = require("../electron/dist/vcParse.js");
 
 assert.deepStrictEqual(buildVcArgs(["reference", "--label", "x"], "D", "P.wav"),
   ["reference", "P.wav", "--label", "x", "--store-dir", "D"]);
@@ -39,6 +39,36 @@ assert.throws(() => buildVcArgs(["match", "--target", "bright-ah-1a2b3c", "--sto
 assert.throws(() => buildVcArgs(["match", "C:/s.wav", "--target", "bright-ah-1a2b3c"], "D", null, "TK", M, T), /target/);
 assert.throws(() => buildVcArgs(["match", "--target", "bright-ah-1a2b3c"], "D", null, null, M, T), /record a take/);
 assert.throws(() => buildVcArgs(["match"], "D", null, "TK", M, T), /target/);
+// --relative: boolean flag for sing only
+assert.deepStrictEqual(buildVcArgs(["sing", "--melody", "scale", "--relative"], "D", null, "T.webm", M),
+  ["sing", "T.webm", "--melody", nodePath.join("M", "scale.json"), "--relative"]);
+assert.throws(() => buildVcArgs(["sing", "--melody", "scale", "--relative=1"], "D", null, "T", M), /flag not allowed/);
+assert.throws(() => buildVcArgs(["sing", "--melody", "scale", "--relative", "--relative"], "D", null, "T", M), /melody/);
+assert.throws(() => buildVcArgs(["range", "--relative"], "D", null, "T", M), /flag not allowed/);
+assert.throws(() => buildVcArgs(["match", "--target", "bright-ah-1a2b3c", "--relative"], "D", null, "T", M, T), /flag not allowed/);
+assert.throws(() => buildVcArgs(["reference", "--label", "x", "--relative"], "D", "P"), /flag not allowed/);
+// validateSession
+const full = { kind: "sing", label: "  scale  ", mode: "relative", hits: 3, voiced: 4, total: 5, mean_abs_cents: null, transposition_cents: -120.5, low_hz: 100, high_hz: 200 };
+assert.deepStrictEqual(validateSession({ ...full, evil: "x", path: "C:/x", offset_semitones: undefined }), { ...full, label: "scale" });
+assert.deepStrictEqual(validateSession({ kind: "match", label: "a", offset_semitones: 1.5, shape_error_semitones: 0 }), { kind: "match", label: "a", offset_semitones: 1.5, shape_error_semitones: 0 });
+assert.strictEqual(validateSession({ kind: "match", label: "a".repeat(80) }).label.length, 80);
+for (const bad of [null, undefined, "x", 5, [], { kind: "sing" }, { kind: "sing", label: "" }, { kind: "sing", label: "   " },
+  { kind: "sing", label: "a".repeat(81) }, { kind: "other", label: "a" }, { kind: "sing", label: 5 },
+  { kind: "sing", label: "a", hits: NaN }, { kind: "sing", label: "a", hits: Infinity }, { kind: "sing", label: "a", hits: "3" },
+  { kind: "sing", label: "a", mode: "weird" }]) assert.strictEqual(validateSession(bad), null);
+// isSafeId
+assert.strictEqual(isSafeId("3f2b8c1e-5a4d-4e8b-9c1a-0d2e4f6a8b1c"), true);
+assert.strictEqual(isSafeId("bright-ah-1a2b3c"), true);
+for (const bad of ["..", ".", "a/b", "a\\b", "/abs", "C:/x", "C:x", "", " ", "a.json", 5, null, undefined, {}]) assert.strictEqual(isSafeId(bad), false);
+// safeClipPath
+const TD = nodePath.resolve("tdir");
+assert.strictEqual(safeClipPath(TD, "clip-1.wav"), nodePath.join(TD, "clip-1.wav"));
+assert.strictEqual(safeClipPath(TD, "C:\\Users\\me\\clips\\clip-1.wav"), nodePath.join(TD, "clip-1.wav"));
+assert.strictEqual(safeClipPath(TD, "../../clip-1.wav"), nodePath.join(TD, "clip-1.wav"));
+assert.strictEqual(safeClipPath(TD, "/etc/clip-1.wav"), nodePath.join(TD, "clip-1.wav"));
+for (const bad of ["C:\\Windows\\","..", ".", "", "x.wav.", "x.wav ", "x.wav::$DATA", "bright.json", "BRIGHT.JSON", "../", 5, null, undefined]) {
+  assert.strictEqual(safeClipPath(TD, bad), null, String(bad));
+}
 assert.deepStrictEqual(parseVcOutput('{"id":"a"}', 0, ""), { id: "a" });
 assert.throws(() => parseVcOutput('{"error":"no voice"}', 1, ""), /no voice/);
 assert.throws(() => parseVcOutput("", 1, "boom"), /boom/);

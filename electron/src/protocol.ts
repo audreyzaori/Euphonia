@@ -2,6 +2,7 @@ import { net, protocol } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { resolveWithinBase } from "./vcParse";
 import { getReferenceTargetsDir, getAudioDir, getAnalysisDir, getRecordingsJsonPath, getRendererDistDir } from "./paths";
 
 export function registerAppProtocolScheme(): void {
@@ -26,17 +27,6 @@ function isDynamicPath(pathname: string): boolean {
     pathname.startsWith("analysis/") ||
     pathname.startsWith("reference-targets/")
   );
-}
-
-// Verify that a resolved path stays within its base directory.
-// Protects against path traversal via percent-encoded slashes in URLs.
-function resolveWithinBase(baseDir: string, relativePath: string): string | null {
-  const resolved = path.resolve(baseDir, relativePath);
-  const normalizedBase = path.resolve(baseDir) + path.sep;
-  if (resolved !== path.resolve(baseDir) && !resolved.startsWith(normalizedBase)) {
-    return null; // escapes the base directory — reject
-  }
-  return resolved;
 }
 
 export function registerAppProtocolHandler(): void {

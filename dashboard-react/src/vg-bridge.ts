@@ -47,6 +47,22 @@ export interface ReferenceTarget {
   source_path: string;
 }
 
+export interface SessionInput {
+  kind: "sing" | "match";
+  label: string;
+  mode?: "exact" | "relative";
+  hits?: number | null;
+  voiced?: number | null;
+  total?: number | null;
+  mean_abs_cents?: number | null;
+  transposition_cents?: number | null;
+  low_hz?: number | null;
+  high_hz?: number | null;
+  offset_semitones?: number | null;
+  shape_error_semitones?: number | null;
+}
+export type Session = SessionInput & { id: string; date: string };
+
 export interface EuphoniaBridge {
   createRecording(payload: {
     audioBase64: string;
@@ -79,6 +95,11 @@ export interface EuphoniaBridge {
     listTargets(): Promise<ReferenceTarget[]>;
     setTake(audioBase64: string, mimeType: string): Promise<string>; // main keeps the temp file; returns an opaque token
     listMelodies(): Promise<Melody[]>;
+    deleteTarget(id: string): Promise<boolean>; // removes the target JSON and its imported clip
+    saveSession(input: SessionInput): Promise<Session | { error: string }>;
+    listSessions(): Promise<Session[]>; // newest first
+    deleteSession(id: string): Promise<boolean>;
+    clearSessions(): Promise<number>; // count deleted
   };
   /** Desktop only — repaints the native title bar. Absent in browser mode,
       which is why it's optional and called with `?.`. Implemented in

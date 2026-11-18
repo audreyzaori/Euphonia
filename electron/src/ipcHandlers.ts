@@ -4,8 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { runAnalyze, runVcCommand } from "./sidecar";
-import { buildVcArgs, isValidMelody, takeFor } from "./vcParse";
-import { getReferenceTargetsDir, getMelodiesDir } from "./paths";
+import { buildVcArgs, isValidMelody, takeFor, validateSession, isSafeId, safeClipPath, type Session } from "./vcParse";
+import { getReferenceTargetsDir, getMelodiesDir, getSessionsDir } from "./paths";
 import { getApiKey, setApiKey, clearApiKey } from "./settings";
 import type { RecordingSummary } from "./gemini";
 import { generateInsight, regenerateWithGemini, readCachedInsight } from "./insights";
@@ -116,6 +116,55 @@ export function registerIpcHandlers(win: BrowserWindow): void {
   ipcMain.handle("vc:listTargets", () => {
     return readJsonDir(getReferenceTargetsDir()).map((t) => t.data);
   });
+
+  ipcMain.handle("vc:deleteTarget", (_event, id: unknown) => {
+    const dir = getReferenceTargetsDir();
+    const t = isSafeId(id) ? readJsonDir(dir).find((x) => x.id === id) : undefined;
+    if (!t) return false;
+    try {
+      const clip = safeClipPath(dir, (t.data as { source_path?: unknown } | null)?.source_path);
+      if (clip) fs.rmSync(clip, { force: true });
+      fs.rmSync(path.join(dir, `${id as string}.json`), { force: true });
+      return true;
+    } catch {
+      return false;
+    }
+  });
+
+  // Only records that re-validate are returned; a hand-edited file never reaches the renderer raw.
+  const listSessions = (): Session[] =>
+    readJsonDir(getSessionsDir())
+      .flatMap((s) => {
+        const v = validateSession(s.data);
+        const d = s.data as { id?: unknown; date?: unknown };
+        return v && isSafeId(s.id) && d.id === s.id && typeof d.date === "string" ? [{ ...v, id: s.id, date: d.date }] : [];
+      })
+      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  ipcMain.handle("vc:saveSession", (_event, input: unknown) => {
+    const v = validateSession(input);
+    if (!v) return { error: "invalid session record" };
+    const session: Session = { ...v, id: randomUUID(), date: new Date().toISOString() };
+    try {
+      fs.mkdirSync(getSessionsDir(), { recursive: true });
+      fs.writeFileSync(path.join(getSessionsDir(), `${session.id}.json`), JSON.stringify(session));
+    } catch (e) {
+      return { error: `could not save session: ${e instanceof Error ? e.message : String(e)}` };
+    }
+    return session;
+  });
+  ipcMain.handle("vc:listSessions", listSessions);
+  const rmSession = (id: string) => {
+    try {
+      fs.rmSync(path.join(getSessionsDir(), `${id}.json`), { force: true });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  ipcMain.handle("vc:deleteSession", (_event, id: unknown) =>
+    isSafeId(id) && listSessions().some((s) => s.id === id) ? rmSession(id as string) : false,
+  );
+  ipcMain.handle("vc:clearSessions", () => listSessions().filter((s) => rmSession(s.id)).length);
 
   ipcMain.handle("updates:install", () => installUpdate());
 

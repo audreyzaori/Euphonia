@@ -111,6 +111,11 @@ export function getReferenceTargetsDir(): string {
   return path.join(getUserDataRoot(), "reference-targets");
 }
 
+// One `<id>.json` per saved practice session (numbers + label only).
+export function getSessionsDir(): string {
+  return path.join(getUserDataRoot(), "voice-coach-sessions");
+}
+
 // Bundled melody files (`*.json`). Packaged: resources/melodies (needs an
 // extraResources entry in electron-builder.yml).
 export function getMelodiesDir(): string {
