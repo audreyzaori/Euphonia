@@ -21,7 +21,6 @@ Deferred minor findings from per-task reviews, kept so they are not lost. Each l
 - Task 6: minor (deferred): ContourChart time bases differ (user line includes silence gaps; reference contour voiced-only)
 - Task 6: minor (deferred): match.py _thin keeps first not last point; empty/None contour_st -> cryptic error (guard with NoVoicedSpeech)
 - Task 6: minor (deferred): no test over the 300-point DTW cap
-- Task 6: minor (deferred): PhraseMatch.tsx:247 `if (!blob) return` leaves UI stuck on "Stop"
 - Task 6: minor (deferred): ipcHandlers.ts:403 take temp file not dropped if buildVcArgs throws (pre-existing pattern, also sing/range)
 - Task 3: minor (deferred): RecordButton effect returns callback value implicitly + eslint-disable on deps; reduced-motion step can hide up to 39px at end; matchMedia read once; no current-position highlight (brief Step 5 mentioned; not in refinement); invalid stored wpm falls back to 120 instead of clamping
 - Task 8: minor (deferred): canvas ignores devicePixelRatio; mic not released when track ends (device unplugged); aria-valuenow not clamped; hook has no test
@@ -33,8 +32,21 @@ Deferred minor findings from per-task reviews, kept so they are not lost. Each l
 - `pickedPath` is one shared slot for `reference` (the other four parked minors were fixed in the cleanup wave).
 
 ## Owner decisions not taken
-- Saving singing and phrase-match results with dates (spec: "saved sessions"), and a vocal range profile beyond per-take low/high (the `range` command has no screen).
-- Transposition-invariant singing scoring.
-- A way to delete reference targets and their copied clips.
+- A vocal range profile beyond per-take low/high (the `range` command has no screen).
 - Recorder block duplicated across RecordButton, Singing and PhraseMatch.
 - (Decided 2026-11-18) License: GPL-3.0-or-later for this fork; upstream MIT notice kept in `LICENSE-EUPHONIA-MIT`.
+
+## v2 deferred minors
+- Target labels over 80 chars make every phrase-match save fail (truncate in `saveTake` or `maxLength={80}`).
+- Headline float drift at the band edges and no edge tests.
+- `headline()` counts sessions of the other kind for its 0/1 checks.
+- Headlines are lowercase fragments.
+- Delete aria-labels in Progress lack kind/label.
+- Focus lost after Progress confirmation closes.
+- Chart tooltips show raw floats and the match axis rounds to whole semitones.
+- A late reload can resurrect a deleted Progress entry.
+- Singing trend mixes exact and own-key modes.
+- Session `date` only type-checked.
+- Non-integer/negative counts accepted in saved sessions.
+- `readJsonDir` throws ENOTDIR if the sessions path is a file.
+- No rate bound on `vc:saveSession`.

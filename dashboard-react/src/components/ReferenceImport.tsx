@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useReducer, useState } from "react";
 import type { Recording } from "../types";
 import type { ReferenceTarget } from "../vg-bridge";
 import { fmt } from "../zones";
 import { StatCard } from "./StatCard";
 import { PhraseMatch } from "./PhraseMatch";
+import { confirmReducer } from "../lib/deleteConfirm";
 
 const formantLine = (f: (number | null)[]) =>
   `F1 ${fmt(f[0])} · F2 ${fmt(f[1])} · F3 ≈ ${fmt(f[2])} (rough) Hz`;
@@ -23,10 +24,29 @@ export function ReferenceImport({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
+  const [confirm, dispatch] = useReducer(confirmReducer, { phase: "idle" });
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
+  const setTargetBusy = (id: string, b: boolean) =>
+    setBusyIds((prev) => {
+      if (prev.has(id) === b) return prev;
+      const next = new Set(prev);
+      if (b) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+
   const reload = () => vc?.listTargets().then(setTargets).catch(() => setTargets([]));
   useEffect(() => {
     reload();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (confirm.phase !== "confirming") return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && dispatch({ type: "cancel" });
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirm.phase]);
 
   if (!vc) {
     return <p className="cap">Reference targets are in the desktop app only for now.</p>;
@@ -47,6 +67,19 @@ export function ReferenceImport({
     }
   }
 
+  async function removeTarget(id: string) {
+    dispatch({ type: "confirm" });
+    let failed = false;
+    try {
+      failed = !(await vc!.deleteTarget(id));
+    } catch {
+      failed = true;
+    }
+    setDeleteError(failed ? "Couldn't delete that reference — its clip may be in use. Try again in a moment." : null);
+    dispatch({ type: "done" });
+    await reload();
+  }
+
   return (
     <>
       <p className="cap">
@@ -65,6 +98,7 @@ export function ReferenceImport({
         </button>
       </div>
       {message && <p className="cap">Couldn't use that clip: {message}</p>}
+      {deleteError && <p className="cap" role="alert">{deleteError}</p>}
       {targets.length === 0 && !message && (
         <p className="cap">No reference targets yet — pick a short clip with a steady voiced sound.</p>
       )}
@@ -95,7 +129,32 @@ export function ReferenceImport({
         ))}
       </div>
       {targets.map((t) => (
-        <PhraseMatch key={t.id} target={t} onRecordingChange={onRecordingChange} onSaved={onSaved} />
+        <div key={t.id}>
+          <PhraseMatch target={t} onRecordingChange={onRecordingChange} onSaved={onSaved} onBusyChange={setTargetBusy} />
+          {confirm.phase !== "idle" && confirm.id === t.id ? (
+            <div role="group" aria-label={`Confirm deleting reference ${t.label}`} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              <span>Delete this reference and its copied clip? This can't be undone.</span>
+              <button className="settings-btn" disabled={confirm.phase === "deleting"} onClick={() => removeTarget(t.id)}>
+                Delete
+              </button>
+              <button className="settings-btn" autoFocus disabled={confirm.phase === "deleting"} onClick={() => dispatch({ type: "cancel" })}>
+                Keep
+              </button>
+            </div>
+          ) : (
+            <button
+              className="settings-btn"
+              aria-label={`Delete reference ${t.label}`}
+              disabled={busyIds.has(t.id) || confirm.phase === "deleting"}
+              onClick={() => {
+                setDeleteError(null);
+                dispatch({ type: "ask", id: t.id });
+              }}
+            >
+              Delete
+            </button>
+          )}
+        </div>
       ))}
     </>
   );

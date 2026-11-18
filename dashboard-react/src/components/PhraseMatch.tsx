@@ -20,10 +20,12 @@ export function PhraseMatch({
   target,
   onRecordingChange,
   onSaved,
+  onBusyChange,
 }: {
   target: ReferenceTarget;
   onRecordingChange?: (id: string, recording: boolean) => void;
   onSaved?: () => void;
+  onBusyChange?: (targetId: string, busy: boolean) => void; // recording or scoring
 }) {
   const vc = window.euphonia.vc!;
   const rec = useRecorder();
@@ -37,6 +39,11 @@ export function PhraseMatch({
   useEffect(() => {
     onRecordingChange?.(id, state === "recording");
     return () => onRecordingChange?.(id, false); // also covers unmount mid-recording
+  }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    onBusyChange?.(target.id, state !== "idle");
+    return () => onBusyChange?.(target.id, false);
   }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function hear() {
