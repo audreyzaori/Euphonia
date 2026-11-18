@@ -33,6 +33,10 @@ def main() -> None:
             "parselmouth",
             "--collect-all",
             "numpy",
+            # analyze.py imports vc_analysis lazily inside main(), which the
+            # import scan can miss; collect every submodule explicitly.
+            "--collect-submodules",
+            "vc_analysis",
             # Force UTF-8-safe stdio before analyze.py's emoji prints run — the
             # frozen bootloader ignores PYTHONIOENCODING on Windows (see the
             # hook file for why).

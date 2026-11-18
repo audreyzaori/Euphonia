@@ -21,6 +21,8 @@ extraResources:
       - "!analysis/**"
   - from: ../dist-sidecar
     to: sidecar
+  - from: ../melodies
+    to: melodies
   - from: resources/ffmpeg
     to: ffmpeg
   - from: resources/licenses
