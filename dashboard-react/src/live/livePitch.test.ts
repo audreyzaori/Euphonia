@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { hzToCents, spectralCentroid } from "./livePitch";
+import { clipBand, hzToCents, logFraction, pushSample, spectralCentroid } from "./livePitch";
 
 test("same pitch is 0 cents", () => expect(hzToCents(440, 440)).toBe(0));
 test("a semitone up is about 100 cents", () =>
@@ -19,4 +19,23 @@ test("all-zero spectrum gives 0, not NaN", () => {
   const c = spectralCentroid(new Float32Array(1024), 48000);
   expect(c).toBe(0);
   expect(Number.isNaN(c)).toBe(false);
+});
+
+test("logFraction is 0 at lo, 1 at hi", () => {
+  expect(logFraction(100, 100, 1100)).toBeCloseTo(0);
+  expect(logFraction(1100, 100, 1100)).toBeCloseTo(1);
+});
+test("clipBand clips to the range and drops bands fully outside", () => {
+  expect(clipBand(165, 260, 100, 1100)).toEqual([165, 260]);
+  expect(clipBand(50, 145, 100, 1100)).toEqual([100, 145]);
+  expect(clipBand(1200, 1400, 100, 1100)).toBeNull();
+  expect(clipBand(10, 60, 80, 400)).toBeNull();
+});
+test("pushSample appends one sample, shifts the rest, null becomes a gap", () => {
+  const b = new Float32Array([1, 2, 3]);
+  pushSample(b, 4);
+  expect(Array.from(b)).toEqual([2, 3, 4]);
+  pushSample(b, null);
+  expect(Number.isNaN(b[2])).toBe(true);
+  expect(b[1]).toBe(4);
 });

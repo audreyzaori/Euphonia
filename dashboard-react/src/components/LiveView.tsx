@@ -1,13 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { hzToCents, useLivePitch } from "../live/livePitch";
+import {
+  clipBand,
+  hzToCents,
+  logFraction,
+  pushSample,
+  RANGE_HZ,
+  useLivePitch,
+  type LiveRange,
+} from "../live/livePitch";
 import { useThemeColors } from "../theme/ThemeProvider";
 import { PITCH_ZONES, zoneColor } from "../zones";
 import type { ReferenceTarget } from "../vg-bridge";
 
 const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const TRACE_LEN = 200; // ~10 s at 20 updates per second
-const LO_HZ = 80;
-const HI_HZ = 400;
+const REDUCED_REDRAW_MS = 500; // reduced motion: trace refreshes about twice a second
+const RANGE_KEY = "vc:liveRange";
 const BRIGHT_MAX_HZ = 4000;
 
 function nearestNote(hz: number) {
@@ -26,6 +34,25 @@ function savedDevice(): string | undefined {
   }
 }
 
+function savedRange(): LiveRange {
+  try {
+    return localStorage.getItem(RANGE_KEY) === "singing" ? "singing" : "speech";
+  } catch {
+    return "speech";
+  }
+}
+
+function useReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const on = () => setReduced(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return reduced;
+}
+
 export function LiveView() {
   const colors = useThemeColors();
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -33,7 +60,20 @@ export function LiveView() {
   const [targets, setTargets] = useState<ReferenceTarget[]>([]);
   const [targetId, setTargetId] = useState("");
   const [announce, setAnnounce] = useState("");
-  const { hz, centroidHz } = useLivePitch(stream);
+  const [range, setRange] = useState<LiveRange>(savedRange);
+  const [tick, setTick] = useState(0); // bumps when the trace should redraw
+  const reduced = useReducedMotion();
+  const reducedRef = useRef(reduced);
+  reducedRef.current = reduced;
+  const lastDraw = useRef(0);
+  const { hz, centroidHz, error } = useLivePitch(stream, (f) => {
+    pushSample(trace.current, f);
+    const now = performance.now();
+    if (!reducedRef.current || now - lastDraw.current >= REDUCED_REDRAW_MS) {
+      lastDraw.current = now;
+      setTick((t) => t + 1);
+    }
+  });
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const trace = useRef(new Float32Array(TRACE_LEN).fill(NaN));
   const latestHz = useRef<number | null>(null);
@@ -76,33 +116,37 @@ export function LiveView() {
     setStream(null);
     trace.current.fill(NaN);
     latestHz.current = null;
+    setTick((t) => t + 1);
   }
 
   const target = targets.find((t) => t.id === targetId);
   const note = hz === null ? null : nearestNote(hz);
 
-  // draw the trace; the ring buffer lives in a ref, not React state
   useEffect(() => {
     latestHz.current = hz;
-    if (stream) {
-      trace.current.copyWithin(0, 1);
-      trace.current[TRACE_LEN - 1] = hz ?? NaN;
-    }
+  }, [hz]);
+
+  // draw from the ring buffer (one sample is pushed per hook tick, in the callback above)
+  useEffect(() => {
     const canvas = canvasRef.current;
     const g = canvas?.getContext("2d");
     if (!canvas || !g) return;
     const { width: w, height: h } = canvas;
-    const y = (f: number) =>
-      h - (Math.log(Math.min(Math.max(f, LO_HZ), HI_HZ) / LO_HZ) / Math.log(HI_HZ / LO_HZ)) * h;
+    const [lo, hi] = RANGE_HZ[range];
+    const y = (f: number) => h - Math.min(1, Math.max(0, logFraction(f, lo, hi))) * h;
+    const band = (from: number, to: number, color: string) => {
+      const c = clipBand(from, to, lo, hi);
+      if (!c) return;
+      g.fillStyle = color;
+      g.fillRect(0, y(c[1]), w, y(c[0]) - y(c[1]));
+    };
     g.clearRect(0, 0, w, h);
     g.globalAlpha = 0.3;
     if (target) {
-      g.fillStyle = colors.zoneNeutral;
-      g.fillRect(0, y(target.f0_p90), w, y(target.f0_p10) - y(target.f0_p90));
+      band(target.f0_p10, target.f0_p90, colors.zoneNeutral);
     } else {
       for (const z of PITCH_ZONES) {
-        g.fillStyle = zoneColor(z.color, colors);
-        g.fillRect(0, y(z.to), w, y(z.from) - y(z.to));
+        band(z.from, z.to, zoneColor(z.color, colors));
       }
     }
     g.globalAlpha = 1;
@@ -122,7 +166,7 @@ export function LiveView() {
       pen = true;
     });
     g.stroke();
-  }, [hz, stream, target, colors]);
+  }, [tick, range, target, colors]);
 
   // screen-reader text changes at most once per second, not at 20 Hz
   useEffect(() => {
@@ -160,8 +204,27 @@ export function LiveView() {
             </option>
           ))}
         </select>
+        <label className="picker-label" htmlFor="live-range">
+          range:
+        </label>
+        <select
+          id="live-range"
+          value={range}
+          onChange={(e) => {
+            const r = e.target.value as LiveRange;
+            setRange(r);
+            try {
+              localStorage.setItem(RANGE_KEY, r);
+            } catch {
+              /* preference just won't persist */
+            }
+          }}
+        >
+          <option value="speech">Speech (80-400 Hz)</option>
+          <option value="singing">Singing (100-1100 Hz)</option>
+        </select>
       </div>
-      {message && <p className="cap">{message}</p>}
+      {(message || error) && <p className="cap">{message ?? error}</p>}
       <p style={{ fontSize: 32, fontWeight: 600, margin: "8px 0" }}>
         {!stream
           ? "—"
