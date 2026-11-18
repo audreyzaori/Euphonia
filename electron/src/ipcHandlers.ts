@@ -123,8 +123,12 @@ export function registerIpcHandlers(win: BrowserWindow): void {
     if (!t) return false;
     try {
       const clip = safeClipPath(dir, (t.data as { source_path?: unknown } | null)?.source_path);
-      if (clip) fs.rmSync(clip, { force: true });
-      fs.rmSync(path.join(dir, `${id as string}.json`), { force: true });
+      fs.rmSync(path.join(dir, `${id as string}.json`), { force: true }); // JSON first: it is what the list shows
+      try {
+        if (clip) fs.rmSync(clip, { force: true });
+      } catch {
+        // best effort: a locked clip stays inside the app's own folder
+      }
       return true;
     } catch {
       return false;

@@ -1,25 +1,11 @@
-// Smoke test for electron/src/protocol.ts's resolveWithinBase().
-// Run directly: `node scripts/test_protocol_paths.js`.
-//
-// electron/src/protocol.ts isn't importable standalone (pulls in the
-// "electron" module at the top of the file), so this mirrors the exact
-// resolveWithinBase() logic below. Keep it in sync with protocol.ts if that
-// function changes.
+// Smoke test for resolveWithinBase() from electron/src/vcParse.ts.
+// Run directly: `node scripts/test_protocol_paths.js` (the electron build must have run:
+// it loads electron/dist/vcParse.js).
 "use strict";
 
 const path = require("node:path");
 const assert = require("node:assert");
-
-// --- mirrors electron/src/protocol.ts:resolveWithinBase() ---
-function resolveWithinBase(baseDir, relativePath) {
-  const resolved = path.resolve(baseDir, relativePath);
-  const normalizedBase = path.resolve(baseDir) + path.sep;
-  if (resolved !== path.resolve(baseDir) && !resolved.startsWith(normalizedBase)) {
-    return null; // escapes the base directory — reject
-  }
-  return resolved;
-}
-// --- end mirror ---
+const { resolveWithinBase } = require("../electron/dist/vcParse.js");
 
 const BASE = path.resolve(__dirname, "..", "some-base-dir");
 
