@@ -3,6 +3,7 @@ import { useRecorder } from "../audio/useRecorder";
 import { blobToBase64, type MatchResult, type ReferenceTarget } from "../vg-bridge";
 import type { RecordingDetail } from "../types";
 import { ContourChart } from "./ContourChart";
+import { fileNameOf } from "../fileName";
 
 const hzAt = (target: ReferenceTarget, st: number) => target.f0_median * 2 ** (st / 12);
 
@@ -24,7 +25,7 @@ export function PhraseMatch({ target }: { target: ReferenceTarget }) {
   function hear() {
     audio.current?.pause();
     // Served by the app:// protocol from the reference-targets folder (file name only).
-    const file = target.source_path.split(/[\/]/).pop()!;
+    const file = fileNameOf(target.source_path);
     audio.current = new Audio(`app://dashboard/reference-targets/${encodeURIComponent(file)}`);
     audio.current.play().catch((e) => setMessage(`Couldn't play the reference: ${e}`));
   }
