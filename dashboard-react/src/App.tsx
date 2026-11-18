@@ -26,6 +26,7 @@ import { RegisterSection } from "./components/RegisterSection";
 import { RecordButton } from "./components/RecordButton";
 import { Teleprompter } from "./components/Teleprompter";
 import { Singing } from "./pages/Singing";
+import { LiveView } from "./components/LiveView";
 import { ReferenceImport } from "./components/ReferenceImport";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { TitleBar } from "./components/TitleBar";
@@ -368,6 +369,12 @@ export function App() {
       <section>
         <h2 className="section-title">Singing practice</h2>
         <Singing />
+      </section>
+
+      {/* Live pitch */}
+      <section>
+        <h2 className="section-title">Live pitch</h2>
+        <LiveView />
       </section>
 
       {/* 📈 Trends over time (across all recordings) */}
