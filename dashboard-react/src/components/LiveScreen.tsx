@@ -40,6 +40,15 @@ function savedRange(): LiveRange {
   }
 }
 
+const SCENARIO_NAMES: Record<Scenario, () => string> = {
+  target: () => t("Target voice"),
+  hollow: () => t("Hollow (high, dark)"),
+  pressed: () => t("Pressed (low, very bright)"),
+  heavy: () => t("Heavy (low, dark)"),
+  alternate: () => t("Alternate dark and bright"),
+  silence: () => t("Silence"),
+};
+
 export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?: boolean }) {
   const { goal: goalProp, xOnly = false, hideIntro = false } = props;
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -251,7 +260,7 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
           <select id="live-scenario" value={scenario} onChange={(e) => setScenario(e.target.value as Scenario)}>
             {SCENARIOS.map((s) => (
               <option key={s} value={s}>
-                {s}
+                {SCENARIO_NAMES[s]()}
               </option>
             ))}
           </select>

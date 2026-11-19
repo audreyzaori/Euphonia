@@ -1,8 +1,9 @@
 import { useEffect, useReducer, useState } from "react";
-import type { Recording } from "../types";
+import type { Recording, ReferenceVoice } from "../types";
 import type { ReferenceTarget } from "../vg-bridge";
 import { fmt } from "../zones";
 import { StatCard } from "./StatCard";
+import { StarDiagram } from "./StarDiagram";
 import { PhraseMatch } from "./PhraseMatch";
 import { confirmReducer } from "../lib/deleteConfirm";
 import { t } from "../i18n";
@@ -12,10 +13,12 @@ const formantLine = (f: (number | null)[]) =>
 
 export function ReferenceImport({
   latest,
+  references = [],
   onRecordingChange,
   onSaved,
 }: {
   latest: Recording | null;
+  references?: ReferenceVoice[];
   onRecordingChange?: (id: string, recording: boolean) => void;
   onSaved?: () => void;
 }) {
@@ -132,6 +135,10 @@ export function ReferenceImport({
                   : t("record a take to see it here")
               }
             />
+            {/* a target only measures pitch and F2, so the other axes show "no data" */}
+            <div style={{ gridColumn: "1 / -1" }}>
+              <StarDiagram values={{ pitch: tg.f0_median, f2: tg.f2, weight: null, hnr: null, jitter: null, melody: null, landed: null }} refs={references} />
+            </div>
           </div>
         ))}
       </div>

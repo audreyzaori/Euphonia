@@ -20,6 +20,7 @@ import {
   type Zone,
 } from "./zones";
 import { StatCard } from "./components/StatCard";
+import { StarDiagram } from "./components/StarDiagram";
 import { MetricModal } from "./components/MetricModal";
 import { METRICS, type MetricKey } from "./metrics";
 import { ResonanceCard } from "./components/ResonanceCard";
@@ -361,6 +362,9 @@ export function App() {
                 }
               />
             </div>
+            <div style={{ marginTop: 16 }}>
+              <StarDiagram rec={active} refs={references} />
+            </div>
           </section>
 
           <Region id="region.afterLatest" />
@@ -409,7 +413,7 @@ export function App() {
       {/* 🎯 Reference targets */}
       <section>
         <h2 className="section-title">{t("Reference targets")}</h2>
-        <ReferenceImport latest={latest} onRecordingChange={reportPracticing} onSaved={onSaved} />
+        <ReferenceImport latest={latest} references={references} onRecordingChange={reportPracticing} onSaved={onSaved} />
       </section>
 
       {/* Singing */}
