@@ -5,7 +5,7 @@
 
 import { t } from "../i18n";
 
-export type DrillKind = "whisperSiren" | "pitchHold" | "resonanceHold" | "intonation";
+export type DrillKind = "whisperSlide" | "pitchSteps" | "darkBright" | "intonation";
 
 export interface Lesson {
   id: number;
@@ -43,7 +43,7 @@ export const LESSONS: Lesson[] = [
       t("Resonance partly depends on how long your vocal tract is, and a relaxed, comfortable lift of the larynx shortens it, never a forced one. In the whisper siren you glide smoothly from a whispered \"uhh\" to a whispered \"ehh\", so you feel the shift with no pitch involved. Picturing a big dog sliding to a small dog can help, as long as your throat stays loose."),
     links: [GUIDE, SELENE_GUIDE],
     routine: t("Whisper a smooth slide from \"uhh\" to \"ehh\" and back, big dog to small dog, with a relaxed throat and an easy motion."),
-    drill: "whisperSiren",
+    drill: "whisperSlide",
     safety: SAFETY,
   },
   {
@@ -52,16 +52,16 @@ export const LESSONS: Lesson[] = [
       t("Learn to find and hold a steady pitch in a comfortable range. Staying inside roughly F3 to F4 keeps things manageable while you build control."),
     links: [GUIDE, SELENE_GUIDE],
     routine: t("Hold single notes inside the F3-F4 band and try to keep each one steady."),
-    drill: "pitchHold",
+    drill: "pitchSteps",
     safety: SAFETY,
   },
   {
     id: 4, level: 2, title: t("Resonance"), difficulty: "hard",
     summary:
-      t("Resonance is the brightness or darkness of your sound. It comes from combining three things: a raised larynx, a pitch within F3 to F4, and a tongue position that brightens the sound. Tension is likely to creep in while you combine them, so keep checking that you stay relaxed."),
+      t("Resonance is the brightness or darkness of your sound. It comes from combining three things: a raised larynx, a pitch within F3 to F4, and a tongue position that brightens the sound. Tension is likely to creep in while you combine them, so keep checking that you stay relaxed. The drill below follows four steps: hold one comfortable note, say a dark ooo on it, keep the same note and move to a bright eee, then alternate between the two."),
     links: [GUIDE, SELENE_GUIDE],
-    routine: t("Hold a pitch in the band, lift the larynx a little and place your tongue for a brighter sound, then relax back."),
-    drill: "resonanceHold",
+    routine: t("Hold one comfortable note in the band. Say a dark ooo, then keep the same note and move to a bright eee, lifting the larynx a little and bringing the tongue forward. Alternate between the two, then relax back."),
+    drill: "darkBright",
     safety: SAFETY,
   },
   {
