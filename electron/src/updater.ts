@@ -21,8 +21,12 @@ function send(status: UpdateStatus): void {
 // `publish` config), downloads it in the background, and reports progress to
 // the renderer (see UpdateBanner.tsx). Packaged builds only — a dev/unpacked
 // build has no real update feed to check against.
+// shortcut: this fork has no release feed yet, and the upstream feed would replace Voice Coach with the
+// original Euphonia (same app id); set to true once `publish` in electron-builder.yml points at a real release repo.
+const UPDATES_ENABLED = false;
+
 export function checkForUpdates(win: BrowserWindow): void {
-  if (!app.isPackaged) return;
+  if (!app.isPackaged || !UPDATES_ENABLED) return;
 
   updateWindow = win;
   autoUpdater.autoDownload = true;

@@ -38,8 +38,8 @@ extraResources:
 # generated locally, not any automatic upload.
 publish:
   provider: github
-  owner: Yuuzulight
-  repo: Euphonia
+  owner: audreyzaori
+  repo: voice-coach
 win:
   target: nsis
   # No code-signing cert available; this also skips a winCodeSign download
