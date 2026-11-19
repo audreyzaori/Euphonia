@@ -31,7 +31,7 @@ import { RecordButton } from "./components/RecordButton";
 import { Teleprompter } from "./components/Teleprompter";
 import { Singing } from "./pages/Singing";
 import { Progress } from "./components/Progress";
-import { LiveView } from "./components/LiveView";
+import { LiveScreen } from "./components/LiveScreen";
 import { ReferenceImport } from "./components/ReferenceImport";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { TitleBar } from "./components/TitleBar";
@@ -206,7 +206,7 @@ export function App() {
 
       {tab === "today" && <TodayTab onOpenLesson={() => goTab("lessons")} onListen={() => goTab("live")} />}
 
-      {tab === "live" && <LiveView />}
+      {tab === "live" && <LiveScreen />}
 
       {tab === "lessons" && <p className="cap">Guided lessons are coming soon.</p>}
 

@@ -2670,3 +2670,20 @@ a.legend-link {
   font-size: 13px;
   color: var(--ink-soft);
 }
+
+.picker .live-primary {
+  font-size: 20px;
+  padding: 14px 28px;
+}
+.live-readout {
+  font-size: 28px;
+  font-weight: 600;
+  margin: 8px 0;
+}
+.live-options {
+  margin: 12px 0;
+}
+.live-options summary {
+  cursor: pointer;
+  color: var(--ink-soft);
+}

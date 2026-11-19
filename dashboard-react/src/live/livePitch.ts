@@ -113,8 +113,9 @@ export function useLivePitch(
           let centroidHz: number | null = null;
           let resonance: number | null = null;
           // Above the gate, voiced or not, so whisper still gets a resonance reading.
+          // Read every tick so the analyser's smoothing never blends in a stale pre-silence spectrum.
+          analyser.getFloatFrequencyData(db);
           if (voiced || levelDb >= LEVEL_GATE_DB) {
-            analyser.getFloatFrequencyData(db);
             for (let i = 0; i < db.length; i++) mags[i] = Math.pow(10, db[i] / 20);
             if (voiced) centroidHz = spectralCentroid(mags, c.sampleRate);
             if (levelDb >= LEVEL_GATE_DB) resonance = resonanceRaw(mags, c.sampleRate, voiced ? pitch : null);

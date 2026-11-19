@@ -1,0 +1,189 @@
+import { useEffect, useRef, useState } from "react";
+import { getSavedDeviceId } from "../audio/inputDevices";
+import { RAW_AUDIO } from "../audio/recorderController";
+import { useReducedMotion } from "../lib/useReducedMotion";
+import {
+  distanceCue,
+  LEVEL_GATE_DB,
+  loadCalibration,
+  normalizeX,
+  type Calibration,
+} from "../live/calibration";
+import { hzToCents, useLivePitch, type LiveRange } from "../live/livePitch";
+import { overCap, type MapGoal } from "../live/mapGeometry";
+import { DEFAULT_EDGES, DEFAULT_WHISPER_EDGES } from "../live/resonance";
+import { ema } from "../live/smooth";
+import type { ReferenceTarget } from "../vg-bridge";
+import { CalibrationPanel } from "./CalibrationPanel";
+import { LiveMap } from "./LiveMap";
+
+const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const RANGE_KEY = "vc:liveRange";
+const X_ALPHA = 0.3;
+const CUE_TEXT = { close: "a bit close", good: "good distance", far: "a bit far" } as const;
+
+function nearestNote(hz: number) {
+  const midi = Math.round(69 + 12 * Math.log2(hz / 440));
+  const cents = Math.round(hzToCents(hz, 440 * 2 ** ((midi - 69) / 12)));
+  return { name: `${NAMES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`, cents };
+}
+
+function savedRange(): LiveRange {
+  try {
+    return localStorage.getItem(RANGE_KEY) === "singing" ? "singing" : "speech";
+  } catch {
+    return "speech";
+  }
+}
+
+export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; heading?: string; onStopped?: () => void }) {
+  const { goal: goalProp, xOnly = false, heading, onStopped } = props;
+  const [stream, setStream] = useState<MediaStream | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [targets, setTargets] = useState<ReferenceTarget[]>([]);
+  const [targetId, setTargetId] = useState("");
+  const [announce, setAnnounce] = useState("");
+  const [range, setRange] = useState<LiveRange>(savedRange);
+  const [calibration, setCalibration] = useState<Calibration>(loadCalibration);
+  const reduced = useReducedMotion();
+  const live = useLivePitch(stream);
+  const smoothX = useRef<number | null>(null);
+  const latestHz = useRef<number | null>(null);
+
+  useEffect(() => {
+    window.euphonia?.vc?.listTargets().then(setTargets).catch(() => setTargets([]));
+  }, []);
+
+  // release the mic when the view goes away
+  useEffect(() => () => stream?.getTracks().forEach((t) => t.stop()), [stream]);
+
+  async function start() {
+    setMessage(null);
+    try {
+      // browser processing would distort pitch and brightness
+      setStream(
+        await navigator.mediaDevices.getUserMedia({
+          audio: { ...RAW_AUDIO, deviceId: getSavedDeviceId() ?? undefined },
+        }),
+      );
+    } catch (e) {
+      const denied = e instanceof DOMException && e.name === "NotAllowedError";
+      const none = e instanceof DOMException && e.name === "NotFoundError";
+      setMessage(
+        denied
+          ? "Microphone permission was denied. Allow it in your browser or system settings to listen live."
+          : none
+            ? "No microphone was found."
+            : `Couldn't open the microphone: ${e instanceof Error ? e.message : String(e)}`,
+      );
+    }
+  }
+
+  function stop() {
+    setStream(null);
+    onStopped?.();
+  }
+
+  const listening = stream !== null;
+  const gated = live.levelDb < LEVEL_GATE_DB;
+  const hz = gated ? null : live.hz;
+  let rawX: number | null = null;
+  if (!gated && live.resonanceRaw !== null) {
+    if (live.resonanceVoiced) rawX = normalizeX(live.resonanceRaw, calibration.edges ?? DEFAULT_EDGES);
+    else if (xOnly) rawX = normalizeX(live.resonanceRaw, DEFAULT_WHISPER_EDGES);
+  }
+  // shortcut: smoothing state advances on every render, not only per hook tick; fine at this alpha.
+  const x = ema(smoothX.current, rawX, X_ALPHA);
+  smoothX.current = x;
+
+  const target = targets.find((t) => t.id === targetId);
+  const goal: MapGoal | undefined =
+    goalProp ?? (target ? { pitchBand: [target.f0_p10, target.f0_p90] } : undefined);
+
+  const note = hz === null ? null : nearestNote(hz);
+  const readout = !listening
+    ? "waiting for the microphone"
+    : note === null || hz === null
+      ? "no voice detected"
+      : `${note.name} · ${Math.round(hz)} Hz`;
+  const cue =
+    calibration.refLevelDb !== null && listening && !gated ? distanceCue(live.levelDb, calibration.refLevelDb) : "unset";
+
+  // screen-reader text changes at most once per second, not at 20 Hz
+  latestHz.current = hz;
+  useEffect(() => {
+    if (!stream) {
+      setAnnounce("");
+      return;
+    }
+    const id = setInterval(() => {
+      const f = latestHz.current;
+      setAnnounce(f === null ? "No voice detected" : nearestNote(f).name);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [stream]);
+
+  return (
+    <>
+      {heading && <h2>{heading}</h2>}
+      <p className="cap">Live listens without saving anything. Takes records a take for analysis.</p>
+      <div className="picker">
+        <button className="live-primary" onClick={listening ? stop : start}>
+          {listening ? "Stop" : "Start listening"}
+        </button>
+      </div>
+      {(message || live.error) && <p className="cap">{message ?? live.error}</p>}
+      <LiveMap hz={hz} x={x} range={range} goal={goal} xOnly={xOnly} reducedMotion={reduced} />
+      <p className="live-readout">
+        {readout}
+        {note && (
+          <span className="cap">
+            {" "}
+            approximate · {note.cents === 0 ? "in tune" : `${Math.abs(note.cents)} cents ${note.cents > 0 ? "sharp" : "flat"}`}
+          </span>
+        )}
+      </p>
+      {cue !== "unset" && <p className="cap">Mic distance: {CUE_TEXT[cue]}</p>}
+      {overCap(hz, goal) && <p className="cap">Ease off, that's above the comfortable range.</p>}
+      <details className="live-options">
+        <summary>Options</summary>
+        <div className="picker">
+          <label className="picker-label" htmlFor="live-target">
+            band:
+          </label>
+          <select id="live-target" value={targetId} onChange={(e) => setTargetId(e.target.value)}>
+            <option value="">no goal band</option>
+            {targets.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.label} ({Math.round(t.f0_p10)}–{Math.round(t.f0_p90)} Hz)
+              </option>
+            ))}
+          </select>
+          <label className="picker-label" htmlFor="live-range">
+            range:
+          </label>
+          <select
+            id="live-range"
+            value={range}
+            onChange={(e) => {
+              const r = e.target.value as LiveRange;
+              setRange(r);
+              try {
+                localStorage.setItem(RANGE_KEY, r);
+              } catch {
+                /* preference just won't persist */
+              }
+            }}
+          >
+            <option value="speech">Speech (80-400 Hz)</option>
+            <option value="singing">Singing (100-1100 Hz)</option>
+          </select>
+        </div>
+        <CalibrationPanel live={live} listening={listening} calibration={calibration} onChange={setCalibration} />
+      </details>
+      <div aria-live="polite" className="sr-only" style={{ position: "absolute", left: -9999 }}>
+        {announce}
+      </div>
+    </>
+  );
+}
