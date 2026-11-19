@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { clipBand, RANGE_HZ, type LiveRange } from "../live/livePitch";
 import { clampLabelY, mapPoint, tracePoints, type MapGoal } from "../live/mapGeometry";
 import { useThemeColors } from "../theme/ThemeProvider";
+import { t } from "../i18n";
 
 const W = 800;
 const H = 240;
@@ -58,7 +59,7 @@ export function PitchTrace(props: {
       g.globalAlpha = 1;
       g.fillStyle = colors.ink;
       g.textBaseline = "bottom";
-      word("goal pitch", W - INSET, "right", bot - 4);
+      word(t("goal pitch"), W - INSET, "right", bot - 4);
     }
     if (goal?.capHz !== undefined && goal.capHz > rng[0] && goal.capHz < rng[1]) {
       const cy = mapPoint(goal.capHz, 0, rng, W, ph).py;
@@ -71,16 +72,16 @@ export function PitchTrace(props: {
       g.setLineDash([]);
       g.fillStyle = colors.ink;
       g.textBaseline = "bottom";
-      word("upper limit", W - INSET, "right", cy - 3, cy);
+      word(t("upper limit"), W - INSET, "right", cy - 3, cy);
     }
 
     g.fillStyle = colors.inkSoft;
     g.textBaseline = "top";
-    word("higher", INSET, "left", 6);
+    word(t("higher"), INSET, "left", 6);
     g.textBaseline = "bottom";
-    word("lower", INSET, "left", ph - 6);
-    word("10 s ago", INSET, "left", H - 6);
-    word("now", W - INSET, "right", H - 6);
+    word(t("lower"), INSET, "left", ph - 6);
+    word(t("10 s ago"), INSET, "left", H - 6);
+    word(t("now"), W - INSET, "right", H - 6);
 
     g.strokeStyle = colors.accent;
     g.lineWidth = 3;
@@ -104,7 +105,7 @@ export function PitchTrace(props: {
       width={W}
       height={H}
       role="img"
-      aria-label="Pitch over the last ten seconds"
+      aria-label={t("Pitch over the last ten seconds")}
       style={{ width: "100%", height: "auto", aspectRatio: `${W} / ${H}`, background: "var(--card)", borderRadius: 12 }}
     />
   );

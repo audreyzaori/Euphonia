@@ -17,12 +17,13 @@ import type { ReferenceTarget } from "../vg-bridge";
 import { CalibrationPanel } from "./CalibrationPanel";
 import { LiveMap } from "./LiveMap";
 import { PitchTrace } from "./PitchTrace";
+import { t } from "../i18n";
 
 const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const RANGE_KEY = "vc:liveRange";
 const X_ALPHA = 0.3;
 const TRACE_LEN = 200; // ~10 s at 20 updates per second
-const CUE_TEXT = { close: "a bit close", good: "good distance", far: "a bit far" } as const;
+const CUE_TEXT = { close: t("a bit close"), good: t("good distance"), far: t("a bit far") } as const;
 
 function nearestNote(hz: number) {
   const midi = Math.round(69 + 12 * Math.log2(hz / 440));
@@ -87,10 +88,10 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
       const none = e instanceof DOMException && e.name === "NotFoundError";
       setMessage(
         denied
-          ? "Microphone permission was denied. Allow it in your browser or system settings to listen live."
+          ? t("Microphone permission was denied. Allow it in your browser or system settings to listen live.")
           : none
-            ? "No microphone was found."
-            : `Couldn't open the microphone: ${e instanceof Error ? e.message : String(e)}`,
+            ? t("No microphone was found.")
+            : t("Couldn't open the microphone: {error}", { error: e instanceof Error ? e.message : String(e) }),
       );
     }
   }
@@ -120,11 +121,11 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
 
   const note = hz === null ? null : nearestNote(hz);
   const readout = !listening
-    ? "waiting for the microphone"
+    ? t("waiting for the microphone")
     : note === null || hz === null
       ? xOnly && x !== null
-        ? "listening to your whisper"
-        : "no voice detected"
+        ? t("listening to your whisper")
+        : t("no voice detected")
       : `${note.name} · ${Math.round(hz)} Hz`;
   const cue =
     calibration.refLevelDb !== null && listening && !gated ? distanceCue(live.levelDb, calibration.refLevelDb) : "unset";
@@ -139,7 +140,7 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
     const id = setInterval(() => {
       const f = latestHz.current;
       setAnnounce(
-        f !== null ? nearestNote(f).name : xOnly && smoothX.current !== null ? "Listening to your whisper" : "No voice detected",
+        f !== null ? nearestNote(f).name : xOnly && smoothX.current !== null ? t("Listening to your whisper") : t("No voice detected"),
       );
     }, 1000);
     return () => clearInterval(id);
@@ -147,19 +148,19 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
 
   return (
     <>
-      {!hideIntro && <p className="cap">Live listens without saving anything. Takes records a take for analysis.</p>}
+      {!hideIntro && <p className="cap">{t("Live listens without saving anything. Takes records a take for analysis.")}</p>}
       <div className="picker">
         <button className="live-primary" onClick={listening ? stop : start}>
-          {listening ? "Stop" : "Start listening"}
+          {listening ? t("Stop") : t("Start listening")}
         </button>
       </div>
       {(message || live.error) && <p className="cap">{message ?? live.error}</p>}
-      <div className="picker" role="group" aria-label="View">
+      <div className="picker" role="group" aria-label={t("View")}>
         <button type="button" className={view === "map" ? "active" : ""} aria-pressed={view === "map"} onClick={() => setView("map")}>
-          Map
+          {t("Map")}
         </button>
         <button type="button" className={view === "time" ? "active" : ""} aria-pressed={view === "time"} onClick={() => setView("time")}>
-          Over time
+          {t("Over time")}
         </button>
       </div>
       {view === "map" ? (
@@ -168,30 +169,30 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
         <PitchTrace buffer={trace.current} range={range} goal={goal} listening={listening} reducedMotion={reduced} />
       )}
       {view === "map" && x !== null && (x <= 0 || x >= 1) && (
-        <p className="cap">Your voice is past the edge of the map. Calibrate in Options to fit it.</p>
+        <p className="cap">{t("Your voice is past the edge of the map. Calibrate in Options to fit it.")}</p>
       )}
       {view === "map" && calibration.edges === null && (
-        <p className="cap">Not calibrated yet: the bright/dark position is a rough guess. Calibrate in Options.</p>
+        <p className="cap">{t("Not calibrated yet: the bright/dark position is a rough guess. Calibrate in Options.")}</p>
       )}
       <p className="live-readout">
         {readout}
         {note && (
           <span className="cap">
             {" "}
-            approximate · {note.cents === 0 ? "in tune" : `${Math.abs(note.cents)} cents ${note.cents > 0 ? "sharp" : "flat"}`}
+            {t("approximate")} · {note.cents === 0 ? t("in tune") : note.cents > 0 ? t("{cents} cents sharp", { cents: Math.abs(note.cents) }) : t("{cents} cents flat", { cents: Math.abs(note.cents) })}
           </span>
         )}
       </p>
-      {cue !== "unset" && <p className="cap">Mic distance: {CUE_TEXT[cue]}</p>}
-      {overCap(hz, goal) && <p className="cap">Ease off, that's above the comfortable range.</p>}
+      {cue !== "unset" && <p className="cap">{t("Mic distance: {cue}", { cue: CUE_TEXT[cue] })}</p>}
+      {overCap(hz, goal) && <p className="cap">{t("Ease off, that's above the comfortable range.")}</p>}
       <details className="live-options">
-        <summary>Options</summary>
+        <summary>{t("Options")}</summary>
         <div className="picker">
           <label className="picker-label" htmlFor="live-target">
-            band:
+            {t("band:")}
           </label>
           <select id="live-target" value={targetId} onChange={(e) => setTargetId(e.target.value)}>
-            <option value="">no goal band</option>
+            <option value="">{t("no goal band")}</option>
             {targets.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.label} ({Math.round(t.f0_p10)}–{Math.round(t.f0_p90)} Hz)
@@ -199,7 +200,7 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
             ))}
           </select>
           <label className="picker-label" htmlFor="live-range">
-            range:
+            {t("range:")}
           </label>
           <select
             id="live-range"
@@ -214,8 +215,8 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
               }
             }}
           >
-            <option value="speech">Speech (80-400 Hz)</option>
-            <option value="singing">Singing (100-1100 Hz)</option>
+            <option value="speech">{t("Speech (80-400 Hz)")}</option>
+            <option value="singing">{t("Singing (100-1100 Hz)")}</option>
           </select>
         </div>
         <CalibrationPanel live={live} listening={listening} calibration={calibration} onChange={setCalibration} />

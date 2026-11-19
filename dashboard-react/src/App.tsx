@@ -15,6 +15,7 @@ import {
   FEM,
   zoneOf,
   zoneColor,
+  zoneName,
   fmt,
   type Zone,
 } from "./zones";
@@ -268,7 +269,7 @@ export function App() {
                   <Note id="note.pitch">
                     {pz ? (
                       <>
-                        you're in the <b>{pz.name}</b> zone — 165 Hz+ reads
+                        you're in the <b>{zoneName(pz)}</b> zone — 165 Hz+ reads
                         feminine to most ears 💕
                       </>
                     ) : (

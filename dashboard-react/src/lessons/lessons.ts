@@ -3,6 +3,8 @@
 // The guide suggests about a month per level and moving on before mastering a section;
 // nothing here is locked or required.
 
+import { t } from "../i18n";
+
 export type DrillKind = "whisperSiren" | "pitchHold" | "resonanceHold" | "intonation";
 
 export interface Lesson {
@@ -20,105 +22,105 @@ export interface Lesson {
 // F3-F4 in Hz
 export const PITCH_BAND_HZ: [number, number] = [174.6, 349.2];
 
-const GUIDE = { label: "L's Voice Training Guide", url: "https://rentry.co/Lsguide" };
-const SELENE = { label: "Selene Archive", url: "https://selenearchive.github.io/" };
-const SELENE_GUIDE = { label: "Selene Archive guide", url: "https://selenearchive.github.io/guide" };
+const GUIDE = { label: t("L's Voice Training Guide"), url: "https://rentry.co/Lsguide" };
+const SELENE = { label: t("Selene Archive"), url: "https://selenearchive.github.io/" };
+const SELENE_GUIDE = { label: t("Selene Archive guide"), url: "https://selenearchive.github.io/guide" };
 
 const SAFETY =
-  "Stay relaxed. Stop if anything hurts, your voice turns hoarse, or it gets tired, and sip some water. Keep your pitch at F4 or below.";
+  t("Stay relaxed. Stop if anything hurts, your voice turns hoarse, or it gets tired, and sip some water. Keep your pitch at F4 or below.");
 
 export const LESSONS: Lesson[] = [
   {
-    id: 1, level: 1, title: "Inspiration", difficulty: "easy",
+    id: 1, level: 1, title: t("Inspiration"), difficulty: "easy",
     summary:
-      "Collect a handful of voices you would like to sound like. Having concrete references gives your ears a target and makes later practice feel purposeful.",
+      t("Collect a handful of voices you would like to sound like. Having concrete references gives your ears a target and makes later practice feel purposeful."),
     links: [GUIDE, SELENE],
-    routine: "Pick a few reference voices and listen to them for a few minutes a day, noting what you like about each.",
+    routine: t("Pick a few reference voices and listen to them for a few minutes a day, noting what you like about each."),
   },
   {
-    id: 2, level: 1, title: "Vocal tract length", difficulty: "hard",
+    id: 2, level: 1, title: t("Vocal tract length"), difficulty: "hard",
     summary:
-      "Resonance partly depends on how long your vocal tract is, and a relaxed, comfortable lift of the larynx shortens it, never a forced one. In the whisper siren you glide smoothly from a whispered \"uhh\" to a whispered \"ehh\", so you feel the shift with no pitch involved. Picturing a big dog sliding to a small dog can help, as long as your throat stays loose.",
+      t("Resonance partly depends on how long your vocal tract is, and a relaxed, comfortable lift of the larynx shortens it, never a forced one. In the whisper siren you glide smoothly from a whispered \"uhh\" to a whispered \"ehh\", so you feel the shift with no pitch involved. Picturing a big dog sliding to a small dog can help, as long as your throat stays loose."),
     links: [GUIDE, SELENE_GUIDE],
-    routine: "Whisper a smooth slide from \"uhh\" to \"ehh\" and back, big dog to small dog, with a relaxed throat and an easy motion.",
+    routine: t("Whisper a smooth slide from \"uhh\" to \"ehh\" and back, big dog to small dog, with a relaxed throat and an easy motion."),
     drill: "whisperSiren",
     safety: SAFETY,
   },
   {
-    id: 3, level: 1, title: "Pitch", difficulty: "medium",
+    id: 3, level: 1, title: t("Pitch"), difficulty: "medium",
     summary:
-      "Learn to find and hold a steady pitch in a comfortable range. Staying inside roughly F3 to F4 keeps things manageable while you build control.",
+      t("Learn to find and hold a steady pitch in a comfortable range. Staying inside roughly F3 to F4 keeps things manageable while you build control."),
     links: [GUIDE, SELENE_GUIDE],
-    routine: "Hold single notes inside the F3-F4 band and try to keep each one steady.",
+    routine: t("Hold single notes inside the F3-F4 band and try to keep each one steady."),
     drill: "pitchHold",
     safety: SAFETY,
   },
   {
-    id: 4, level: 2, title: "Resonance", difficulty: "hard",
+    id: 4, level: 2, title: t("Resonance"), difficulty: "hard",
     summary:
-      "Resonance is the brightness or darkness of your sound. It comes from combining three things: a raised larynx, a pitch within F3 to F4, and a tongue position that brightens the sound. Tension is likely to creep in while you combine them, so keep checking that you stay relaxed.",
+      t("Resonance is the brightness or darkness of your sound. It comes from combining three things: a raised larynx, a pitch within F3 to F4, and a tongue position that brightens the sound. Tension is likely to creep in while you combine them, so keep checking that you stay relaxed."),
     links: [GUIDE, SELENE_GUIDE],
-    routine: "Hold a pitch in the band, lift the larynx a little and place your tongue for a brighter sound, then relax back.",
+    routine: t("Hold a pitch in the band, lift the larynx a little and place your tongue for a brighter sound, then relax back."),
     drill: "resonanceHold",
     safety: SAFETY,
   },
   {
-    id: 5, level: 2, title: "Open quotient", difficulty: "easy",
+    id: 5, level: 2, title: t("Open quotient"), difficulty: "easy",
     summary:
-      "Open quotient describes how pressed or breathy the sound at your vocal folds is. The target is a softer, breathier voice with less pressing. The guide checks it with an outside spectrogram app, so here it is about listening and comparing rather than a live meter.",
+      t("Open quotient describes how pressed or breathy the sound at your vocal folds is. The target is a softer, breathier voice with less pressing. The guide checks it with an outside spectrogram app, so here it is about listening and comparing rather than a live meter."),
     links: [GUIDE, SELENE],
-    routine: "Say a short phrase in a softer, breathier way with less pressing, then a firmer way, and notice the difference.",
+    routine: t("Say a short phrase in a softer, breathier way with less pressing, then a firmer way, and notice the difference."),
   },
   {
-    id: 6, level: 2, title: "Intonation", difficulty: "medium",
+    id: 6, level: 2, title: t("Intonation"), difficulty: "medium",
     summary:
-      "Intonation is how your pitch moves across a sentence. Varied, natural movement makes speech feel expressive, so you practice shaping contours and using a wider range.",
+      t("Intonation is how your pitch moves across a sentence. Varied, natural movement makes speech feel expressive, so you practice shaping contours and using a wider range."),
     links: [GUIDE, SELENE_GUIDE],
-    routine: "Read a sentence with deliberate rises and falls, then check the pitch trace for the range you used.",
+    routine: t("Read a sentence with deliberate rises and falls, then check the pitch trace for the range you used."),
     drill: "intonation",
     safety: SAFETY,
   },
   {
-    id: 7, level: 3, title: "Articulation", difficulty: "medium",
+    id: 7, level: 3, title: t("Articulation"), difficulty: "medium",
     summary:
-      "Clear, lively consonants and vowels shape how your voice comes across. This lesson is about shaping words crisply without tension.",
+      t("Clear, lively consonants and vowels shape how your voice comes across. This lesson is about shaping words crisply without tension."),
     links: [GUIDE, SELENE],
-    routine: "Repeat a few phrases slowly and precisely, then compare them with the phrase match tool.",
+    routine: t("Repeat a few phrases slowly and precisely, then compare them with the phrase match tool."),
   },
   {
-    id: 8, level: 3, title: "Vocal twang", difficulty: "easy",
+    id: 8, level: 3, title: t("Vocal twang"), difficulty: "easy",
     summary:
-      "Twang is a piercing brightness, and it is not the same as a nasal sound. It adds carry and sparkle without needing more volume.",
+      t("Twang is a piercing brightness, and it is not the same as a nasal sound. It adds carry and sparkle without needing more volume."),
     links: [GUIDE, SELENE_GUIDE],
-    routine: "Try a bright, piercing tone on a few words and notice the sharper edge it gives.",
+    routine: t("Try a bright, piercing tone on a few words and notice the sharper edge it gives."),
   },
   {
-    id: 9, level: 3, title: "Throat closure", difficulty: "hard",
+    id: 9, level: 3, title: t("Throat closure"), difficulty: "hard",
     summary:
-      "This lesson is about reducing nasality by using your soft palate, and about narrowing the throat gently. Noticing how your throat closes helps you keep the voice free and sustainable.",
+      t("This lesson is about reducing nasality by using your soft palate, and about narrowing the throat gently. Noticing how your throat closes helps you keep the voice free and sustainable."),
     links: [GUIDE, SELENE],
-    routine: "Speak a few lines, check that air is not leaking through your nose, and narrow the throat only gently, easing off if it feels tight.",
+    routine: t("Speak a few lines, check that air is not leaking through your nose, and narrow the throat only gently, easing off if it feels tight."),
   },
   {
-    id: 10, level: 4, title: "Exploration", difficulty: "easy",
+    id: 10, level: 4, title: t("Exploration"), difficulty: "easy",
     summary:
-      "Play with everything you have learned and see what sounds like you. Short mantra phrases give you something simple to repeat while you experiment.",
+      t("Play with everything you have learned and see what sounds like you. Short mantra phrases give you something simple to repeat while you experiment."),
     links: [GUIDE, SELENE],
-    routine: "Repeat a mantra phrase in different ways and keep the versions that feel natural.",
+    routine: t("Repeat a mantra phrase in different ways and keep the versions that feel natural."),
   },
   {
-    id: 11, level: 4, title: "Polishing", difficulty: "medium",
+    id: 11, level: 4, title: t("Polishing"), difficulty: "medium",
     summary:
-      "Refine your favorite sound by comparing it with your reference voices. Small, steady adjustments matter more than big changes here.",
+      t("Refine your favorite sound by comparing it with your reference voices. Small, steady adjustments matter more than big changes here."),
     links: [GUIDE, SELENE],
-    routine: "Record a short take, compare it with a reference, and adjust one small thing.",
+    routine: t("Record a short take, compare it with a reference, and adjust one small thing."),
   },
   {
-    id: 12, level: 4, title: "Performance", difficulty: "hard",
+    id: 12, level: 4, title: t("Performance"), difficulty: "hard",
     summary:
-      "Bring your voice into real conversations. The guide frames this as a checklist of seven stages, including using your voice in front of others in steps, at your own pace.",
+      t("Bring your voice into real conversations. The guide frames this as a checklist of seven stages, including using your voice in front of others in steps, at your own pace."),
     links: [GUIDE, SELENE_GUIDE],
-    routine: "Use your new voice with others in stages, starting low-stakes, then note what went well.",
+    routine: t("Use your new voice with others in stages, starting low-stakes, then note what went well."),
   },
 ];
 

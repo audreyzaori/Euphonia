@@ -3,8 +3,10 @@ import { drillGoal } from "../lessons/drillGoals";
 import { LESSONS, loadDone, saveDone, type Lesson } from "../lessons/lessons";
 import { shouldRest } from "../lib/restTimer";
 import { LiveScreen } from "./LiveScreen";
+import { t } from "../i18n";
 
-const LEVELS = ["Foundations", "Intermediate", "Advanced", "Mastery"];
+const LEVELS = [t("Foundations"), t("Intermediate"), t("Advanced"), t("Mastery")];
+const DIFFICULTY = { easy: t("easy"), medium: t("medium"), hard: t("hard") };
 
 function PracticeTimer() {
   const [startedAt, setStartedAt] = useState<number | null>(null);
@@ -21,7 +23,7 @@ function PracticeTimer() {
   return (
     <div className="lesson-timer">
       <button className="lesson-btn" onClick={() => (startedAt === null ? setStartedAt(Date.now() - elapsed) : setStartedAt(null))}>
-        {startedAt === null ? "Start timer" : "Stop timer"}
+        {startedAt === null ? t("Start timer") : t("Stop timer")}
       </button>
       <button
         className="lesson-btn"
@@ -30,13 +32,13 @@ function PracticeTimer() {
           setElapsed(0);
         }}
       >
-        Reset
+        {t("Reset")}
       </button>
-      <span className="lesson-clock" role="timer" aria-label="practice time">
+      <span className="lesson-clock" role="timer" aria-label={t("practice time")}>
         {clock}
       </span>
       <div aria-live="polite">
-        {shouldRest(elapsed) && <p className="cap">Time for a break: sip some water and rest your voice.</p>}
+        {shouldRest(elapsed) && <p className="cap">{t("Time for a break: sip some water and rest your voice.")}</p>}
       </div>
     </div>
   );
@@ -54,19 +56,19 @@ function LessonCard(props: {
   return (
     <div className="lesson-card">
       <div className="lesson-head">
-        <input type="checkbox" checked={done} onChange={onToggleDone} aria-label={`Mark "${l.title}" as done`} />
+        <input type="checkbox" checked={done} onChange={onToggleDone} aria-label={t('Mark "{title}" as done', { title: l.title })} />
         <button
           className="lesson-toggle"
           aria-expanded={open}
           aria-controls={open ? `lesson-${l.id}` : undefined}
           onClick={onToggleOpen}
         >
-          {l.title} <span className="cap">· {l.difficulty}</span>
+          {l.title} <span className="cap">· {DIFFICULTY[l.difficulty]}</span>
         </button>
       </div>
       {open && (
         <div id={`lesson-${l.id}`} className="lesson-body">
-          <h3>Hear it</h3>
+          <h3>{t("Hear it")}</h3>
           <p>{l.summary}</p>
           <ul>
             {l.links.map((k) => (
@@ -77,13 +79,13 @@ function LessonCard(props: {
               </li>
             ))}
           </ul>
-          <h3>Try it</h3>
+          <h3>{t("Try it")}</h3>
           {drill ? (
             <LiveScreen goal={drill.goal} xOnly={drill.xOnly} hideIntro />
           ) : (
-            <p className="cap">This one is for self-study: the app can't measure it, so go by ear and by feel.</p>
+            <p className="cap">{t("This one is for self-study: the app can't measure it, so go by ear and by feel.")}</p>
           )}
-          <h3>Use it</h3>
+          <h3>{t("Use it")}</h3>
           <p>{l.routine}</p>
           <PracticeTimer />
           {l.safety && <p className="cap">{l.safety}</p>}
@@ -109,7 +111,7 @@ export function LessonsView({ openId }: { openId?: number }) {
       {LEVELS.map((name, i) => (
         <section key={name}>
           <h2 className="section-title">
-            Level {i + 1} · {name}
+            {t("Level {n} · {name}", { n: i + 1, name })}
           </h2>
           {LESSONS.filter((l) => l.level === i + 1).map((l) => (
             <LessonCard

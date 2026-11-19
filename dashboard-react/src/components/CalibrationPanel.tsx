@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { LEVEL_GATE_DB, medianOf, saveCalibration, validEdges, type Calibration } from "../live/calibration";
 import type { LivePitch } from "../live/livePitch";
+import { t } from "../i18n";
 
 type Step = "dist" | "dark" | "bright";
 const SECONDS = 5;
 
 const PROMPT: Record<Step, string> = {
-  dist: "Speak normally, as you would in a chat.",
-  dark: "Say a steady, dark \"ahh\" (deep and warm). Don't whisper.",
-  bright: "Now say a steady, bright \"ahh\" (light and forward). Don't whisper.",
+  dist: t("Speak normally, as you would in a chat."),
+  dark: t("Say a steady, dark \"ahh\" (deep and warm). Don't whisper."),
+  bright: t("Now say a steady, bright \"ahh\" (light and forward). Don't whisper."),
 };
 
 export function CalibrationPanel(props: {
@@ -47,7 +48,7 @@ export function CalibrationPanel(props: {
   useEffect(() => {
     if (!listening && step) {
       setStep(null);
-      setNote("Microphone stopped, try again.");
+      setNote(t("Microphone stopped, try again."));
     }
   }, [listening, step]);
 
@@ -66,7 +67,7 @@ export function CalibrationPanel(props: {
     const med = medianOf(samples.current);
     if (med === null) {
       setStep(null);
-      setNote("Didn't hear anything, try again.");
+      setNote(t("Didn't hear anything, try again."));
       return;
     }
     if (step === "dist") {
@@ -78,34 +79,34 @@ export function CalibrationPanel(props: {
     } else {
       const dark = darkMedian.current ?? med;
       if (validEdges(dark, med)) commit({ ...calibration, edges: { dark, bright: med } });
-      else setNote("Dark and bright sounded too similar. Try a bigger difference: a darker, deeper vowel, then a brighter one.");
+      else setNote(t("Dark and bright sounded too similar. Try a bigger difference: a darker, deeper vowel, then a brighter one."));
       setStep(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [left, step]);
 
   const saved = [
-    calibration.refLevelDb !== null && "mic distance",
-    calibration.edges && "your dark and bright",
+    calibration.refLevelDb !== null && t("mic distance"),
+    calibration.edges && t("your dark and bright"),
   ].filter(Boolean);
-  const status = saved.length ? `Saved: ${saved.join(", ")}.` : "Uncalibrated.";
+  const status = saved.length ? t("Saved: {items}.", { items: saved.join(", ") }) : t("Uncalibrated.");
   const busy = step !== null;
   const off = !listening || busy;
 
   return (
     <div className="picker">
-      <h3>Calibration</h3>
+      <h3>{t("Calibration")}</h3>
       <p className="cap">
-        <b>1. Set your mic distance.</b> Stay where you'll normally sit.
+        <b>{t("1. Set your mic distance.")}</b> {t("Stay where you'll normally sit.")}
       </p>
       <button type="button" disabled={off} onClick={() => begin("dist")}>
-        Set mic distance
+        {t("Set mic distance")}
       </button>
       <p className="cap">
-        <b>2. Set your dark and bright.</b> You'll say a steady vowel (like "ahh") twice, dark then bright.
+        <b>{t("2. Set your dark and bright.")}</b> {t("You'll say a steady vowel (like \"ahh\") twice, dark then bright.")}
       </p>
       <button type="button" disabled={off} onClick={() => begin("dark")}>
-        Set dark and bright
+        {t("Set dark and bright")}
       </button>{" "}
       <button
         type="button"
@@ -116,13 +117,13 @@ export function CalibrationPanel(props: {
           commit({ refLevelDb: null, edges: null });
         }}
       >
-        Reset
+        {t("Reset")}
       </button>
-      {!listening && <p className="cap">Start listening first, then calibrate.</p>}
+      {!listening && <p className="cap">{t("Start listening first, then calibrate.")}</p>}
       <p className="cap" aria-live="polite">
         {step ? `${PROMPT[step]} ${Math.max(left, 0)}s` : note || status}
       </p>
-      {step && <p className="cap">{step === "dist" ? "" : `Part ${step === "dark" ? 1 : 2} of 2`}</p>}
+      {step && <p className="cap">{step === "dist" ? "" : t("Part {n} of 2", { n: step === "dark" ? 1 : 2 })}</p>}
       {!step && note && <p className="cap">{status}</p>}
     </div>
   );

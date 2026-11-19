@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { clipBand, RANGE_HZ, type LiveRange } from "../live/livePitch";
 import { clampDot, inGoal, mapPoint, overCap, type MapGoal } from "../live/mapGeometry";
 import { useThemeColors } from "../theme/ThemeProvider";
+import { t } from "../i18n";
 
 const W = 800; // matches the ~820 px column so the canvas is not upscaled
 const H = 360;
@@ -21,10 +22,10 @@ export interface LiveMapProps {
 }
 
 function describe(hz: number | null, x: number | null, xOnly: boolean): string {
-  if (x === null) return "no voice detected";
-  const res = x < 0.4 ? "toward dark" : x > 0.6 ? "toward bright" : "in the middle";
-  if (xOnly || hz === null) return `resonance ${res}`;
-  return `pitch about ${Math.round(hz / 10) * 10} Hz, resonance ${res}`;
+  if (x === null) return t("no voice detected");
+  const res = x < 0.4 ? t("toward dark") : x > 0.6 ? t("toward bright") : t("in the middle");
+  if (xOnly || hz === null) return t("resonance {res}", { res });
+  return t("pitch about {hz} Hz, resonance {res}", { hz: Math.round(hz / 10) * 10, res });
 }
 
 export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion }: LiveMapProps) {
@@ -85,7 +86,7 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion }: Li
       g.globalAlpha = 1;
       g.fillStyle = colors.ink; // ink, not the pale zone colour, so the label stays readable
       g.textBaseline = "top";
-      label("goal", gx + 8, "left", top + 6);
+      label(t("goal"), gx + 8, "left", top + 6);
       if (!xOnly && goal.capHz !== undefined) {
         const cy = mapPoint(goal.capHz, 0, rng, pw, ph).py;
         g.strokeStyle = colors.accent;
@@ -97,7 +98,7 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion }: Li
         g.setLineDash([]);
         // right-aligned so it cannot collide with the "goal" label at the left
         g.textBaseline = "bottom";
-        label("upper limit", W - INSET, "right", cy - 3);
+        label(t("upper limit"), W - INSET, "right", cy - 3);
       }
     }
 
@@ -105,13 +106,13 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion }: Li
     const ink = colors.inkSoft;
     g.fillStyle = ink;
     g.textBaseline = "bottom";
-    label("darker", PAD_L + 6, "left", H - 6);
-    label("brighter", W - INSET, "right", H - 6);
+    label(t("darker"), PAD_L + 6, "left", H - 6);
+    label(t("brighter"), W - INSET, "right", H - 6);
     if (!xOnly) {
       g.textBaseline = "top";
-      label("higher", INSET, "left", 6);
+      label(t("higher"), INSET, "left", 6);
       g.textBaseline = "bottom";
-      label("lower", INSET, "left", ph - 6);
+      label(t("lower"), INSET, "left", ph - 6);
       g.textBaseline = "middle";
       g.globalAlpha = 0.7;
       for (const t of TICKS[range]) {
@@ -174,7 +175,7 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion }: Li
       width={W}
       height={H}
       role="img"
-      aria-label={`Live voice map: ${label || describe(null, null, xOnly)}`}
+      aria-label={t("Live voice map: {description}", { description: label || describe(null, null, xOnly) })}
       style={{ width: "100%", height: "auto", aspectRatio: `${W} / ${H}`, background: "var(--card)", borderRadius: 12 }}
     />
   );

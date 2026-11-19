@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { FiMaximize2 } from "react-icons/fi";
-import { type Zone, zoneOf, zoneColor, fmt } from "../zones";
+import { type Zone, zoneOf, zoneColor, zoneName, fmt } from "../zones";
 import { ZoneBar } from "./ZoneBar";
 import type { MetricKey } from "../metrics";
 import { useThemeColors } from "../theme/ThemeProvider";
@@ -70,7 +70,7 @@ export function StatCard({
         <span>{title}</span>
         {z && (
           <span className="pill" style={{ background: zoneColor(z.color, colors), color: colors.onZone }}>
-            {z.name}
+            {zoneName(z)}
           </span>
         )}
       </div>

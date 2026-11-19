@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FiVolume2 } from "react-icons/fi";
 import type { Recording, ReferenceVoice } from "../types";
 import type { MetricDef } from "../metrics";
-import { MASC, FEM, zoneColor, fmt } from "../zones";
+import { MASC, FEM, zoneColor, zoneName, fmt } from "../zones";
 import { WaveformPlayer } from "./WaveformPlayer";
 import { useThemeColors } from "../theme/ThemeProvider";
 
@@ -275,7 +275,7 @@ export function MetricModal({
                     background: zoneColor(z.color, colors),
                   }}
                 >
-                  <span className="mm-seg-name">{z.name}</span>
+                  <span className="mm-seg-name">{zoneName(z)}</span>
                 </div>
               );
             })}
