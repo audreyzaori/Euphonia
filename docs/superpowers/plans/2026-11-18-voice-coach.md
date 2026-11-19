@@ -207,5 +207,5 @@ def test_stereo_mp3_input(tmp_path):# stereo 44.1 kHz mp3 made with ffmpeg from 
 
 - [ ] **Step 1:** Rebuild the sidecar with the new `vc_analysis` package included (`uv run scripts/build_sidecar.py`) and confirm `dist-sidecar/analyze.exe reference`, `match`, `sing` and `range` run.
 - [ ] **Step 2:** Build the installer (`electron-builder`), install it, and walk through: teleprompter + record, import a reference, match a phrase, sing the scale, live view. Expected: all work offline with no Gemini key.
-- [ ] **Step 3:** Update Brain `E:\QuantumWolf\Brain\projects\Voice-Coach\` with decisions made and the license status; commit there.
+- [ ] **Step 3:** Update the Brain notes with decisions made and the license status; commit there.
 - [ ] **Step 4:** Commit: `git commit -m "chore: package and document"`.
