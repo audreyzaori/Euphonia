@@ -9,7 +9,7 @@ On a real voice the live map is hard to read: the dot sits half off the right ed
 - A grid map that reads at a glance: square grid lines, centred cross axes with arrow ends, large axis words (Dark, Bright, Low, High), a soft field from blue (dark/low) to pink (bright/high) in theme colours.
 - A bigger, clearer dot plus a "recent average" ring (about the last 3 s of voiced readings), because the zones describe averages, not single moments.
 - Typical-voice zones (women, men) from the reference set, placed using the owner's own calibration, with edge blur equal to the measured error and an "approximate" label.
-- A guided calibration that is easy: one flow, live feedback while capturing, a result screen showing the owner's two points and the zones, redo or done.
+- A guided calibration that is easy: one flow, live feedback while capturing, a result screen showing the owner's three points and the zones, redo or done.
 - Settle the visual direction for the Live screen (spacing, type sizes, contrast) so later steps reuse it.
 
 ## Non-goals
