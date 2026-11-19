@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from tests.synth import make_tone, make_vowel  # noqa: E402
+from tests.synth import make_hum_then_tone, make_tone, make_vowel  # noqa: E402
 
 EXE = ROOT / "dist-sidecar" / ("analyze.exe" if os.name == "nt" else "analyze")
 ENV = {k: v for k, v in os.environ.items() if k != "PYTHONIOENCODING"}
@@ -75,6 +75,15 @@ def main() -> None:
 
         r = run("range", _concat(t, "two.wav", [220, 880]))
         assert abs(r["low_hz"] / 220 - 1) < 0.1 and abs(r["high_hz"] / 880 - 1) < 0.1, r
+
+        hum = t / "hum.wav"  # 1 s of ~28 dB-quieter 100 Hz hum, then 1 s of 220 Hz (midi 57)
+        make_hum_then_tone(str(hum))
+        mel = t / "a3.json"
+        mel.write_text(json.dumps([{"start_s": 0, "dur_s": 1, "midi": 57}]))
+        hs = run("sing", hum, "--melody", mel)
+        assert hs["notes"][0]["hit"] and abs(hs["notes"][0]["start_s"] - 1.0) < 0.1, hs
+        hr = run("range", hum)
+        assert abs(hr["high_hz"] / 220 - 1) < 0.1 and abs(hr["low_hz"] / 220 - 1) < 0.1, hr  # no 100 Hz low end
 
         run("sing", sung, "--melody", t / "nope.json", ok=False)
         run("reference", _concat(t, "silent.wav", [0]), "--label", "x", "--store-dir", store, ok=False)

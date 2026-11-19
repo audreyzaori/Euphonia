@@ -81,3 +81,27 @@ def test_ffmpeg_timeout_is_readable_and_cleans_up(tmp_path, monkeypatch):
     with pytest.raises(TimeoutError, match="ffmpeg took too long"):
         analyze.to_wav_mono(src)
     assert made and not __import__("os").path.exists(made[0])
+
+
+def test_noise_gate_drops_quiet_hum(tmp_path):
+    from synth import make_hum_then_tone
+    p = str(tmp_path / "h.wav")
+    make_hum_then_tone(p)
+    gated = extract_f0(p, min_db_below_peak=25.0)
+    first = [h for t, h in zip(gated.times, gated.hz) if t < 0.9]
+    second = [h for t, h in zip(gated.times, gated.hz) if t >= 1.1 and h]
+    assert first and all(h is None for h in first)
+    assert abs(statistics.median(second) - 220) < 3
+    ungated = extract_f0(p)
+    assert any(h for t, h in zip(ungated.times, ungated.hz) if t < 0.9)  # default unchanged
+
+
+def test_noise_gate_silent_and_hum_only(tmp_path):
+    from synth import make_hum_then_tone
+    s, h = str(tmp_path / "s.wav"), str(tmp_path / "h.wav")
+    make_tone(s, 0)
+    make_hum_then_tone(h, tone_amp=0.01)
+    for p in (s, h):
+        assert len(extract_f0(p, min_db_below_peak=25.0).times) > 0
+    from vc_analysis import cli
+    assert cli.main(["range", s]) == 1

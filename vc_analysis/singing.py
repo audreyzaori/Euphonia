@@ -31,9 +31,17 @@ def hz_to_midi(hz: float) -> float:
 EDGE_TRIM = 0.15
 
 
+ONSET_MIN_RUN = 5  # consecutive voiced frames that count as a real onset (not a click)
+
+
 def align_notes(track: F0Track, notes: list[Note]) -> list[Note]:
-    """Shift the melody so its first note starts at the take's first voiced frame."""
-    onset = next((t for t, h in zip(track.times, track.hz) if h is not None), None)
+    """Shift the melody so its first note starts at the take's first sustained voiced run."""
+    onset, run = None, 0
+    for i, h in enumerate(track.hz):
+        run = run + 1 if h is not None else 0
+        if run == ONSET_MIN_RUN:
+            onset = track.times[i - ONSET_MIN_RUN + 1]
+            break
     if onset is None or not notes:
         return notes
     d = onset - notes[0].start_s

@@ -31,3 +31,14 @@ def make_vowel(path, f0, formants, secs=1.0, sr=16000):
             y[n] = x[n] - a1 * (y[n - 1] if n > 0 else 0) - a2 * (y[n - 2] if n > 1 else 0)
         x = y
     _write(path, x, sr)
+
+
+def make_hum_then_tone(path, hum_hz=100.0, hum_amp=0.02, tone_hz=220.0, tone_amp=0.5, secs_each=1.0, sr=16000):
+    """(hum_amp 0.02 = 28 dB below the tone: Praat calls 0.015 and below unvoiced) secs_each of a quiet sine, then secs_each of a loud sine; 16-bit mono, NOT normalized."""
+    t = np.arange(int(secs_each * sr)) / sr
+    x = np.concatenate((hum_amp * np.sin(2 * np.pi * hum_hz * t), tone_amp * np.sin(2 * np.pi * tone_hz * t)))
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes((x * 32767).astype("<i2").tobytes())

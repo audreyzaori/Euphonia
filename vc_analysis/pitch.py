@@ -1,3 +1,4 @@
+import math
 import shutil
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -38,10 +39,21 @@ class F0Track:
     hz: list[float | None]  # None = unvoiced
 
 
-def extract_f0(path: str, floor: float = 75.0, ceiling: float = 1100.0) -> F0Track:
-    pitch = parselmouth.Sound(path).to_pitch(pitch_floor=floor, pitch_ceiling=ceiling)
-    f0 = pitch.selected_array["frequency"]
-    return F0Track(
-        times=[float(t) for t in pitch.xs()],
-        hz=[float(f) if f > 0 else None for f in f0],
-    )
+def extract_f0(path: str, floor: float = 75.0, ceiling: float = 1100.0,
+               min_db_below_peak: float | None = None) -> F0Track:
+    """With min_db_below_peak set, voiced frames quieter than (loudest voiced frame - that many dB) become None."""
+    sound = parselmouth.Sound(path)
+    pitch = sound.to_pitch(pitch_floor=floor, pitch_ceiling=ceiling)
+    times = [float(t) for t in pitch.xs()]
+    hz = [float(f) if f > 0 else None for f in pitch.selected_array["frequency"]]
+    if min_db_below_peak is not None:
+        intensity = sound.to_intensity(minimum_pitch=floor)
+        db = [intensity.get_value(t) if h is not None else None for t, h in zip(times, hz)]
+        db = [None if d is None or math.isnan(d) else d for d in db]  # NaN = outside the intensity range
+        valid = [d for d in db if d is not None]
+        if valid:
+            cut = max(valid) - min_db_below_peak
+            hz = [h if d is not None and d >= cut else None for h, d in zip(hz, db)]
+        else:
+            hz = [None] * len(hz)
+    return F0Track(times=times, hz=hz)

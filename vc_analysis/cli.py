@@ -23,7 +23,7 @@ def _reference(argv: list[str]) -> dict:
 
 def _take_track(path: str):
     with wav_for(path) as wav:
-        return extract_f0(str(wav), ceiling=1100.0)  # singing goes well above analyze.py's 500 Hz
+        return extract_f0(str(wav), ceiling=1100.0, min_db_below_peak=25.0)  # gate: hum/clicks; singing goes well above analyze.py's 500 Hz
 
 
 def _range(track) -> dict:
