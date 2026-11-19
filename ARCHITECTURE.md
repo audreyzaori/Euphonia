@@ -641,7 +641,9 @@ fast on an LFS pointer file), as are `electron/resources/licenses/` and
 
 **CI**: `.github/workflows/ci.yml` runs on every push/PR to `main` — builds both
 npm packages and runs the regression scripts above (`test_protocol_paths.js`,
-`test_theme_tokens.js`, `test_analyze_paths.py` via `uv`). It does not build the
+`test_theme_tokens.js`, `test_analyze_paths.py` via `uv`) plus `test_vc_parse.js`,
+`test_file_name.mjs`, `test_json_store.js`, `test_spawn_timeout.js`, `test_check_ffmpeg.js`, `uv run pytest` and the
+dashboard's `npm test`. It checks out without Git LFS, so `ffmpeg.exe` is a pointer file there. It does not build the
 installer (no Windows runner, no ffmpeg/PyInstaller staging) — that stays a
 manual local step.
 
