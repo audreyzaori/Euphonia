@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampDot, clampLabelY, gridLines, regionRects, trailStyle, inGoal, mapPoint, overCap, tracePoints } from "./mapGeometry";
+import { spreadLabels, zoneBands, clampDot, clampLabelY, gridLines, regionRects, trailStyle, inGoal, mapPoint, overCap, tracePoints } from "./mapGeometry";
 
 describe("mapPoint", () => {
   const r: [number, number] = [100, 400];
@@ -99,5 +99,54 @@ describe("template helpers", () => {
     expect(r.lowerRight.x + r.lowerRight.w).toBeLessThanOrEqual(200);
     expect(r.lowerRight.y).toBeGreaterThan(50);
     expect(r.lowerRight.y + r.lowerRight.h).toBeLessThanOrEqual(100);
+  });
+});
+
+describe("zoneBands", () => {
+  const Z = [
+    { from: 100, to: 145 },
+    { from: 145, to: 165 },
+    { from: 165, to: 260 },
+  ];
+  it("returns bands top to bottom in descending pitch, inside the plot", () => {
+    const b = zoneBands(Z, [80, 400], 300);
+    expect(b).toHaveLength(3);
+    for (const r of b) {
+      expect(r.y0).toBeGreaterThanOrEqual(0);
+      expect(r.y1).toBeLessThanOrEqual(300);
+      expect(r.y0).toBeLessThan(r.y1);
+    }
+    expect(b[2].cy).toBeLessThan(b[1].cy);
+    expect(b[1].cy).toBeLessThan(b[0].cy);
+  });
+  it("edges are soft; a band cut by the range has no soft edge there", () => {
+    const b = zoneBands(Z, [120, 400], 300);
+    expect(b[0].fadeBottom).toBe(0); // 100 Hz is below the visible range
+    expect(b[0].fadeTop).toBeGreaterThan(0);
+  });
+  it("drops zones outside the range", () => {
+    expect(zoneBands(Z, [300, 400], 300)).toEqual([]);
+  });
+  it("uses the visible part for the centre", () => {
+    const b = zoneBands([{ from: 100, to: 800 }], [100, 400], 100);
+    expect(b[0].y0).toBeCloseTo(0);
+    expect(b[0].y1).toBeCloseTo(100);
+    expect(b[0].cy).toBeCloseTo(50);
+  });
+});
+
+describe("spreadLabels", () => {
+  it("never clips and never overlaps, even for crowded or edge bands", () => {
+    for (const cys of [[5, 8, 12], [100, 101, 102], [290, 295, 299], [50, 150, 250]]) {
+      const b = spreadLabels(cys, 14, 300, 12);
+      b.forEach((v) => {
+        expect(v - 14).toBeGreaterThanOrEqual(12);
+        expect(v).toBeLessThanOrEqual(288);
+      });
+      for (let i = 1; i < b.length; i++) expect(b[i] - b[i - 1]).toBeGreaterThanOrEqual(14);
+    }
+  });
+  it("leaves well-spaced labels centred", () => {
+    expect(spreadLabels([50, 150, 250], 14, 300, 12)).toEqual([57, 157, 257]);
   });
 });

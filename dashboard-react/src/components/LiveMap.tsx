@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { clipBand, RANGE_HZ, type LiveRange } from "../live/livePitch";
-import { clampDot, gridLines, inGoal, mapPoint, overCap, regionRects, trailStyle, type MapGoal } from "../live/mapGeometry";
+import { clampDot, gridLines, spreadLabels, zoneBands, inGoal, mapPoint, overCap, regionRects, trailStyle, type MapGoal } from "../live/mapGeometry";
 import { useThemeColors } from "../theme/ThemeProvider";
+import { zoneColor, type Zone } from "../zones";
 import { t } from "../i18n";
 
 const W = 800; // matches the ~820 px column so the canvas is not upscaled
@@ -21,7 +22,16 @@ export interface LiveMapProps {
   xOnly?: boolean;
   reducedMotion: boolean;
   regions?: boolean;
+  pitchZones?: Zone[];
 }
+
+// typical-voice bands are approximate population ranges, never a verdict on the speaker
+const BAND_LABEL: Record<string, () => string> = {
+  masc: () => t("typically masculine (approx.)"),
+  neutral: () => t("in between"),
+  fem: () => t("typically feminine (approx.)"),
+};
+const BAND_ALPHA = 0.2;
 
 // same colour fully transparent, so a gradient fades without a grey fringe
 const fade = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) ? `${c}00` : "transparent");
@@ -33,7 +43,7 @@ function describe(hz: number | null, x: number | null, xOnly: boolean): string {
   return t("pitch about {hz} Hz, resonance {res}", { hz: Math.round(hz / 10) * 10, res });
 }
 
-export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regions = false }: LiveMapProps) {
+export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regions = false, pitchZones }: LiveMapProps) {
   const colors = useThemeColors();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const tail = useRef<{ hz: number; x: number }[]>([]);
@@ -90,6 +100,35 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regi
     };
     glow(PAD_L, ph, colors.zoneMasc);
     glow(W, 0, colors.zoneFem);
+
+    // soft typical-voice pitch bands behind the grid, labels at the right edge
+    if (pitchZones && !xOnly) {
+      const bands = zoneBands(pitchZones, rng, ph);
+      for (const b of bands) {
+        const c = zoneColor(pitchZones[b.i].color, colors);
+        const gr = g.createLinearGradient(0, b.y0, 0, b.y1);
+        const hh = b.y1 - b.y0 || 1;
+        gr.addColorStop(0, b.fadeTop ? fade(c) : c);
+        gr.addColorStop(Math.min(0.5, b.fadeTop / hh), c);
+        gr.addColorStop(Math.max(0.5, 1 - b.fadeBottom / hh), c);
+        gr.addColorStop(1, b.fadeBottom ? fade(c) : c);
+        g.globalAlpha = BAND_ALPHA;
+        g.fillStyle = gr;
+        g.fillRect(PAD_L, b.y0, pw, b.y1 - b.y0);
+      }
+      g.globalAlpha = 0.85;
+      g.fillStyle = colors.inkSoft;
+      g.font = `${fs * 0.8}px sans-serif`;
+      g.textBaseline = "bottom";
+      const lh = fs * 0.8;
+      const ys = spreadLabels(bands.map((b) => b.cy), lh, ph, 4);
+      bands.forEach((b, i) => {
+        const text = (BAND_LABEL[pitchZones[b.i].name] ?? (() => pitchZones[b.i].name))();
+        label(text, W - INSET, "right", ys[i]);
+      });
+      g.font = `${fs}px sans-serif`;
+      g.globalAlpha = 1;
+    }
 
     // faint 10x8 grid, then centred axes with arrow heads
     const grid = gridLines(pw, ph, 10, 8);
@@ -159,9 +198,15 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regi
       const top = pb ? mapPoint(pb[1], 0, rng, pw, ph).py : 0;
       const bot = pb ? mapPoint(pb[0], 0, rng, pw, ph).py : ph;
       const gx = PAD_L + xb[0] * pw;
-      g.globalAlpha = 0.25;
+      g.globalAlpha = 0.3;
       g.fillStyle = colors.zoneFem;
       g.fillRect(gx, top, (xb[1] - xb[0]) * pw, bot - top);
+      // outline so the goal stays distinct from the (also pink) typical-voice bands
+      g.globalAlpha = 0.9;
+      g.strokeStyle = colors.accent;
+      g.lineWidth = 2;
+      g.strokeRect(gx + 1, top + 1, (xb[1] - xb[0]) * pw - 2, bot - top - 2);
+      g.lineWidth = 1;
       g.globalAlpha = 1;
       g.fillStyle = colors.ink; // ink, not the pale zone colour, so the label stays readable
       g.textBaseline = "top";
@@ -254,7 +299,7 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regi
       }
     }
     g.globalAlpha = 1;
-  }, [hz, x, range, goal, xOnly, reducedMotion, regions, colors]);
+  }, [hz, x, range, goal, xOnly, reducedMotion, regions, pitchZones, colors]);
 
   return (
     <canvas

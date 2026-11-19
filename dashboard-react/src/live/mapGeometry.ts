@@ -1,4 +1,4 @@
-import { logFraction } from "./livePitch";
+import { clipBand, logFraction } from "./livePitch";
 
 export interface MapGoal {
   pitchBand?: [number, number];
@@ -87,4 +87,59 @@ export function regionRects(w: number, h: number): { upperLeft: Rect; lowerRight
     upperLeft: { x: w * 0.03, y: h * 0.06, w: rw, h: rh },
     lowerRight: { x: w * 0.97 - rw, y: h * 0.94 - rh, w: rw, h: rh },
   };
+}
+
+export interface ZoneBand {
+  /** index into the zones array */
+  i: number;
+  /** top / bottom y in plot px, extended half a blur past each interior edge */
+  y0: number;
+  y1: number;
+  /** soft edge height in px at the top / bottom (0 where the band is cut off by the visible range) */
+  fadeTop: number;
+  fadeBottom: number;
+  /** y centre of the visible core, for the label */
+  cy: number;
+}
+
+/** Soft horizontal bands for pitch zones, clipped to the visible range. blurHz is the width of each soft edge. */
+export function zoneBands(
+  zones: { from: number; to: number }[],
+  range: [number, number],
+  h: number,
+  blurHz = 8,
+): ZoneBand[] {
+  const [lo, hi] = range;
+  const y = (hz: number) => h - clamp01(logFraction(hz, lo, hi)) * h;
+  const out: ZoneBand[] = [];
+  zones.forEach((z, i) => {
+    const core = clipBand(z.from, z.to, lo, hi);
+    if (!core) return;
+    const topSoft = z.to > lo && z.to < hi; // edge inside the visible range
+    const botSoft = z.from > lo && z.from < hi;
+    const b = blurHz / 2;
+    out.push({
+      i,
+      y0: y(topSoft ? Math.min(z.to + b, hi) : core[1]),
+      y1: y(botSoft ? Math.max(z.from - b, lo) : core[0]),
+      fadeTop: topSoft ? y(z.to - b) - y(z.to + b) : 0,
+      fadeBottom: botSoft ? y(z.from - b) - y(z.from + b) : 0,
+      cy: (y(core[1]) + y(core[0])) / 2,
+    });
+  });
+  return out;
+}
+
+/** Bottom y of each label (labels of height lh centred on cy, top to bottom order): all inside the canvas
+ * (inset px margin), none overlapping (gap px apart). */
+export function spreadLabels(cys: number[], lh: number, H: number, inset: number, gap = 2): number[] {
+  const min = inset + lh;
+  const max = H - inset;
+  const b = cys.map((c) => clampLabelY(c + lh / 2, lh, H, inset));
+  for (let i = 1; i < b.length; i++) b[i] = Math.max(b[i], b[i - 1] + lh + gap);
+  for (let i = b.length - 1; i >= 0; i--) {
+    b[i] = Math.min(b[i], i === b.length - 1 ? max : b[i + 1] - lh - gap);
+    b[i] = Math.max(b[i], min);
+  }
+  return b;
 }
