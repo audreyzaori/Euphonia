@@ -9,6 +9,7 @@ import {
   normalizeX,
   type Calibration,
 } from "../live/calibration";
+import { loadDismissed, shouldAutoOpen } from "../live/calibrationFlow";
 import { hzToCents, pushSample, useLivePitch, type LiveRange } from "../live/livePitch";
 import { feed, initialDrill, type DrillStep } from "../lessons/drillRunner";
 import { stepGoal } from "../lessons/drillGoals";
@@ -18,7 +19,7 @@ import { DEFAULT_EDGES, DEFAULT_WHISPER_EDGES } from "../live/resonance";
 import { ema } from "../live/smooth";
 import { simulate, SCENARIOS, type Scenario } from "../live/simulator";
 import type { ReferenceTarget } from "../vg-bridge";
-import { CalibrationPanel } from "./CalibrationPanel";
+import { CalibrationWizard } from "./CalibrationWizard";
 import { DrillPanel } from "./DrillPanel";
 import { LiveMap } from "./LiveMap";
 import { PitchTrace } from "./PitchTrace";
@@ -67,6 +68,8 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
   const reduced = useReducedMotion();
   const [view, setView] = useState<"map" | "time">("map");
   const trace = useRef(new Float32Array(TRACE_LEN).fill(NaN));
+  const [wizard, setWizard] = useState(false);
+  const autoTried = useRef(false);
   const [sim, setSim] = useState(false);
   const [scenario, setScenario] = useState<Scenario>("target");
   const [simT, setSimT] = useState(0);
@@ -134,6 +137,16 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
   }
 
   const listening = stream !== null;
+  const wizardReading = sr
+    ? { voiced: sr.voiced, levelDb: sr.levelDb, raw: sr.raw }
+    : { voiced: liveReal.resonanceVoiced, levelDb: liveReal.levelDb, raw: liveReal.resonanceRaw };
+
+  // Offer the wizard once, right after the first time the user starts listening (never in simulation).
+  useEffect(() => {
+    if (!listening || sim || autoTried.current) return;
+    autoTried.current = true;
+    if (shouldAutoOpen(calibration, loadDismissed())) setWizard(true);
+  }, [listening, sim, calibration]);
   const gated = live.levelDb < LEVEL_GATE_DB;
   const hz = gated ? null : live.hz;
   let rawX: number | null = null;
@@ -196,6 +209,9 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
         <button className="live-primary" onClick={listening ? stop : start} disabled={sim && !listening} aria-describedby={sim ? "live-sim-hint" : undefined}>
           {listening ? t("Stop") : t("Start listening")}
         </button>
+        <button type="button" className={wizard ? "active" : ""} aria-pressed={wizard} onClick={() => setWizard((w) => !w)}>
+          {t("Calibrate")}
+        </button>
         {sim && (
           <span id="live-sim-hint" className="cap">
             {t("Simulation is on: turn it off to use the microphone")}
@@ -211,7 +227,18 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
           {t("Over time")}
         </button>
       </div>
-      {steps && <DrillPanel steps={steps} rounds={rounds} state={drill} calibrated={calibration.edges !== null} onRestart={() => setDrill(initialDrill)} />}
+      {wizard && (
+        <CalibrationWizard
+          reading={wizardReading}
+          listening={listening}
+          simulating={sim}
+          calibration={calibration}
+          onChange={setCalibration}
+          onNeedMic={start}
+          onClose={() => setWizard(false)}
+        />
+      )}
+      {steps && !wizard && <DrillPanel steps={steps} rounds={rounds} state={drill} calibrated={calibration.edges !== null} onRestart={() => setDrill(initialDrill)} />}
       {view === "map" ? (
         <div>
           {sim && (
@@ -227,10 +254,10 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
         <PitchTrace buffer={trace.current} range={range} goal={goal} listening={listening} reducedMotion={reduced} />
       )}
       {view === "map" && x !== null && (x <= 0 || x >= 1) && (
-        <p className="cap">{t("Your voice is past the edge of the map. Calibrate in Options to fit it.")}</p>
+        <p className="cap">{t("Your voice is past the edge of the map. Press Calibrate to fit it.")}</p>
       )}
-      {view === "map" && calibration.edges === null && (
-        <p className="cap">{t("Not calibrated yet: the bright/dark position is a rough guess. Calibrate in Options.")}</p>
+      {view === "map" && calibration.edges === null && !wizard && (
+        <p className="cap">{t("Not calibrated yet: the bright/dark position is a rough guess. Press Calibrate.")}</p>
       )}
       <p className="live-readout">
         {readout}
@@ -295,7 +322,6 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
             ))}
           </select>
         </div>
-        <CalibrationPanel live={live} listening={listening} calibration={calibration} onChange={setCalibration} />
       </details>
       <div aria-live="polite" className="sr-only" style={{ position: "absolute", left: -9999 }}>
         {announce}
