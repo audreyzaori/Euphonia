@@ -31,12 +31,14 @@ function synth(pitchHz: number, f2Hz: number, opts?: { whisper?: boolean }): Flo
   return m;
 }
 
-const r = (pitch: number, f2: number, opts?: { whisper?: boolean }) =>
-  resonanceRaw(synth(pitch, f2, opts), SR);
+// Voiced: the synth pitch is passed as f0Hz, as the live view passes the detected pitch.
+const r = (pitch: number, f2: number) => resonanceRaw(synth(pitch, f2), SR, pitch);
 
 describe("resonanceRaw", () => {
-  it("pitch-only sweep moves resonanceRaw at most 0.25x of an F2 shift", () => {
-    const pitchMove = Math.abs(r(300, 1500) - r(150, 1500));
+  it("pitch-only sweep (150..300 Hz, 5 Hz steps) moves resonanceRaw at most 0.25x of an F2 shift", () => {
+    const values: number[] = [];
+    for (let p = 150; p <= 300; p += 5) values.push(r(p, 1500));
+    const pitchMove = Math.max(...values) - Math.min(...values);
     const f2Move = Math.abs(r(200, 1800) - r(200, 1200));
     expect(f2Move).toBeGreaterThan(0);
     expect(pitchMove).toBeLessThanOrEqual(0.25 * f2Move);
@@ -47,13 +49,18 @@ describe("resonanceRaw", () => {
   });
 
   it("whisper: brighter F2 gives a higher raw value", () => {
-    expect(r(0, 1800, { whisper: true })).toBeGreaterThan(r(0, 1200, { whisper: true }));
+    const w = (f2: number) => resonanceRaw(synth(0, f2, { whisper: true }), SR);
+    expect(w(1800)).toBeGreaterThan(w(1200));
   });
 
-  it("all-zero spectrum returns a finite number", () => {
-    const v = resonanceRaw(new Float32Array(BINS), SR);
+  it.each([undefined, null, 200])("all-zero spectrum returns a finite dark-most number (f0 %s)", (f0) => {
+    const v = resonanceRaw(new Float32Array(BINS), SR, f0);
     expect(Number.isFinite(v)).toBe(true);
     expect(v).toBeLessThan(DEFAULT_EDGES.dark);
+  });
+
+  it("high f0 with an empty lower band still returns a finite number", () => {
+    expect(Number.isFinite(resonanceRaw(synth(1100, 1500), SR, 1100))).toBe(true);
   });
 
   it("DEFAULT_EDGES match the synthetic dark and bright voices at 200 Hz", () => {
