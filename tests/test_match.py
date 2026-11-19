@@ -59,3 +59,11 @@ def test_cli_match_end_to_end(tmp_path, capsys):
     assert abs(out["offset_semitones"] - 1.65) < 0.3
     assert out["shape_error_semitones"] < 0.5
     assert 0 < len(out["contour_st"]) <= 200
+
+
+def test_empty_reference_contour_is_bad_reference():
+    from vc_analysis.reference import BadReference
+    ref = _ref()
+    ref.contour_st = []
+    with pytest.raises(BadReference):
+        contour_match(_track(SHAPE), ref)

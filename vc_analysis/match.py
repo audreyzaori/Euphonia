@@ -5,7 +5,7 @@ import numpy as np
 
 import analyze
 from vc_analysis.pitch import F0Track
-from vc_analysis.reference import NoVoicedSpeech, ReferenceTarget
+from vc_analysis.reference import BadReference, NoVoicedSpeech, ReferenceTarget
 
 MAX_POINTS = 300  # DTW is O(n*m); this keeps it to ~90k cells
 
@@ -44,6 +44,8 @@ def _dtw_mean_distance(a: np.ndarray, b: np.ndarray) -> float:
 
 
 def contour_match(user: F0Track, ref: ReferenceTarget) -> ContourMatch:
+    if not ref.contour_st:
+        raise BadReference("This reference is damaged - import it again")
     st = _voiced_st(user)
     median = statistics.median(st)
     centred = _thin(np.array(st) - median)

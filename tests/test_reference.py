@@ -112,3 +112,67 @@ def test_legacy_cli_missing_ffmpeg_is_readable(tmp_path):
     )
     assert r.returncode != 0
     assert "ffmpeg not found" in r.stderr and "Traceback" not in r.stderr
+
+
+MSG = "This reference is damaged - import it again"
+
+
+def _good() -> dict:
+    return {"id": "r-abc123", "label": "r", "f0_median": 200.0, "f0_p10": 180.0, "f0_p90": 220.0,
+            "f1": None, "f2": 1200.0, "f3": None, "contour_st": [0.0, 1.5, -1.0], "source_path": "x.wav"}
+
+
+def _write_ref(tmp_path, data, raw=None) -> str:
+    p = tmp_path / "r.json"
+    p.write_text(raw if raw is not None else json.dumps(data))
+    return str(p)
+
+
+def test_load_reference_round_trips(tmp_path):
+    from vc_analysis.reference import ReferenceTarget, load_reference
+    d = _good()
+    assert load_reference(_write_ref(tmp_path, d)) == ReferenceTarget(**d)
+    assert load_reference(_write_ref(tmp_path, d)).to_dict() == d
+
+
+def _without(k):
+    d = _good()
+    del d[k]
+    return d
+
+
+@pytest.mark.parametrize("data", [
+    _without("f0_p10"),
+    {**_good(), "extra": 1},
+    {**_good(), "contour_st": []},
+    {**_good(), "contour_st": "x"},
+    {**_good(), "contour_st": [0.0, None]},
+    {**_good(), "contour_st": [0.0, "1"]},
+    {**_good(), "f0_median": "abc"},
+    {**_good(), "f0_median": True},
+    {**_good(), "f0_p90": float("nan")},
+    {**_good(), "f1": "x"},
+    {**_good(), "id": 5},
+    [1, 2],
+])
+def test_load_reference_rejects_damaged(tmp_path, data):
+    from vc_analysis.reference import BadReference, load_reference
+    with pytest.raises(BadReference, match=MSG):
+        load_reference(_write_ref(tmp_path, data))
+
+
+def test_load_reference_rejects_truncated_and_missing(tmp_path):
+    from vc_analysis.reference import BadReference, load_reference
+    with pytest.raises(BadReference, match=MSG):
+        load_reference(_write_ref(tmp_path, None, raw=json.dumps(_good())[:40]))
+    with pytest.raises(BadReference, match=MSG):
+        load_reference(str(tmp_path / "nope.json"))
+
+
+def test_match_handler_reports_damaged_reference(tmp_path, capsys):
+    from vc_analysis import cli
+    take = str(tmp_path / "t.wav")
+    make_tone(take, 220, secs=2.0)
+    for data in ({**_good(), "extra": 1}, _without("f1"), {**_good(), "contour_st": []}):
+        assert cli.main(["match", take, "--reference", _write_ref(tmp_path, data)]) == 1
+        assert json.loads(capsys.readouterr().out) == {"error": MSG}

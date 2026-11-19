@@ -7,7 +7,7 @@ from pathlib import Path
 import analyze
 from vc_analysis.match import contour_for_display, contour_match
 from vc_analysis.pitch import extract_f0, wav_for
-from vc_analysis.reference import NoVoicedSpeech, ReferenceTarget, build_reference
+from vc_analysis.reference import NoVoicedSpeech, build_reference, load_reference
 from vc_analysis.singing import Note, align_notes, hz_to_midi, score_notes, score_notes_relative, vocal_range
 
 
@@ -79,7 +79,7 @@ def _match(argv: list[str]) -> dict:
     ap.add_argument("path")
     ap.add_argument("--reference", required=True)
     a = ap.parse_args(argv)
-    ref = ReferenceTarget(**json.loads(Path(a.reference).read_text()))
+    ref = load_reference(a.reference)
     track = _take_track(a.path)
     m = contour_match(track, ref)
     return {"offset_semitones": analyze.clean(m.offset_semitones),

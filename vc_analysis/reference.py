@@ -1,8 +1,10 @@
 import hashlib
+import json
+import math
 import re
 import shutil
 import statistics
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
 import parselmouth
@@ -34,6 +36,33 @@ class ReferenceTarget:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+
+class BadReference(Exception):
+    pass
+
+
+def _num(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def load_reference(path: str) -> ReferenceTarget:
+    """Load a stored target, turning any damage into one readable error."""
+    bad = BadReference("This reference is damaged - import it again")
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):  # ValueError covers JSONDecodeError and UnicodeDecodeError
+        raise bad from None
+    if not isinstance(data, dict) or set(data) != {f.name for f in fields(ReferenceTarget)}:
+        raise bad
+    c = data["contour_st"]
+    if (not all(isinstance(data[k], str) for k in ("id", "label", "source_path"))
+            or not all(_num(data[k]) for k in ("f0_median", "f0_p10", "f0_p90"))
+            or not all(data[k] is None or _num(data[k]) for k in ("f1", "f2", "f3"))
+            or not (isinstance(c, list) and c and all(_num(v) for v in c))):
+        raise bad
+    return ReferenceTarget(**data)
 
 
 def _quantile(xs: list[float], q: float) -> float:
