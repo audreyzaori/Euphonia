@@ -66,7 +66,7 @@ The built-in insight above is deliberately simple and reliable. It can't misread
 
 Once a key is added, any take showing the built-in insight will offer a **"✨ upgrade to an AI-written insight"** button that swaps in the richer version. The key is stored encrypted on your machine and never sent anywhere except Google's Gemini API. Nothing else in the app changes or requires this — it's purely an upgrade, not a setup step.
 
-Desktop app only: instead of pasting the key into Settings you can put `GEMINI_API_KEY=...` in a `.env` file (see `.env.example`) in the repo root (dev) or next to the app's `.exe` (installed), or set the `GEMINI_API_KEY` environment variable. A key saved in Settings takes priority. `.env` is git-ignored; the app does not show where the key came from.
+Desktop app only: instead of pasting the key into Settings you can put `GEMINI_API_KEY=...` in a `.env` file (see `.env.example`) in the repo root (dev) or next to the app's `.exe` (installed), or set the `GEMINI_API_KEY` environment variable. A key saved in Settings takes priority. `.env` is git-ignored; on a take showing the built-in insight, a caption says when the key comes from .env.
 
 ### 6. Back up, or delete, your recordings
 

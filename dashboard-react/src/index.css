@@ -2821,7 +2821,10 @@ input[type="number"]:focus-visible {
 }
 select:disabled,
 textarea:disabled,
-input:disabled {
+input[type="text"]:disabled,
+input[type="password"]:disabled,
+input[type="search"]:disabled,
+input[type="number"]:disabled {
   background: var(--control-disabled);
   color: var(--ink-soft);
 }

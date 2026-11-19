@@ -7,6 +7,7 @@ export function GeneratedInsight({ recording }: { recording: Recording }) {
   const [insight, setInsight] = useState<GeneratedInsightData | null>(null);
   const [status, setStatus] = useState<"loading" | "idle" | "generating" | "error">("loading");
   const [canUpgrade, setCanUpgrade] = useState(false);
+  const [envKey, setEnvKey] = useState(false);
   const [upgrading, setUpgrading] = useState(false);
   const [upgradeFailed, setUpgradeFailed] = useState(false);
 
@@ -36,8 +37,11 @@ export function GeneratedInsight({ recording }: { recording: Recording }) {
       return;
     }
     let alive = true;
-    window.euphonia.settings.getStatus().then(({ hasKey }) => {
-      if (alive) setCanUpgrade(hasKey);
+    window.euphonia.settings.getStatus().then(({ hasKey, source }) => {
+      if (alive) {
+        setCanUpgrade(hasKey);
+        setEnvKey(source === "env");
+      }
     });
     return () => {
       alive = false;
@@ -89,6 +93,7 @@ export function GeneratedInsight({ recording }: { recording: Recording }) {
             {upgradeFailed && <span> couldn't reach Gemini 🌧️ — try again later.</span>}
           </p>
         )}
+        {envKey && <p className="cap">Using the Gemini key from your .env file.</p>}
       </InsightCard>
     );
   }

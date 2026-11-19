@@ -93,6 +93,7 @@ export function ReferenceImport({
       </p>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0 16px" }}>
         <input
+          type="text"
           value={label}
           onChange={(e) => setLabel(e.target.value)}
           placeholder="name this target (e.g. bright 'ah')"

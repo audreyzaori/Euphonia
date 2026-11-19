@@ -1,7 +1,7 @@
 // Tiny .env parser: KEY=value lines, # comments, optional single/double quotes. No dependency.
 export function parseEnv(text: string): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const raw of text.split(/\r?\n/)) {
+  for (const raw of text.replace(/^﻿/, "").split(/\r?\n/)) {
     const line = raw.trim();
     if (!line || line.startsWith("#")) continue;
     const eq = line.indexOf("=");
