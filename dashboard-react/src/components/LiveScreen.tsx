@@ -10,12 +10,16 @@ import {
   type Calibration,
 } from "../live/calibration";
 import { hzToCents, pushSample, useLivePitch, type LiveRange } from "../live/livePitch";
+import { feed, initialDrill, type DrillStep } from "../lessons/drillRunner";
+import { stepGoal } from "../lessons/drillGoals";
+import { PITCH_ZONES } from "../zones";
 import { overCap, type MapGoal } from "../live/mapGeometry";
 import { DEFAULT_EDGES, DEFAULT_WHISPER_EDGES } from "../live/resonance";
 import { ema } from "../live/smooth";
 import { simulate, SCENARIOS, type Scenario } from "../live/simulator";
 import type { ReferenceTarget } from "../vg-bridge";
 import { CalibrationPanel } from "./CalibrationPanel";
+import { DrillPanel } from "./DrillPanel";
 import { LiveMap } from "./LiveMap";
 import { PitchTrace } from "./PitchTrace";
 import { t } from "../i18n";
@@ -49,8 +53,10 @@ const SCENARIO_NAMES: Record<Scenario, () => string> = {
   silence: () => t("Silence"),
 };
 
-export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?: boolean }) {
-  const { goal: goalProp, xOnly = false, hideIntro = false } = props;
+export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?: boolean; steps?: DrillStep[]; rounds?: number }) {
+  const { goal: goalProp, xOnly = false, hideIntro = false, steps, rounds = 1 } = props;
+  const [drill, setDrill] = useState(initialDrill);
+  const drillIn = useRef<{ hz: number | null; x: number | null }>({ hz: null, x: null });
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [targets, setTargets] = useState<ReferenceTarget[]>([]);
@@ -139,9 +145,19 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
   const x = ema(smoothX.current, rawX, X_ALPHA);
   smoothX.current = x;
 
+  drillIn.current = { hz, x };
+  // feed the drill at the data rate; the ref carries the latest reading
+  useEffect(() => {
+    if (!steps) return;
+    const id = setInterval(() => setDrill((d) => feed(steps, rounds, d, drillIn.current, performance.now())), 50);
+    return () => clearInterval(id);
+  }, [steps, rounds]);
+
   const target = targets.find((t) => t.id === targetId);
   const goal: MapGoal | undefined =
-    goalProp ?? (target ? { pitchBand: [target.f0_p10, target.f0_p90] } : undefined);
+    (steps ? stepGoal(steps[Math.min(drill.step, steps.length - 1)]) : undefined) ??
+    goalProp ??
+    (target ? { pitchBand: [target.f0_p10, target.f0_p90] } : undefined);
 
   const note = hz === null ? null : nearestNote(hz);
   const readout = !listening && !sim
@@ -187,9 +203,10 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
           {t("Over time")}
         </button>
       </div>
+      {steps && <DrillPanel steps={steps} rounds={rounds} state={drill} calibrated={calibration.edges !== null} onRestart={() => setDrill(initialDrill)} />}
       {view === "map" ? (
         <div style={{ position: "relative" }}>
-          <LiveMap hz={hz} x={x} range={range} goal={goal} xOnly={xOnly} reducedMotion={reduced} regions={calibration.edges !== null || sim} />
+          <LiveMap hz={hz} x={x} range={range} goal={goal} xOnly={xOnly} reducedMotion={reduced} regions={calibration.edges !== null || sim} pitchZones={PITCH_ZONES} />
           {sim && (
             <span className="cap" style={{ position: "absolute", top: 8, right: 12, padding: "2px 8px", borderRadius: 999, background: "var(--card)", border: "1px solid var(--border, currentColor)" }}>
               {t("Simulation")}

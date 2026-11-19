@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { drillGoal } from "../lessons/drillGoals";
+import { drillGoal, drillSteps } from "../lessons/drillGoals";
 import { LESSONS, loadDone, saveDone, type Lesson } from "../lessons/lessons";
 import { shouldRest } from "../lib/restTimer";
 import { LiveScreen } from "./LiveScreen";
@@ -53,6 +53,7 @@ function LessonCard(props: {
 }) {
   const { lesson: l, open, done, onToggleOpen, onToggleDone } = props;
   const drill = l.drill ? drillGoal(l.drill) : null;
+  const guided = l.drill ? drillSteps(l.drill) : null;
   return (
     <div className="lesson-card">
       <div className="lesson-head">
@@ -81,7 +82,7 @@ function LessonCard(props: {
           </ul>
           <h3>{t("Try it")}</h3>
           {drill ? (
-            <LiveScreen goal={drill.goal} xOnly={drill.xOnly} hideIntro />
+            <LiveScreen goal={drill.goal} xOnly={drill.xOnly} hideIntro steps={guided?.steps} rounds={guided?.rounds} />
           ) : (
             <p className="cap">{t("This one is for self-study: the app can't measure it, so go by ear and by feel.")}</p>
           )}
