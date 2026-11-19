@@ -99,7 +99,7 @@ export function ReferenceImport({
           aria-label="Reference target name"
           maxLength={80}
         />
-        <button className="settings-btn" disabled={busy} onClick={importClip}>
+        <button className="text-btn" disabled={busy} onClick={importClip}>
           {busy ? "Listening…" : "Import reference clip"}
         </button>
       </div>
@@ -140,16 +140,16 @@ export function ReferenceImport({
           {confirm.phase !== "idle" && confirm.id === t.id ? (
             <div role="group" aria-label={`Confirm deleting reference ${t.label}`} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
               <span>Delete this reference and its copied clip? This can't be undone.</span>
-              <button className="settings-btn" disabled={confirm.phase === "deleting" || busyIds.has(t.id)} onClick={() => removeTarget(t.id)}>
+              <button className="text-btn" disabled={confirm.phase === "deleting" || busyIds.has(t.id)} onClick={() => removeTarget(t.id)}>
                 Delete
               </button>
-              <button className="settings-btn" autoFocus disabled={confirm.phase === "deleting"} onClick={() => dispatch({ type: "cancel" })}>
+              <button className="text-btn" autoFocus disabled={confirm.phase === "deleting"} onClick={() => dispatch({ type: "cancel" })}>
                 Keep
               </button>
             </div>
           ) : (
             <button
-              className="settings-btn"
+              className="text-btn"
               aria-label={`Delete reference ${t.label}`}
               disabled={busyIds.has(t.id) || confirm.phase === "deleting"}
               onClick={() => {

@@ -167,6 +167,9 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
       ) : (
         <PitchTrace buffer={trace.current} range={range} goal={goal} listening={listening} reducedMotion={reduced} />
       )}
+      {view === "map" && x !== null && (x <= 0 || x >= 1) && (
+        <p className="cap">Your voice is past the edge of the map. Calibrate in Options to fit it.</p>
+      )}
       {view === "map" && calibration.edges === null && (
         <p className="cap">Not calibrated yet: the bright/dark position is a rough guess. Calibrate in Options.</p>
       )}

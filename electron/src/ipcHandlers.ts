@@ -7,7 +7,7 @@ import { runAnalyze, runVcCommand } from "./sidecar";
 import { buildVcArgs, isValidMelody, takeFor } from "./vcParse";
 import { readJsonDir, listTargets, listIds, listSessions, saveSession, deleteSession, clearSessions, deleteTarget } from "./jsonStore";
 import { getReferenceTargetsDir, getMelodiesDir, getSessionsDir } from "./paths";
-import { getApiKey, setApiKey, clearApiKey } from "./settings";
+import { getApiKey, getKeySource, setApiKey, clearApiKey } from "./settings";
 import type { RecordingSummary } from "./gemini";
 import { generateInsight, regenerateWithGemini, readCachedInsight } from "./insights";
 import { deleteRecording, deleteAllRecordings, exportRecordings } from "./recordings";
@@ -114,7 +114,7 @@ export function registerIpcHandlers(win: BrowserWindow): void {
 
   ipcMain.handle("updates:install", () => installUpdate());
 
-  ipcMain.handle("settings:getStatus", () => ({ hasKey: getApiKey() !== null }));
+  ipcMain.handle("settings:getStatus", () => ({ hasKey: getApiKey() !== null, source: getKeySource() }));
   ipcMain.handle("settings:setKey", (_event, key: string) => setApiKey(key));
   ipcMain.handle("settings:clearKey", () => clearApiKey());
 

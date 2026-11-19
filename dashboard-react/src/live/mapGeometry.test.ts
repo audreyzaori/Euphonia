@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampLabelY, inGoal, mapPoint, overCap, tracePoints } from "./mapGeometry";
+import { clampDot, clampLabelY, inGoal, mapPoint, overCap, tracePoints } from "./mapGeometry";
 
 describe("mapPoint", () => {
   const r: [number, number] = [100, 400];
@@ -67,4 +67,11 @@ describe("clampLabelY", () => {
   it("keeps a high line's label above it", () => {
     expect(clampLabelY(97, 14, 200, 12, 100)).toBe(97);
   });
+});
+
+describe("clampDot", () => {
+  it("inside is untouched", () => expect(clampDot(100, 50, 9, 200, 100)).toEqual({ px: 100, py: 50, clampedX: 0 }));
+  it("left edge insets by the radius", () => expect(clampDot(0, 50, 9, 200, 100)).toEqual({ px: 9, py: 50, clampedX: -1 }));
+  it("right edge insets by the radius", () => expect(clampDot(200, 0, 9, 200, 100)).toEqual({ px: 191, py: 9, clampedX: 1 }));
+  it("bottom edge insets vertically without flagging x", () => expect(clampDot(100, 100, 9, 200, 100)).toEqual({ px: 100, py: 91, clampedX: 0 }));
 });

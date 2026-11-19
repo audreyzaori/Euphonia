@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { clipBand, RANGE_HZ, type LiveRange } from "../live/livePitch";
-import { inGoal, mapPoint, overCap, type MapGoal } from "../live/mapGeometry";
+import { clampDot, inGoal, mapPoint, overCap, type MapGoal } from "../live/mapGeometry";
 import { useThemeColors } from "../theme/ThemeProvider";
 
 const W = 800; // matches the ~820 px column so the canvas is not upscaled
@@ -143,12 +143,27 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion }: Li
       g.fill();
     });
     if (x !== null && (hz !== null || xOnly)) {
-      const { px, py } = at(hz ?? rng[0], x);
+      const raw = at(hz ?? rng[0], x);
+      const c = clampDot(raw.px - PAD_L, raw.py, 9, pw, ph);
+      const px = c.px + PAD_L;
+      const py = c.py;
       const ok = inGoal(hz, x, goal) && !overCap(hz, goal);
       g.globalAlpha = ok ? 1 : 0.4;
       g.beginPath();
       g.arc(px, py, 9, 0, Math.PI * 2);
       g.fill();
+      if (c.clampedX !== 0) {
+        // edge marker: a small triangle on the wall the voice has gone past
+        const ex = c.clampedX === 1 ? W - 2 : PAD_L + 2;
+        const d = c.clampedX === 1 ? -10 : 10;
+        g.globalAlpha = 1;
+        g.beginPath();
+        g.moveTo(ex, py - 8);
+        g.lineTo(ex + d, py);
+        g.lineTo(ex, py + 8);
+        g.closePath();
+        g.fill();
+      }
     }
     g.globalAlpha = 1;
   }, [hz, x, range, goal, xOnly, reducedMotion, colors]);

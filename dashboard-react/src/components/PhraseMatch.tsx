@@ -138,11 +138,11 @@ export function PhraseMatch({
     <div style={{ margin: "12px 0" }}>
       <b>{target.label}</b>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "6px 0" }}>
-        <button className="settings-btn" onClick={hear}>Hear reference</button>
+        <button className="text-btn" onClick={hear}>Hear reference</button>
         {state === "recording" ? (
-          <button className="settings-btn" onClick={stop}>Stop</button>
+          <button className="text-btn" onClick={stop}>Stop</button>
         ) : (
-          <button className="settings-btn" disabled={state === "scoring"} onClick={start}>
+          <button className="text-btn" disabled={state === "scoring"} onClick={start}>
             {state === "scoring" ? "Listening…" : "Practice this phrase"}
           </button>
         )}

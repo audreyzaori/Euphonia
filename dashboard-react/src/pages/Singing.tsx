@@ -197,23 +197,23 @@ export function Singing({
           </select>
         </label>
         <button
-          className="settings-btn"
+          className="text-btn"
           disabled={!notes.length || state !== "idle"}
           onClick={() => (playing ? stopHearing() : hear([{ start_s: 0, dur_s: 1.5, midi: notes[0].midi }]))}
         >
           {playing ? "Stop" : "Hear starting note"}
         </button>
         <button
-          className="settings-btn"
+          className="text-btn"
           disabled={!notes.length || state !== "idle"}
           onClick={() => (playing ? stopHearing() : hear(notes))}
         >
           {playing ? "Stop" : "Hear melody"}
         </button>
         {state === "recording" ? (
-          <button className="settings-btn" onClick={stop}>Stop</button>
+          <button className="text-btn" onClick={stop}>Stop</button>
         ) : (
-          <button className="settings-btn" disabled={!melody || state === "scoring" || playing} onClick={start}>
+          <button className="text-btn" disabled={!melody || state === "scoring" || playing} onClick={start}>
             {state === "scoring" ? "Listening…" : "Record"}
           </button>
         )}

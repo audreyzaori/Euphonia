@@ -56,3 +56,9 @@ export function clampLabelY(bottom: number, h: number, H: number, inset: number,
   const b = lineY !== undefined && bottom - h < inset ? lineY + 3 + h : bottom;
   return Math.min(Math.max(b, inset + h), H - inset);
 }
+
+/** Keeps a dot of radius r fully inside a w x h area. clampedX is -1/1 when the point sat at the left/right edge. */
+export function clampDot(px: number, py: number, r: number, w: number, h: number): { px: number; py: number; clampedX: -1 | 0 | 1 } {
+  const clampedX = px <= 0 ? -1 : px >= w ? 1 : 0;
+  return { px: Math.min(Math.max(px, r), w - r), py: Math.min(Math.max(py, r), h - r), clampedX };
+}

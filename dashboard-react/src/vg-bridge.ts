@@ -78,7 +78,7 @@ export interface EuphoniaBridge {
   deleteAllRecordings(): Promise<void>;
   exportRecordings(): Promise<{ canceled: boolean; path?: string }>;
   settings: {
-    getStatus(): Promise<{ hasKey: boolean }>;
+    getStatus(): Promise<{ hasKey: boolean; source?: "saved" | "env" | null }>;
     setKey(key: string): Promise<void>;
     clearKey(): Promise<void>;
   };

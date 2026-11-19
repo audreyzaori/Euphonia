@@ -97,7 +97,7 @@ export function Progress({ refreshKey }: { refreshKey: number }) {
                   <span>{s.label}</span>
                   <span className="cap">{numbers(s)}</span>
                   <button
-                    className="settings-btn"
+                    className="text-btn"
                     aria-label={`Delete result from ${when}`}
                     onClick={() => act("one", () => vc.deleteSession(s.id))}
                   >
@@ -111,7 +111,7 @@ export function Progress({ refreshKey }: { refreshKey: number }) {
             <div role="group" aria-label="Confirm clearing history" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
               <span>Delete all {list.length} saved results? This can't be undone.</span>
               <button
-                className="settings-btn"
+                className="text-btn"
                 onClick={() => {
                   setConfirming(false);
                   act("all", () => vc.clearSessions());
@@ -119,12 +119,12 @@ export function Progress({ refreshKey }: { refreshKey: number }) {
               >
                 Yes, delete all
               </button>
-              <button className="settings-btn" autoFocus onClick={() => setConfirming(false)}>
+              <button className="text-btn" autoFocus onClick={() => setConfirming(false)}>
                 Keep them
               </button>
             </div>
           ) : (
-            <button className="settings-btn" onClick={() => setConfirming(true)}>
+            <button className="text-btn" onClick={() => setConfirming(true)}>
               Clear all history
             </button>
           )}
