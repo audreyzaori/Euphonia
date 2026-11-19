@@ -33,6 +33,30 @@
 
 Subagent-driven, one implementer per task, a task review after each, then a final whole-branch review. Order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8. Two owner gates: Task 7 (only if the measurement says switch) and Task 8 (force-push). Window, mic, installer and real-audio checks stay "pending owner verification".
 
+## Assignment (who builds, who delegates, who reviews)
+
+Source: `E:\QuantumWolf\Brain\projects\Claude's Assistant\uso-para-agentes.md`. Rule: delegate to the free models (MCP `delegar`, tool `local-assistant`) only a self-contained piece whose test is written first and can be run; keep process control, file deletion, git history, Praat/audio specifics, and every final review with Claude. The implementer subagent does the delegating and checks `estado` first; if the tool is unavailable it writes the piece itself.
+
+| Task | Implementer (Claude model) | Delegated piece (to free models) | Reviewer (Claude model) |
+|---|---|---|---|
+| 1 Time limits | sonnet | none (process-kill logic is critical and platform-specific) | **opus** (kills processes, timing races) |
+| 2 Label checks | sonnet | `validateLabel` + its test table (`tarea=codigo`, tests pasted from Step 1) | sonnet |
+| 3 Noise gate | sonnet | the numpy/`wave` synthesis of the hum-then-sing test wav (`tarea=codigo`); the Praat intensity gate itself stays with Claude (API detail, verified by tests) | **opus** (audio correctness, thresholds) |
+| 4 ffmpeg guard | sonnet | `checkFfmpeg` + its tests (`tarea=codigo`) | sonnet |
+| 5 JSON store | sonnet | `writeJsonAtomic`, `listIds`, `readJsonDir` and their tests (`tarea=codigo`); the deleting functions (`deleteTarget`, `deleteSession`, `clearSessions`) stay with Claude | **opus** (deletes files) |
+| 6 Damaged targets | sonnet | `load_reference` validation table + tests (`tarea=codigo`) | sonnet |
+| 7 Startup timing | sonnet | `scripts/time_sidecar.py` (`tarea=codigo`); the switch decision and the optional rebuild stay with Claude and the owner | sonnet |
+| 8 Privacy/history | **Claude controller only** (no subagent, no delegation) | none: prompts to cloud models must never contain the personal email, repo paths or history details | **opus** (reads the dry-run result before the owner is asked) |
+| Final whole-branch review | n/a | none | **fable** (most capable) |
+
+**Delegation protocol (every delegated piece):**
+1. The test is written and committed first; the prompt pastes the signature, the exact test, and the constraints, asks for "only a code block", and is written in English.
+2. Run the test. PASS: keep it and read it once. FAIL: retry once with the error pasted in; a second FAIL: Claude writes it.
+3. Check the `[answered by <backend>/<model>]` line; if it fell back to the local Ollama model (8k context) keep prompts short.
+4. Never put personal data in a prompt: no email, no machine paths, no recordings, no commit history. The router only detects secrets, not personal data.
+5. Never delegate: timeouts and process killing, anything that deletes files, anything touching git history, the noise-gate threshold choice, and every review.
+6. Reviewers read the diff and the report only; a review is never delegated. Scoped re-reviews of small fix diffs use sonnet; fix rounds 4-5 escalate the implementer one tier (opus).
+
 ---
 
 ### Task 1: Time limits and process cleanup for the analyzer
