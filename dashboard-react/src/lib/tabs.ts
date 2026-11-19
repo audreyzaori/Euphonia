@@ -1,11 +1,12 @@
+import { t } from "../i18n";
 export type TabId = "today" | "live" | "lessons" | "takes" | "progress";
 
 export const TABS: { id: TabId; label: string }[] = [
-  { id: "today", label: "Today" },
-  { id: "live", label: "Live" },
-  { id: "lessons", label: "Lessons" },
-  { id: "takes", label: "Takes" },
-  { id: "progress", label: "Progress" },
+  { id: "today", label: t("Today") },
+  { id: "live", label: t("Live") },
+  { id: "lessons", label: t("Lessons") },
+  { id: "takes", label: t("Takes") },
+  { id: "progress", label: t("Progress") },
 ];
 
 export function parseTab(v: string | null): TabId {

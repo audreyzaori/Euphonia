@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { TABS, canSwitch, type TabId } from "../lib/tabs";
+import { t } from "../i18n";
 
 export function AppTabs({ active, onChange, locked = false }: { active: TabId; onChange: (t: TabId) => void; locked?: boolean }) {
   // remember the selection; storage may be blocked
@@ -27,7 +28,7 @@ export function AppTabs({ active, onChange, locked = false }: { active: TabId; o
 
   return (
     <>
-    <div className="app-tabs" role="tablist" aria-label="Sections" onKeyDown={onKeyDown}>
+    <div className="app-tabs" role="tablist" aria-label={t("Sections")} onKeyDown={onKeyDown}>
       {TABS.map((t) => (
         <button
           key={t.id}
@@ -45,7 +46,7 @@ export function AppTabs({ active, onChange, locked = false }: { active: TabId; o
         </button>
       ))}
     </div>
-    {locked && <p id="tabs-lock-note" className="tabs-lock-note" role="status">Stop recording to switch tabs.</p>}
+    {locked && <p id="tabs-lock-note" className="tabs-lock-note" role="status">{t("Stop recording to switch tabs.")}</p>}
     </>
   );
 }

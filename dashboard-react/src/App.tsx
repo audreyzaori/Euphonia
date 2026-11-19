@@ -35,6 +35,7 @@ import { LiveScreen } from "./components/LiveScreen";
 import { LessonsView } from "./components/LessonsView";
 import { ReferenceImport } from "./components/ReferenceImport";
 import { ThemeToggle } from "./components/ThemeToggle";
+import { LangToggle } from "./components/LangToggle";
 import { TitleBar } from "./components/TitleBar";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { GeneratedInsight } from "./components/GeneratedInsight";
@@ -57,6 +58,7 @@ import {
   CardsIcon,
   BulbIcon,
 } from "./components/icons";
+import { t } from "./i18n";
 
 export function App() {
   const colors = useThemeColors();
@@ -177,14 +179,15 @@ export function App() {
             <h1>
               <EuphoniaIcon title="Euphonia" /> Euphonia
             </h1>
-            <p>finding the sound that feels like you 💗✨</p>
+            <p>{t("finding the sound that feels like you 💗✨")}</p>
           </div>
           <div style={{ position: "absolute", top: 0, right: 0, display: "flex", gap: 6 }}>
             <ThemeToggle />
+            <LangToggle disabled={locked} />
             <button
               className="settings-btn"
               onClick={() => setShowOnboarding(true)}
-              title="Settings"
+              title={t("Settings")}
             >
               ⚙️
             </button>
@@ -200,7 +203,7 @@ export function App() {
 
       {error && (
         <div className="empty">
-          couldn't load recordings 🌧️
+          {t("couldn't load recordings 🌧️")}
           <br />
           {error}
         </div>
@@ -225,7 +228,7 @@ export function App() {
       {/* recording switcher */}
       {R.length > 1 && (
         <div className="picker">
-          <span className="picker-label">viewing:</span>
+          <span className="picker-label">{t("viewing:")}</span>
           {[...R].reverse().map((r) => (
             <button
               key={r.id}
@@ -246,15 +249,14 @@ export function App() {
           {/* 🎀 This take */}
           <section>
             <h2 className="section-title">
-              <BowIcon /> {isLatest ? "Latest take" : `Take #${active.id}`}
+              <BowIcon /> {isLatest ? t("Latest take") : t("Take #{id}", { id: active.id })}
             </h2>
             <p className="take-hint">
-              🔍 tap any card with a colored bar to see how you compare to real
-              voices
+              {t("🔍 tap any card with a colored bar to see how you compare to real voices")}
             </p>
             <div className="stat-grid">
               <StatCard
-                title="Pitch (avg)"
+                title={t("Pitch (avg)")}
                 value={active.pitch.mean_hz}
                 unit="Hz"
                 zones={PITCH_ZONES}
@@ -276,18 +278,18 @@ export function App() {
                 }
               />
               <StatCard
-                title="Pitch range"
+                title={t("Pitch range")}
                 value={active.pitch.range_hz}
                 unit="Hz"
                 sub={
                   <>
                     {fmt(active.pitch.min_hz)}–{fmt(active.pitch.max_hz)} Hz ·
-                    wider = more melodic & expressive
+                    {t("wider = more melodic & expressive")}
                   </>
                 }
               />
               <StatCard
-                title="Loudness"
+                title={t("Loudness")}
                 value={active.intensity.mean_db}
                 unit="dB"
                 zones={LOUD_ZONES}
@@ -297,12 +299,12 @@ export function App() {
                 onExpand={openModal}
                 sub={
                   <Note id="note.loudness">
-                    louder = more present & confident 📣
+                    {t("louder = more present & confident 📣")}
                   </Note>
                 }
               />
               <StatCard
-                title="Pitch variability"
+                title={t("Pitch variability")}
                 value={active.pitch.sd_hz}
                 unit="Hz"
                 zones={SD_ZONES}
@@ -310,10 +312,10 @@ export function App() {
                 hi={60}
                 metricKey="sd"
                 onExpand={openModal}
-                sub="how much your melody moves · ~20–40 Hz is lively, natural speech"
+                sub={t("how much your melody moves · ~20–40 Hz is lively, natural speech")}
               />
               <StatCard
-                title="Clarity (HNR)"
+                title={t("Clarity (HNR)")}
                 value={active.voice_quality.hnr_db}
                 unit="dB"
                 zones={HNR_ZONES}
@@ -321,10 +323,10 @@ export function App() {
                 hi={30}
                 metricKey="hnr"
                 onExpand={openModal}
-                sub="higher = clearer, lower = breathier · runs lower on full passages than a held vowel"
+                sub={t("higher = clearer, lower = breathier · runs lower on full passages than a held vowel")}
               />
               <StatCard
-                title="Steadiness (jitter)"
+                title={t("Steadiness (jitter)")}
                 value={active.voice_quality.jitter_pct}
                 unit="%"
                 zones={JITTER_ZONES}
@@ -334,14 +336,12 @@ export function App() {
                 onExpand={openModal}
                 sub={
                   <>
-                    lower = steadier · shimmer{" "}
-                    {fmt(active.voice_quality.shimmer_pct)}% (under ~3.8% is
-                    steady)
+                    {t("lower = steadier · shimmer {shimmer}% (under ~3.8% is steady)", { shimmer: fmt(active.voice_quality.shimmer_pct) })}
                   </>
                 }
               />
               <StatCard
-                title="Weight"
+                title={t("Weight")}
                 value={active.weight?.h1a3c_db ?? null}
                 unit="dB"
                 zones={WEIGHT_ZONES}
@@ -367,9 +367,9 @@ export function App() {
           {/* ✨ Resonance */}
           <section>
             <h2 className="section-title">
-              <SparkleIcon /> Resonance{" "}
+              <SparkleIcon /> {t("Resonance")}{" "}
               <span style={{ fontSize: 12, fontWeight: 400, color: "var(--ink-soft)" }}>
-                · the "size" your voice sounds, separate from pitch
+                {t('· the "size" your voice sounds, separate from pitch')}
               </span>
             </h2>
             <ResonanceCard r={active} onExpand={openModal} />
@@ -380,9 +380,9 @@ export function App() {
           {/* 🎚️ Register & phrasing */}
           <section>
             <h2 className="section-title">
-              <ContourIcon /> Register &amp; phrasing{" "}
+              <ContourIcon /> {t("Register & phrasing")}{" "}
               <span style={{ fontSize: 12, fontWeight: 400, color: "var(--ink-soft)" }}>
-                · where your voice holds vs. falls out of register
+                {t("· where your voice holds vs. falls out of register")}
               </span>
             </h2>
             <RegisterSection />
@@ -393,9 +393,9 @@ export function App() {
           {/* 🔍 Insights for this take */}
           <section>
             <h2 className="section-title">
-              <InsightIcon /> Insights for this take{" "}
+              <InsightIcon /> {t("Insights for this take")}{" "}
               <span style={{ fontSize: 12, fontWeight: 400, color: "var(--ink-soft)" }}>
-                · custom analysis of what to work on next
+                {t("· custom analysis of what to work on next")}
               </span>
             </h2>
             <GeneratedInsight recording={active} />
@@ -407,61 +407,61 @@ export function App() {
 
       {/* 🎯 Reference targets */}
       <section>
-        <h2 className="section-title">Reference targets</h2>
+        <h2 className="section-title">{t("Reference targets")}</h2>
         <ReferenceImport latest={latest} onRecordingChange={reportPracticing} onSaved={onSaved} />
       </section>
 
       {/* Singing */}
       <section>
-        <h2 className="section-title">Singing practice</h2>
+        <h2 className="section-title">{t("Singing practice")}</h2>
         <Singing onRecordingChange={reportPracticing} onSaved={onSaved} />
       </section>
 
       {/* 📈 Trends over time (across all recordings) */}
       <section>
         <h2 className="section-title">
-          <TrendsIcon /> Trends over time
+          <TrendsIcon /> {t("Trends over time")}
         </h2>
         <div className="chart-grid">
           {R.length < 2 && (
             <p className="cap" style={{ gridColumn: "1/-1", margin: "0 0 4px" }}>
-              add another recording to watch your trends take shape ✨
+              {t("add another recording to watch your trends take shape ✨")}
             </p>
           )}
           <ChartCard
-            h="Pitch (avg)"
-            cap="pink band = feminine zone (165 Hz+)"
+            h={t("Pitch (avg)")}
+            cap={t("pink band = feminine zone (165 Hz+)")}
             color={colors.chart1}
             data={mk((r) => r.pitch.mean_hz)}
             band={[165, 260]}
             bandColor={zoneColor(FEM, colors)}
           />
           <ChartCard
-            h="In-register melody"
-            cap="true expressiveness, crashes removed (st)"
+            h={t("In-register melody")}
+            cap={t("true expressiveness, crashes removed (st)")}
             color={colors.chart2}
             data={mk((r) => r.register?.in_register_semitones_sd ?? null)}
             bands={MELODY_ZONES}
           />
           <ChartCard
-            h="Phrase endings landed"
-            cap="% of phrases that stayed in register"
+            h={t("Phrase endings landed")}
+            cap={t("% of phrases that stayed in register")}
             color={colors.chart3}
             data={mk((r) => r.register?.phrases_landed_pct ?? null)}
             band={[80, 100]}
             bandColor={colors.chart3Band}
           />
           <ChartCard
-            h="Resonance (F2)"
-            cap="brightness / vocal-tract size cue"
+            h={t("Resonance (F2)")}
+            cap={t("brightness / vocal-tract size cue")}
             color={colors.chart4}
             data={mk((r) => r.formants.f2_hz)}
             band={[1850, 2400]}
             bandColor={colors.chart4Band}
           />
           <ChartCard
-            h="Weight"
-            cap="spectral tilt · lower = lighter / more feminine"
+            h={t("Weight")}
+            cap={t("spectral tilt · lower = lighter / more feminine")}
             color={colors.chart5}
             data={mk((r) => r.weight?.h1a3c_db ?? null)}
             bands={WEIGHT_ZONES}
@@ -472,14 +472,14 @@ export function App() {
       {/* 📖 All recordings */}
       <section>
         <h2 className="section-title">
-          <CardsIcon /> All recordings
+          <CardsIcon /> {t("All recordings")}
         </h2>
         <div className="rec-grid">
           {R.length === 0 ? (
             <div className="empty">
-              no recordings yet 💗
+              {t("no recordings yet 💗")}
               <br />
-              run the analyzer to add your first one!
+              {t("run the analyzer to add your first one!")}
             </div>
           ) : (
             [...R].reverse().map((r) => (
@@ -487,7 +487,7 @@ export function App() {
                 key={r.id}
                 onClick={() => setSelectedId(r.id)}
                 style={{ cursor: "pointer" }}
-                title="click to view this take above"
+                title={t("click to view this take above")}
               >
                 <RecordingCard r={r} onDelete={() => handleDeleteRecording(r.id)} />
               </div>
@@ -499,7 +499,7 @@ export function App() {
       {/* 💡 Cheat sheet */}
       <section>
         <h2 className="section-title">
-          <BulbIcon /> What do these mean?
+          <BulbIcon /> {t("What do these mean?")}
         </h2>
         <CheatSheet />
       </section>
@@ -508,8 +508,7 @@ export function App() {
       </div>
 
       <footer>
-        made with 🩷 &middot; numbers are a compass, not a judge &middot; your ears
-        matter most
+        {t("made with 🩷")} &middot; {t("numbers are a compass, not a judge")} &middot; {t("your ears matter most")}
       </footer>
 
       {modal && (
@@ -551,14 +550,14 @@ function TodayTab({ onOpenLesson, onListen }: { onOpenLesson: (id: number) => vo
   return (
     <div className="today">
       <div className="today-card">
-        <p className="today-kicker">Next lesson</p>
+        <p className="today-kicker">{t("Next lesson")}</p>
         <h2>{lesson.title}</h2>
         <p>{lesson.summary.split(/(?<=\.)\s/)[0]}</p>
         <div className="today-actions">
-          <button className="today-btn" onClick={() => onOpenLesson(lesson.id)}>Open lesson</button>
-          <button className="today-btn" onClick={onListen}>Go to Live</button>
+          <button className="today-btn" onClick={() => onOpenLesson(lesson.id)}>{t("Open lesson")}</button>
+          <button className="today-btn" onClick={onListen}>{t("Go to Live")}</button>
         </div>
-        <p className="cap">Live listens without saving anything; Takes records a take for analysis.</p>
+        <p className="cap">{t("Live listens without saving anything; Takes records a take for analysis.")}</p>
       </div>
     </div>
   );
