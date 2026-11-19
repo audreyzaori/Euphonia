@@ -59,6 +59,7 @@ Deferred minor findings from per-task reviews, kept so they are not lost. Each l
 - Lesson text is our own paraphrase of L's Voice Training Guide. It has not been proofread against the guide by the owner.
 - The tab bar locks while a take is recording ("Stop recording to switch tabs"), so the recorder is never unmounted mid-take.
 - The "browser prototype" toast sits over the lower part of the live map at 390 px.
+- LiveMap reduced-motion redraw is not throttled to 500 ms (reduced motion only drops the tail; the dot still updates at about 20 Hz).
 
 ### Deferred minors
 

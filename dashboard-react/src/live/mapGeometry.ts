@@ -49,3 +49,10 @@ export function tracePoints(
     Number.isNaN(f) ? null : { x: (i / (buf.length - 1)) * w, y: mapPoint(f, 0, range, w, h).py },
   );
 }
+
+/** Bottom y of a label of height h, kept `inset` px inside a canvas of height H. With lineY, a label that would
+ * collide with the top edge is drawn just below that line instead. */
+export function clampLabelY(bottom: number, h: number, H: number, inset: number, lineY?: number): number {
+  const b = lineY !== undefined && bottom - h < inset ? lineY + 3 + h : bottom;
+  return Math.min(Math.max(b, inset + h), H - inset);
+}

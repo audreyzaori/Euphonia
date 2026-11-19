@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { clipBand, RANGE_HZ, type LiveRange } from "../live/livePitch";
-import { mapPoint, tracePoints, type MapGoal } from "../live/mapGeometry";
+import { clampLabelY, mapPoint, tracePoints, type MapGoal } from "../live/mapGeometry";
 import { useThemeColors } from "../theme/ThemeProvider";
 
 const W = 800;
@@ -39,10 +39,13 @@ export function PitchTrace(props: {
     const INSET = 12 * (W / (canvas.clientWidth || W)); // the canvas corner radius, so words are never cut
     g.clearRect(0, 0, W, H);
     g.font = `${14 * k}px sans-serif`;
-    const word = (text: string, edge: number, align: "left" | "right", y: number) => {
+    const word = (text: string, edge: number, align: "left" | "right", y: number, lineY?: number) => {
       const w = g.measureText(text).width;
+      const h = 14 * k;
+      const top = g.textBaseline === "top";
+      const b = clampLabelY(top ? y + h : y, h, H, INSET, lineY);
       g.textAlign = "left";
-      g.fillText(text, Math.min(Math.max(align === "left" ? edge : edge - w, INSET), W - INSET - w), y);
+      g.fillText(text, Math.min(Math.max(align === "left" ? edge : edge - w, INSET), W - INSET - w), top ? b - h : b);
     };
 
     const pb = goal?.pitchBand ? clipBand(goal.pitchBand[0], goal.pitchBand[1], rng[0], rng[1]) : null;
@@ -68,7 +71,7 @@ export function PitchTrace(props: {
       g.setLineDash([]);
       g.fillStyle = colors.ink;
       g.textBaseline = "bottom";
-      word("upper limit", W - INSET, "right", cy - 3);
+      word("upper limit", W - INSET, "right", cy - 3, cy);
     }
 
     g.fillStyle = colors.inkSoft;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inGoal, mapPoint, overCap, tracePoints } from "./mapGeometry";
+import { clampLabelY, inGoal, mapPoint, overCap, tracePoints } from "./mapGeometry";
 
 describe("mapPoint", () => {
   const r: [number, number] = [100, 400];
@@ -50,5 +50,21 @@ describe("tracePoints", () => {
     const p = tracePoints(new Float32Array([50, 800]), [100, 400], 10, 10);
     expect(p[0]!.y).toBe(10);
     expect(p[1]!.y).toBe(0);
+  });
+});
+
+describe("clampLabelY", () => {
+  it("leaves a label that already fits", () => {
+    expect(clampLabelY(100, 14, 200, 12)).toBe(100);
+  });
+  it("clamps to the top and bottom insets", () => {
+    expect(clampLabelY(5, 14, 200, 12)).toBe(26);
+    expect(clampLabelY(300, 14, 200, 12)).toBe(188);
+  });
+  it("draws below the line when the line is too near the top", () => {
+    expect(clampLabelY(10 - 3, 14, 200, 12, 10)).toBe(27);
+  });
+  it("keeps a high line's label above it", () => {
+    expect(clampLabelY(97, 14, 200, 12, 100)).toBe(97);
   });
 });
