@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 export const DEVICE_KEY = "vc:inputDevice"; // LiveScreen reads the same key
 
 export type InputDevice = { deviceId: string; label: string };
@@ -10,10 +11,10 @@ export async function listInputDevices(): Promise<InputDevice[]> {
       deviceId: d.deviceId,
       label:
         d.deviceId === "default"
-          ? "Default device (system)"
+          ? t("Default device (system)")
           : d.deviceId === "communications"
-            ? "Communications device (system)"
-            : d.label || `Microphone ${i + 1}`, // labels are empty until mic permission is granted
+            ? t("Communications device (system)")
+            : d.label || t("Microphone {n}", { n: i + 1 }), // labels are empty until mic permission is granted
     }));
 }
 

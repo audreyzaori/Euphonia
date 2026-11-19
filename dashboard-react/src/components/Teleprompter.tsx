@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PHRASES } from "../phrases";
 import { scrollOffsetPx } from "../lib/scroll";
+import { t } from "../i18n";
 
 const WPM_KEY = "vc:teleprompterWpm";
 const STEP_PX = 40; // reduced-motion: jump in line-sized steps instead of gliding
@@ -61,7 +62,7 @@ export function Teleprompter({ running }: { running: boolean }) {
     <div className="teleprompter">
       <div className="teleprompter-controls">
         <label>
-          phrase
+          {t("phrase")}
           <select value={phraseId} disabled={running} onChange={(e) => setPhraseId(e.target.value)}>
             {PHRASES.map((p) => (
               <option key={p.id} value={p.id}>{p.title}</option>
@@ -69,7 +70,7 @@ export function Teleprompter({ running }: { running: boolean }) {
           </select>
         </label>
         <label>
-          pace: {wpm} words/min
+          {t("pace: {wpm} words/min", { wpm })}
           <input
             type="range"
             min={60}

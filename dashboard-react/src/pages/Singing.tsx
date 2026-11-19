@@ -6,6 +6,7 @@ import { useThemeColors } from "../theme/ThemeProvider";
 import { FEM, GROW, zoneColor } from "../zones";
 import { playTones, type Note } from "../audio/pitchTone";
 import { describeTransposition, saveTake } from "../lib/progress";
+import { t } from "../i18n";
 
 type SingMode = "exact" | "relative";
 const MODE_KEY = "vc:singMode";
@@ -26,9 +27,9 @@ const noteName = (midi: number) => {
 };
 
 function errorLabel(cents: number | null): string {
-  if (cents === null) return "no voice heard";
+  if (cents === null) return t("no voice heard");
   const c = Math.round(cents);
-  return Math.abs(c) < 1 ? "right on" : `${Math.abs(c)} cents ${c > 0 ? "sharp" : "flat"}`;
+  return Math.abs(c) < 1 ? t("right on") : c > 0 ? t("{cents} cents sharp", { cents: Math.abs(c) }) : t("{cents} cents flat", { cents: Math.abs(c) });
 }
 
 export function Singing({
@@ -99,7 +100,7 @@ export function Singing({
     if (rec.dropout && state === "recording") stop();
   }, [rec.dropout]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!vc) return <p className="cap">Singing practice is in the desktop app only for now.</p>;
+  if (!vc) return <p className="cap">{t("Singing practice is in the desktop app only for now.")}</p>;
 
   async function start() {
     stopping.current = false;
@@ -112,7 +113,7 @@ export function Singing({
       await rec.start();
       setState("recording");
     } catch (e) {
-      setMessage(`Couldn't open the microphone: ${e instanceof Error ? e.message : String(e)}`);
+      setMessage(t("Couldn't open the microphone: {error}", { error: e instanceof Error ? e.message : String(e) }));
     }
   }
 
@@ -121,7 +122,7 @@ export function Singing({
     stopping.current = true;
     const blob = await rec.stop();
     if (!blob) {
-      setNote("Nothing was recorded — try again");
+      setNote(t("Nothing was recorded — try again"));
       setState("idle");
       return;
     }
@@ -146,7 +147,7 @@ export function Singing({
         low_hz: r.range?.low_hz ?? null,
         high_hz: r.range?.high_hz ?? null,
       });
-      setSaveNote(err ? `Couldn't save this result: ${err}` : "Saved to your progress");
+      setSaveNote(err ? t("Couldn't save this result: {error}", { error: err }) : t("Saved to your progress"));
       if (!err) onSaved?.();
     } catch (e) {
       setMessage(e instanceof Error ? e.message : String(e));
@@ -158,8 +159,7 @@ export function Singing({
   return (
     <>
       <p className="cap">
-        Pick a melody, press record, and sing each note for its second. The numbers are a compass for
-        your ear, not a verdict. Within 50 cents counts as landing it.
+        {t("Pick a melody, press record, and sing each note for its second. The numbers are a compass for your ear, not a verdict. Within 50 cents counts as landing it.")}
       </p>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0 16px" }}>
         <select
@@ -169,7 +169,7 @@ export function Singing({
             setResult(null);
           }}
           disabled={state !== "idle"}
-          aria-label="Melody"
+          aria-label={t("Melody")}
         >
           {melodies.map((m) => (
             <option key={m.name} value={m.name}>
@@ -178,7 +178,7 @@ export function Singing({
           ))}
         </select>
         <label className="cap" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          Scoring
+          {t("Scoring")}
           <select
             value={mode}
             onChange={(e) => {
@@ -192,8 +192,8 @@ export function Singing({
             }}
             disabled={state !== "idle"}
           >
-            <option value="exact">Exact pitch</option>
-            <option value="relative">In my own key</option>
+            <option value="exact">{t("Exact pitch")}</option>
+            <option value="relative">{t("In my own key")}</option>
           </select>
         </label>
         <button
@@ -201,24 +201,24 @@ export function Singing({
           disabled={!notes.length || state !== "idle"}
           onClick={() => (playing ? stopHearing() : hear([{ start_s: 0, dur_s: 1.5, midi: notes[0].midi }]))}
         >
-          {playing ? "Stop" : "Hear starting note"}
+          {playing ? t("Stop") : t("Hear starting note")}
         </button>
         <button
           className="text-btn"
           disabled={!notes.length || state !== "idle"}
           onClick={() => (playing ? stopHearing() : hear(notes))}
         >
-          {playing ? "Stop" : "Hear melody"}
+          {playing ? t("Stop") : t("Hear melody")}
         </button>
         {state === "recording" ? (
-          <button className="text-btn" onClick={stop}>Stop</button>
+          <button className="text-btn" onClick={stop}>{t("Stop")}</button>
         ) : (
           <button className="text-btn" disabled={!melody || state === "scoring" || playing} onClick={start}>
-            {state === "scoring" ? "Listening…" : "Record"}
+            {state === "scoring" ? t("Listening…") : t("Record")}
           </button>
         )}
       </div>
-      {melodies.length === 0 && <p className="cap">No melodies found.</p>}
+      {melodies.length === 0 && <p className="cap">{t("No melodies found.")}</p>}
       {notes.length > 0 && (
         <p style={{ fontSize: 28, fontWeight: 600, lineHeight: 1.5, letterSpacing: 1 }}>
           {notes.map((n, i) => {
@@ -241,18 +241,18 @@ export function Singing({
       )}
       {rec.dropout && <p className="cap">{dropoutMessage(rec.dropout)}</p>}
       {note && <p className="cap" role="status">{note}</p>}
-      {message && <p className="cap">Couldn't score that take: {message}</p>}
+      {message && <p className="cap">{t("Couldn't score that take: {message}", { message })}</p>}
       {result && (
         <>
           <p>
             You landed <b>{result.summary.hits}</b> of <b>{result.summary.total}</b> notes.
             {result.mode === "relative" && result.transposition_cents !== null && (
-              <> You sang {describeTransposition(result.transposition_cents)}.</>
+              <> {t("You sang {how}.", { how: describeTransposition(result.transposition_cents) })}</>
             )}
           </p>
           {resultMode === "relative" && result.mode === "exact" && (
             <p className="cap">
-              Not enough sung notes to find your key, so this was scored against the written pitch
+              {t("Not enough sung notes to find your key, so this was scored against the written pitch")}
             </p>
           )}
           {saveNote && <p className="cap" role="status">{saveNote}</p>}
@@ -273,7 +273,7 @@ export function Singing({
                     padding: "2px 10px",
                   }}
                 >
-                  {n.hit ? "landed" : "room to grow"}
+                  {n.hit ? t("landed") : t("room to grow")}
                 </span>
                 <span className="cap">{errorLabel(n.median_cents_error)}</span>
               </li>

@@ -5,9 +5,10 @@ import { fmt } from "../zones";
 import { StatCard } from "./StatCard";
 import { PhraseMatch } from "./PhraseMatch";
 import { confirmReducer } from "../lib/deleteConfirm";
+import { t } from "../i18n";
 
 const formantLine = (f: (number | null)[]) =>
-  `F1 ${fmt(f[0])} · F2 ${fmt(f[1])} · F3 ≈ ${fmt(f[2])} (rough) Hz`;
+  t("F1 {first} · F2 {second} · F3 ≈ {third} (rough) Hz", { first: fmt(f[0]), second: fmt(f[1]), third: fmt(f[2]) });
 
 export function ReferenceImport({
   latest,
@@ -53,7 +54,7 @@ export function ReferenceImport({
   }, [busyIds]);
 
   if (!vc) {
-    return <p className="cap">Reference targets are in the desktop app only for now.</p>;
+    return <p className="cap">{t("Reference targets are in the desktop app only for now.")}</p>;
   }
 
   async function importClip() {
@@ -80,7 +81,7 @@ export function ReferenceImport({
     } catch {
       failed = true;
     }
-    setDeleteError(failed ? "Couldn't delete that reference — its clip may be in use. Try again in a moment." : null);
+    setDeleteError(failed ? t("Couldn't delete that reference — its clip may be in use. Try again in a moment.") : null);
     dispatch({ type: "done" });
     await reload();
   }
@@ -88,77 +89,76 @@ export function ReferenceImport({
   return (
     <>
       <p className="cap">
-        Import a clip of a sound you'd like to explore. These numbers are a compass beside your own
-        baseline, not a verdict.
+        {t("Import a clip of a sound you'd like to explore. These numbers are a compass beside your own baseline, not a verdict.")}
       </p>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0 16px" }}>
         <input
           type="text"
           value={label}
           onChange={(e) => setLabel(e.target.value)}
-          placeholder="name this target (e.g. bright 'ah')"
-          aria-label="Reference target name"
+          placeholder={t("name this target (e.g. bright 'ah')")}
+          aria-label={t("Reference target name")}
           maxLength={80}
         />
         <button className="text-btn" disabled={busy} onClick={importClip}>
-          {busy ? "Listening…" : "Import reference clip"}
+          {busy ? t("Listening…") : t("Import reference clip")}
         </button>
       </div>
-      {message && <p className="cap">Couldn't use that clip: {message}</p>}
+      {message && <p className="cap">{t("Couldn't use that clip: {message}", { message })}</p>}
       {deleteError && <p className="cap" role="alert">{deleteError}</p>}
       {targets.length === 0 && !message && (
-        <p className="cap">No reference targets yet — pick a short clip with a steady voiced sound.</p>
+        <p className="cap">{t("No reference targets yet — pick a short clip with a steady voiced sound.")}</p>
       )}
       <div className="stat-grid">
-        {targets.map((t) => (
-          <div key={t.id} style={{ display: "contents" }}>
+        {targets.map((tg) => (
+          <div key={tg.id} style={{ display: "contents" }}>
             <StatCard
-              title={`Target: ${t.label}`}
-              value={t.f0_median}
+              title={t("Target: {label}", { label: tg.label })}
+              value={tg.f0_median}
               unit="Hz"
-              sub={`typical range (p10–p90) ${fmt(t.f0_p10)}–${fmt(t.f0_p90)} Hz · ${formantLine([t.f1, t.f2, t.f3])}`}
+              sub={t("typical range (p10–p90) {low}–{high} Hz · {formants}", { low: fmt(tg.f0_p10), high: fmt(tg.f0_p90), formants: formantLine([tg.f1, tg.f2, tg.f3]) })}
             />
             <StatCard
-              title="Your latest take"
+              title={t("Your latest take")}
               value={latest?.pitch.median_hz}
               unit="Hz"
               sub={
                 latest
-                  ? `min–max ${fmt(latest.pitch.min_hz)}–${fmt(latest.pitch.max_hz)} Hz · ${formantLine([
-                      latest.formants.f1_hz,
-                      latest.formants.f2_hz,
-                      latest.formants.f3_hz,
-                    ])}`
-                  : "record a take to see it here"
+                  ? t("min–max {low}–{high} Hz · {formants}", {
+                      low: fmt(latest.pitch.min_hz),
+                      high: fmt(latest.pitch.max_hz),
+                      formants: formantLine([latest.formants.f1_hz, latest.formants.f2_hz, latest.formants.f3_hz]),
+                    })
+                  : t("record a take to see it here")
               }
             />
           </div>
         ))}
       </div>
-      {targets.map((t) => (
-        <div key={t.id}>
-          <PhraseMatch target={t} onRecordingChange={onRecordingChange} onSaved={onSaved} onBusyChange={setTargetBusy} />
-          {confirm.phase !== "idle" && confirm.id === t.id ? (
-            <div role="group" aria-label={`Confirm deleting reference ${t.label}`} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-              <span>Delete this reference and its copied clip? This can't be undone.</span>
-              <button className="text-btn" disabled={confirm.phase === "deleting" || busyIds.has(t.id)} onClick={() => removeTarget(t.id)}>
-                Delete
+      {targets.map((tg) => (
+        <div key={tg.id}>
+          <PhraseMatch target={tg} onRecordingChange={onRecordingChange} onSaved={onSaved} onBusyChange={setTargetBusy} />
+          {confirm.phase !== "idle" && confirm.id === tg.id ? (
+            <div role="group" aria-label={t("Confirm deleting reference {label}", { label: tg.label })} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              <span>{t("Delete this reference and its copied clip? This can't be undone.")}</span>
+              <button className="text-btn" disabled={confirm.phase === "deleting" || busyIds.has(tg.id)} onClick={() => removeTarget(tg.id)}>
+                {t("Delete")}
               </button>
               <button className="text-btn" autoFocus disabled={confirm.phase === "deleting"} onClick={() => dispatch({ type: "cancel" })}>
-                Keep
+                {t("Keep")}
               </button>
             </div>
           ) : (
             <button
               className="text-btn"
-              aria-label={`Delete reference ${t.label}`}
-              disabled={busyIds.has(t.id) || confirm.phase === "deleting"}
+              aria-label={t("Delete reference {label}", { label: tg.label })}
+              disabled={busyIds.has(tg.id) || confirm.phase === "deleting"}
               onClick={() => {
                 setDeleteError(null);
-                dispatch({ type: "ask", id: t.id });
+                dispatch({ type: "ask", id: tg.id });
               }}
             >
-              Delete
+              {t("Delete")}
             </button>
           )}
         </div>

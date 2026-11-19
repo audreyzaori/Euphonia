@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { GeneratedInsight as GeneratedInsightData, Recording } from "../types";
 import { InsightCard } from "../annotations/lib/InsightCard";
 import { Drill } from "../annotations/lib/Drill";
+import { t } from "../i18n";
 
 export function GeneratedInsight({ recording }: { recording: Recording }) {
   const [insight, setInsight] = useState<GeneratedInsightData | null>(null);
@@ -84,28 +85,28 @@ export function GeneratedInsight({ recording }: { recording: Recording }) {
     return (
       <InsightCard title={insight.focus_area} badges={insight.strengths}>
         <p>{insight.summary}</p>
-        <Drill title="Try this">{insight.tip}</Drill>
+        <Drill title={t("Try this")}>{insight.tip}</Drill>
         {canUpgrade && (
           <p style={{ marginTop: 12, fontSize: 12.5 }}>
             <button onClick={upgrade} disabled={upgrading}>
-              {upgrading ? "writing…" : "✨ upgrade to an AI-written insight"}
+              {upgrading ? t("writing…") : t("✨ upgrade to an AI-written insight")}
             </button>
-            {upgradeFailed && <span> couldn't reach Gemini 🌧️ — try again later.</span>}
+            {upgradeFailed && <span> {t("couldn't reach Gemini 🌧️ — try again later.")}</span>}
           </p>
         )}
-        {envKey && <p className="cap">Using the Gemini key from your .env file.</p>}
+        {envKey && <p className="cap">{t("Using the Gemini key from your .env file.")}</p>}
       </InsightCard>
     );
   }
 
   return (
     <div className="insight-placeholder">
-      ✍️ no insight for take #{recording.id} yet.
+      {t("✍️ no insight for take #{id} yet.", { id: recording.id })}
       <br />
       <button onClick={generate} disabled={status === "generating"}>
-        {status === "generating" ? "writing…" : "✨ generate insight"}
+        {status === "generating" ? t("writing…") : t("✨ generate insight")}
       </button>
-      {status === "error" && <p>couldn't generate that insight 🌧️ — try again</p>}
+      {status === "error" && <p>{t("couldn't generate that insight 🌧️ — try again")}</p>}
     </div>
   );
 }

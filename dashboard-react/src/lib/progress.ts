@@ -1,4 +1,5 @@
 import type { Session, SessionInput } from "../vg-bridge";
+import { t } from "../i18n";
 
 export type Kind = "sing" | "match";
 
@@ -27,32 +28,34 @@ const median = (xs: number[]) => {
 export function headline(sessions: Session[], kind: Kind): string {
   const vals = progressSeries(sessions, kind).map((p) => p.value);
   if (vals.length === 0 && sessions.length === 0) {
-    return "No results yet — record a take to start your progress.";
+    return t("No results yet — record a take to start your progress.");
   }
-  if (vals.length < 2) return "First result saved — your trend appears after your next take.";
+  if (vals.length < 2) return t("First result saved — your trend appears after your next take.");
   const latest = vals[vals.length - 1];
   const diff = latest - median(vals.slice(0, -1));
   if (kind === "sing") {
-    if (diff > 0.05) return "a bit steadier than your earlier takes";
-    if (diff >= -0.05) return "about the same as your earlier takes";
-    return "a little lower than your usual today, that happens — notes are a compass, not a grade";
+    if (diff > 0.05) return t("a bit steadier than your earlier takes");
+    if (diff >= -0.05) return t("about the same as your earlier takes");
+    return t("a little lower than your usual today, that happens — notes are a compass, not a grade");
   }
-  if (diff < -0.2) return "closer to the reference than your earlier takes";
-  if (diff <= 0.2) return "about as close as your earlier takes";
-  return "a little further today — try the phrase once more";
+  if (diff < -0.2) return t("closer to the reference than your earlier takes");
+  if (diff <= 0.2) return t("about as close as your earlier takes");
+  return t("a little further today — try the phrase once more");
 }
 
 export function describeTransposition(cents: number | null): string {
   if (cents === null || !Number.isFinite(cents)) return "";
-  if (Math.abs(cents) < 50) return "right on the written pitch";
+  if (Math.abs(cents) < 50) return t("right on the written pitch");
   const n = Math.max(1, Math.round(Math.abs(cents) / 100));
-  return `about ${n} semitone${n === 1 ? "" : "s"} ${cents > 0 ? "higher" : "lower"} than written`;
+  const up = cents > 0;
+  if (n === 1) return up ? t("about 1 semitone higher than written") : t("about 1 semitone lower than written");
+  return up ? t("about {n} semitones higher than written", { n }) : t("about {n} semitones lower than written", { n });
 }
 
 // Main reports a failed delete by returning false / a short count, not by throwing.
 export function deleteOutcomeMessage(kind: "one" | "all", result: boolean | number, listedCount: number): string | null {
-  if (kind === "one") return result === true ? null : "Couldn't delete that result — it may be in use. Try again in a moment.";
-  return typeof result === "number" && result >= listedCount ? null : "Some results could not be deleted.";
+  if (kind === "one") return result === true ? null : t("Couldn't delete that result — it may be in use. Try again in a moment.");
+  return typeof result === "number" && result >= listedCount ? null : t("Some results could not be deleted.");
 }
 
 export function formatDate(iso: string, locale?: string): string {

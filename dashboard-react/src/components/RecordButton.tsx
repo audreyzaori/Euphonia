@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRecorder } from "../audio/useRecorder";
 import { dropoutMessage } from "../audio/partialTake";
 import { blobToBase64 } from "../vg-bridge";
+import { t } from "../i18n";
 
 export function RecordButton({
   onRecorded,
@@ -39,7 +40,7 @@ export function RecordButton({
     stopping.current = true;
     const blob = await rec.stop();
     if (!blob) {
-      setNote("Nothing was recorded — try again");
+      setNote(t("Nothing was recorded — try again"));
       setState("idle");
       return;
     }
@@ -68,21 +69,21 @@ export function RecordButton({
           {rec.dropout && <span className="rec-error">{dropoutMessage(rec.dropout)}</span>}
           <input
             type="text"
-            placeholder="what are you trying this take? ✨"
+            placeholder={t("what are you trying this take? ✨")}
             value={label}
             onChange={(e) => setLabel(e.target.value)}
           />
-          <button onClick={start}>🎙️ record</button>
+          <button onClick={start}>{t("🎙️ record")}</button>
         </>
       )}
       {state === "recording" && (
-        <button className="is-recording" onClick={stop}>⏹️ stop &amp; analyze</button>
+        <button className="is-recording" onClick={stop}>{t("⏹️ stop & analyze")}</button>
       )}
-      {state === "saving" && <span className="saving">analyzing… 💗</span>}
+      {state === "saving" && <span className="saving">{t("analyzing… 💗")}</span>}
       {state === "error" && (
         <>
-          <span className="rec-error">couldn't save that take 🌧️ — try again</span>
-          <button className="retry" onClick={() => setState("idle")}>try again</button>
+          <span className="rec-error">{t("couldn't save that take 🌧️ — try again")}</span>
+          <button className="retry" onClick={() => setState("idle")}>{t("try again")}</button>
         </>
       )}
     </div>

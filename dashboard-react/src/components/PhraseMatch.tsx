@@ -6,13 +6,16 @@ import type { RecordingDetail } from "../types";
 import { ContourChart } from "./ContourChart";
 import { fileNameOf } from "../fileName";
 import { saveTake } from "../lib/progress";
+import { t } from "../i18n";
 
 const hzAt = (target: ReferenceTarget, st: number) => target.f0_median * 2 ** (st / 12);
 
 function offsetWords(offset: number): string {
-  if (Math.abs(offset) < 0.5) return "about the same register as the reference";
+  if (Math.abs(offset) < 0.5) return t("about the same register as the reference");
   const n = Math.max(1, Math.round(Math.abs(offset)));
-  return `about ${n} semitone${n === 1 ? "" : "s"} ${offset < 0 ? "lower" : "higher"} than the reference`;
+  const low = offset < 0;
+  if (n === 1) return low ? t("about 1 semitone lower than the reference") : t("about 1 semitone higher than the reference");
+  return low ? t("about {n} semitones lower than the reference", { n }) : t("about {n} semitones higher than the reference", { n });
 }
 
 // Hear a saved reference, sing the phrase, and see the two contours together.
@@ -62,7 +65,7 @@ export function PhraseMatch({
     // Served by the app:// protocol from the reference-targets folder (file name only).
     const file = fileNameOf(target.source_path);
     audio.current = new Audio(`app://dashboard/reference-targets/${encodeURIComponent(file)}`);
-    audio.current.play().catch((e) => setMessage(`Couldn't play the reference: ${e}`));
+    audio.current.play().catch((e) => setMessage(t("Couldn't play the reference: {error}", { error: String(e) })));
   }
 
   async function start() {
@@ -75,7 +78,7 @@ export function PhraseMatch({
       await rec.start();
       setState("recording");
     } catch (e) {
-      setMessage(`Couldn't open the microphone: ${e instanceof Error ? e.message : String(e)}`);
+      setMessage(t("Couldn't open the microphone: {error}", { error: e instanceof Error ? e.message : String(e) }));
     }
   }
 
@@ -89,7 +92,7 @@ export function PhraseMatch({
     stopping.current = true;
     const blob = await rec.stop();
     if (!blob) {
-      setNote("Nothing was recorded — try again");
+      setNote(t("Nothing was recorded — try again"));
       setState("idle");
       return;
     }
@@ -104,7 +107,7 @@ export function PhraseMatch({
         offset_semitones: r.offset_semitones,
         shape_error_semitones: r.shape_error_semitones,
       });
-      setSaveNote(err ? `Couldn't save this result: ${err}` : "Saved to your progress");
+      setSaveNote(err ? t("Couldn't save this result: {error}", { error: err }) : t("Saved to your progress"));
       if (!err) onSaved?.();
     } catch (e) {
       setMessage(e instanceof Error ? e.message : String(e));
@@ -138,27 +141,26 @@ export function PhraseMatch({
     <div style={{ margin: "12px 0" }}>
       <b>{target.label}</b>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "6px 0" }}>
-        <button className="text-btn" onClick={hear}>Hear reference</button>
+        <button className="text-btn" onClick={hear}>{t("Hear reference")}</button>
         {state === "recording" ? (
-          <button className="text-btn" onClick={stop}>Stop</button>
+          <button className="text-btn" onClick={stop}>{t("Stop")}</button>
         ) : (
           <button className="text-btn" disabled={state === "scoring"} onClick={start}>
-            {state === "scoring" ? "Listening…" : "Practice this phrase"}
+            {state === "scoring" ? t("Listening…") : t("Practice this phrase")}
           </button>
         )}
       </div>
       {rec.dropout && <p className="cap">{dropoutMessage(rec.dropout)}</p>}
       {note && <p className="cap" role="status">{note}</p>}
-      {message && <p className="cap">Couldn't compare that take: {message}</p>}
+      {message && <p className="cap">{t("Couldn't compare that take: {message}", { message })}</p>}
       {result && chart && (
         <>
           <p>
-            Your take sat {offsetWords(result.offset_semitones)}. Its shape differed by about{" "}
-            {result.shape_error_semitones.toFixed(1)} semitones on average once register is lined up.
+            {t("Your take sat {offset}. Its shape differed by about {error} semitones on average once register is lined up.", { offset: offsetWords(result.offset_semitones), error: result.shape_error_semitones.toFixed(1) })}
           </p>
           {saveNote && <p className="cap" role="status">{saveNote}</p>}
           <ContourChart detail={chart.detail} overlay={chart.overlay} plain />
-          <p className="cap">Solid line: your take. Dashed line: the reference. A compass, not a verdict.</p>
+          <p className="cap">{t("Solid line: your take. Dashed line: the reference. A compass, not a verdict.")}</p>
         </>
       )}
     </div>

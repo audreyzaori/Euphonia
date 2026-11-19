@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getSavedDeviceId, listInputDevices, resolveDeviceId, saveDeviceId, type InputDevice } from "../audio/inputDevices";
+import { t } from "../i18n";
 
 export function InputDevicePicker() {
   const [devices, setDevices] = useState<InputDevice[]>([]);
@@ -16,7 +17,7 @@ export function InputDevicePicker() {
   return (
     <div className="input-device">
       <label>
-        <h3>🎙️ Microphone</h3>
+        <h3>{t("🎙️ Microphone")}</h3>
         <select
           value={saved ?? ""}
           onChange={(e) => {
@@ -25,8 +26,8 @@ export function InputDevicePicker() {
             setSaved(id);
           }}
         >
-          <option value="">System default</option>
-          {missing && <option value={saved!}>Saved device (not connected)</option>}
+          <option value="">{t("System default")}</option>
+          {missing && <option value={saved!}>{t("Saved device (not connected)")}</option>}
           {devices.map((d) => (
             <option key={d.deviceId} value={d.deviceId}>
               {d.label}
@@ -34,7 +35,7 @@ export function InputDevicePicker() {
           ))}
         </select>
       </label>
-      {missing && <p className="cap">Saved device not found — using system default</p>}
+      {missing && <p className="cap">{t("Saved device not found — using system default")}</p>}
     </div>
   );
 }
