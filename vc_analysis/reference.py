@@ -43,7 +43,10 @@ class BadReference(Exception):
 
 
 def _num(v) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+    try:
+        return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+    except (OverflowError, TypeError):  # e.g. a 400-digit JSON integer
+        return False
 
 
 def load_reference(path: str) -> ReferenceTarget:

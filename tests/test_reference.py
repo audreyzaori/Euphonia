@@ -176,3 +176,28 @@ def test_match_handler_reports_damaged_reference(tmp_path, capsys):
     for data in ({**_good(), "extra": 1}, _without("f1"), {**_good(), "contour_st": []}):
         assert cli.main(["match", take, "--reference", _write_ref(tmp_path, data)]) == 1
         assert json.loads(capsys.readouterr().out) == {"error": MSG}
+
+
+def test_load_reference_huge_integer_is_damaged_not_overflow(tmp_path):
+    from vc_analysis.reference import BadReference, load_reference
+    raw = json.dumps(_good()).replace('"f0_median": 200.0', '"f0_median": ' + "9" * 400)
+    assert "9" * 400 in raw
+    with pytest.raises(BadReference, match=MSG):
+        load_reference(_write_ref(tmp_path, None, raw=raw))
+
+
+def test_legacy_cli_ffmpeg_timeout_is_readable(tmp_path, monkeypatch, capsys):
+    import subprocess
+
+    import analyze
+    clip = tmp_path / "t.webm"
+    clip.write_bytes(b"junk")
+
+    def boom(*a, **k):
+        raise subprocess.TimeoutExpired(cmd="ffmpeg", timeout=k.get("timeout"))
+
+    monkeypatch.setattr(analyze.subprocess, "run", boom)
+    monkeypatch.setattr(sys, "argv", ["analyze.py", str(clip), "--label", "x", "--output-root", str(tmp_path / "out")])
+    with pytest.raises(SystemExit) as e:
+        analyze.main()
+    assert isinstance(e.value.code, str) and "ffmpeg took too long" in e.value.code and "90 s" in e.value.code

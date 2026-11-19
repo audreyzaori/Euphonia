@@ -67,3 +67,21 @@ def test_empty_reference_contour_is_bad_reference():
     ref.contour_st = []
     with pytest.raises(BadReference):
         contour_match(_track(SHAPE), ref)
+
+
+def test_match_does_not_gate_quiet_ending(tmp_path, capsys):
+    import wave
+    sr = 16000
+    t = np.arange(sr) / sr
+    tone = np.sin(2 * np.pi * 200 * t)
+    x = np.concatenate([0.5 * tone, 0.5 * 10 ** (-22 / 20) * tone])  # second half 22 dB under the peak
+    take = str(tmp_path / "t.wav")
+    with wave.open(take, "wb") as w:
+        w.setnchannels(1), w.setsampwidth(2), w.setframerate(sr)
+        w.writeframes((x * 32767).astype("<i2").tobytes())
+    ref = tmp_path / "r.json"
+    ref.write_text(json.dumps(_ref().to_dict()))
+    assert cli.main(["match", take, "--reference", str(ref)]) == 0
+    pts = json.loads(capsys.readouterr().out)["contour_st"]
+    tail = pts[int(len(pts) * 0.6):int(len(pts) * 0.9)]
+    assert tail and all(v is not None for v in tail)

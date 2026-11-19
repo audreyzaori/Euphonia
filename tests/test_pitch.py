@@ -105,3 +105,25 @@ def test_noise_gate_silent_and_hum_only(tmp_path):
         assert len(extract_f0(p, min_db_below_peak=20.0).times) > 0
     from vc_analysis import cli
     assert cli.main(["range", s]) == 1
+
+
+def test_noise_gate_short_loud_burst_does_not_gate_out_the_take(tmp_path):
+    import wave
+
+    import numpy as np
+
+    from vc_analysis.singing import vocal_range
+    sr = 16000
+    t = np.arange(2 * sr) / sr
+    x = 0.04 * np.sin(2 * np.pi * 220 * t)
+    b = slice(int(1.0 * sr), int(1.06 * sr))  # 60 ms voiced burst, ~27 dB louder
+    x[b] = 0.9 * np.sin(2 * np.pi * 440 * t[b])
+    p = str(tmp_path / "burst.wav")
+    with wave.open(p, "wb") as w:
+        w.setnchannels(1), w.setsampwidth(2), w.setframerate(sr)
+        w.writeframes((x * 32767).astype("<i2").tobytes())
+    raw, gated = extract_f0(p, ceiling=1100.0), extract_f0(p, ceiling=1100.0, min_db_below_peak=20.0)
+    quiet = [i for i, (tm, h) in enumerate(zip(raw.times, raw.hz)) if h and not 0.95 < tm < 1.11]
+    kept = sum(gated.hz[i] is not None for i in quiet)
+    assert kept >= 0.9 * len(quiet), (kept, len(quiet))
+    assert vocal_range(gated)[1] < 300  # high end stays near 220, not the 440 burst

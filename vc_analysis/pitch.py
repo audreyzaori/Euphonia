@@ -41,7 +41,7 @@ class F0Track:
 
 def extract_f0(path: str, floor: float = 75.0, ceiling: float = 1100.0,
                min_db_below_peak: float | None = None) -> F0Track:
-    """With min_db_below_peak set, voiced frames quieter than (loudest voiced frame - that many dB) become None."""
+    """With min_db_below_peak set, voiced frames quieter than (90th-percentile voiced-frame level - that many dB) become None."""
     sound = parselmouth.Sound(path)
     pitch = sound.to_pitch(pitch_floor=floor, pitch_ceiling=ceiling)
     times = [float(t) for t in pitch.xs()]
@@ -52,7 +52,8 @@ def extract_f0(path: str, floor: float = 75.0, ceiling: float = 1100.0,
         db = [None if d is None or math.isnan(d) else d for d in db]  # NaN = outside the intensity range
         valid = [d for d in db if d is not None]
         if valid:
-            cut = max(valid) - min_db_below_peak
+            # reference = 90th-percentile level so a short loud burst cannot gate out the take
+            cut = sorted(valid)[int(0.90 * (len(valid) - 1))] - min_db_below_peak
             hz = [h if d is not None and d >= cut else None for h, d in zip(hz, db)]
         else:
             hz = [None] * len(hz)

@@ -103,7 +103,7 @@ def sd(values: list[float]) -> float | None:
     return statistics.stdev(values) if len(values) >= 2 else None
 
 
-FFMPEG_TIMEOUT_S = 120.0
+FFMPEG_TIMEOUT_S = 90.0  # under the 120 s vc:run limit so this message wins
 
 
 def to_wav_mono(src: Path) -> Path:
@@ -121,7 +121,7 @@ def to_wav_mono(src: Path) -> Path:
         shutil.rmtree(tmp.parent, ignore_errors=True)  # don't leak the folder on failure
         if isinstance(e, subprocess.TimeoutExpired):
             raise TimeoutError(
-                "ffmpeg took too long converting this file - try a shorter or wav file") from e
+                "ffmpeg took too long converting this file (over 90 s) - try a shorter clip or a wav file") from e
         raise
     return tmp
 
@@ -670,6 +670,8 @@ def main() -> None:
             "❌ ffmpeg not found - install ffmpeg or stage electron/resources/ffmpeg/ffmpeg.exe; "
             "wav files work without it."
         )
+    except TimeoutError as e:
+        raise SystemExit(f"❌ {e}")
     print(f"🎧 Analyzing entry #{rec_id}: {src.name} ...")
     sound = parselmouth.Sound(str(wav_path))
     metrics = analyze(sound)

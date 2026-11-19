@@ -28,9 +28,9 @@ def _reference(argv: list[str]) -> dict:
 TAKE_GATE_DB = 20.0  # Praat already unvoices below ~-30 dB, so 25 protected only a thin band; 20 keeps a 15 dB-quiet note
 
 
-def _take_track(path: str):
+def _take_track(path: str, gate_db: float | None = None):
     with wav_for(path) as wav:
-        return extract_f0(str(wav), ceiling=1100.0, min_db_below_peak=TAKE_GATE_DB)  # gate: hum/clicks; singing goes well above analyze.py's 500 Hz
+        return extract_f0(str(wav), ceiling=1100.0, min_db_below_peak=gate_db)  # gate: hum/clicks (sing/range only); singing goes well above analyze.py's 500 Hz
 
 
 def _range(track) -> dict:
@@ -49,7 +49,7 @@ def _sing(argv: list[str]) -> dict:
     a = ap.parse_args(argv)
     notes = [Note(float(n["start_s"]), float(n["dur_s"]), float(n["midi"]))
              for n in json.loads(Path(a.melody).read_text())]
-    track = _take_track(a.path)
+    track = _take_track(a.path, TAKE_GATE_DB)
     aligned = align_notes(track, notes)
     results, trans = score_notes_relative(track, aligned) if a.relative else (score_notes(track, aligned), None)
     errs = [abs(r.median_cents_error) for r in results if r.median_cents_error is not None]
@@ -71,7 +71,7 @@ def _sing(argv: list[str]) -> dict:
 def _range_cmd(argv: list[str]) -> dict:
     ap = argparse.ArgumentParser(prog="analyze.py range")
     ap.add_argument("path")
-    return _range(_take_track(ap.parse_args(argv).path))
+    return _range(_take_track(ap.parse_args(argv).path, TAKE_GATE_DB))
 
 
 def _match(argv: list[str]) -> dict:
@@ -80,7 +80,7 @@ def _match(argv: list[str]) -> dict:
     ap.add_argument("--reference", required=True)
     a = ap.parse_args(argv)
     ref = load_reference(a.reference)
-    track = _take_track(a.path)
+    track = _take_track(a.path)  # not gated: speech phrases keep quiet endings, like the ungated reference clips
     m = contour_match(track, ref)
     return {"offset_semitones": analyze.clean(m.offset_semitones),
             "shape_error_semitones": analyze.clean(m.shape_error_semitones),
