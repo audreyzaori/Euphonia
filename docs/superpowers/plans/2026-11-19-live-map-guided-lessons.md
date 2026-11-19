@@ -219,6 +219,23 @@ A reviewer (opus) checks each wave against the spec before the next wave starts.
 - [ ] **Step 3: Update docs:** known issues (live resonance is approximate; formant tracking not used live; weight is not on the map; drills only for lessons 2, 3, 4, 6), README section on tabs, calibration and lessons, and the Brain notes with the lesson structure and the decision that L's guide is the lesson spine and Selene is linked clips.
 - [ ] **Step 5: Run** `npm test`, `npm run build`, and `uv run pytest` from the repo root. Expected: all pass.
 
+### Task 11: UI polish from the design review (added 2026-11-19, before Task 10)
+
+**Files:** Modify `dashboard-react/src/components/LiveMap.tsx`, `LessonsView.tsx`, `LiveScreen.tsx`, `AppTabs.tsx` (only if needed), `dashboard-react/src/App.tsx`, `dashboard-react/src/index.css`; Delete `dashboard-react/src/components/LiveView.tsx`.
+
+**Requirements (each is a visible defect or review finding):**
+- Map axis words ("higher", "lower", "darker", "brighter") are never clipped at the canvas edges, including at 390 px width; goal and "upper limit" labels do not overlap and are readable (ink colour, not the pale zone colour).
+- The map fills its column width (no fixed 600 px left-aligned box).
+- Tabs fit on one row at 390 px width.
+- Practice timer: themed buttons (no browser-default grey), labels "Start timer" / "Stop timer" plus a "Reset" button; rest prompt inside an `aria-live="polite"` region; step headings are `h3` not `h4`.
+- Lesson links use theme colours (CSS variables), not default blue.
+- The "Live listens without saving anything. Takes records a take for analysis." line appears once on the Live tab and not again inside each lesson's "Try it" (add a `hideIntro?: boolean` prop to LiveScreen).
+- Today tab: one card (next lesson + "Open lesson" + "Start listening" + the one-sentence explanation); remove the separate "PRACTICE" card and its label.
+- App.tsx clears `lessonId` after it has been used so the Lessons tab does not reopen a stale lesson.
+- Delete `LiveView.tsx` (nothing imports it any more; verify with grep) and any imports/CSS used only by it.
+- Existing upstream copy and emoji stay as they are (owner has not decided); do not restyle themes.
+- Verify with Playwright screenshots at 1280 and 390 px (Today, Live listening, Lessons with lesson 3 open) and `npm test` + `npm run build`.
+
 ---
 
 ## Self-review notes
