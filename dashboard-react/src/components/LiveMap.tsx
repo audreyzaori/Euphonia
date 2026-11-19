@@ -121,7 +121,8 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regi
       g.font = `${fs * 0.8}px sans-serif`;
       g.textBaseline = "bottom";
       const lh = fs * 0.8;
-      const ys = spreadLabels(bands.map((b) => b.cy), lh, ph, 4);
+      // spreadLabels wants top-to-bottom order; zones run low to high
+      const ys = spreadLabels(bands.map((b) => b.cy).reverse(), lh, ph, 4).reverse();
       bands.forEach((b, i) => {
         const text = (BAND_LABEL[pitchZones[b.i].name] ?? (() => pitchZones[b.i].name))();
         label(text, W - INSET, "right", ys[i]);
@@ -170,6 +171,9 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regi
         [rr.upperLeft, t("High pitch, dark sound"), colors.zoneMasc],
         [rr.lowerRight, t("Low pitch, very bright sound"), colors.zoneFem],
       ] as const) {
+        const lines = text.split(", ");
+        // lower-right text sits at the bottom of its box, clear of the right-hand band labels
+        const ty = r === rr.lowerRight ? r.y + r.h - 8 - lines.length * small * 1.25 : r.y + 8;
         g.strokeStyle = color;
         g.fillStyle = color;
         g.globalAlpha = 0.1;
@@ -181,8 +185,8 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regi
         g.globalAlpha = 0.9;
         g.fillStyle = colors.inkSoft;
         g.textBaseline = "top";
-        text.split(", ").forEach((ln, i, a) => {
-          g.fillText(i < a.length - 1 ? `${ln},` : ln, PAD_L + r.x + 10, r.y + 8 + i * small * 1.25);
+        lines.forEach((ln, i, a) => {
+          g.fillText(i < a.length - 1 ? `${ln},` : ln, PAD_L + r.x + 10, ty + i * small * 1.25);
         });
       }
       g.setLineDash([]);
