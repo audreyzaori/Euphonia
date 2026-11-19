@@ -3,6 +3,9 @@ setlocal
 cd /d "%~dp0"
 title Voice Coach
 
+rem The editor can leave this set, which makes Electron start as plain Node and crash.
+set ELECTRON_RUN_AS_NODE=
+
 rem Dev run: use the bundled ffmpeg and uv (installed per-user) without touching the system PATH.
 set "PATH=%~dp0electron\resources\ffmpeg;%USERPROFILE%\.local\bin;%PATH%"
 
