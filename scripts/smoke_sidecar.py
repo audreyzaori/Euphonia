@@ -76,8 +76,8 @@ def main() -> None:
         r = run("range", _concat(t, "two.wav", [220, 880]))
         assert abs(r["low_hz"] / 220 - 1) < 0.1 and abs(r["high_hz"] / 880 - 1) < 0.1, r
 
-        hum = t / "hum.wav"  # 1 s of ~28 dB-quieter 100 Hz hum, then 1 s of 220 Hz (midi 57)
-        make_hum_then_tone(str(hum))
+        hum = t / "hum.wav"  # 1 s of 22 dB-quieter 100 Hz hum, then 1 s of 220 Hz (midi 57)
+        make_hum_then_tone(str(hum), hum_amp=0.5 * 10 ** (-22 / 20))
         mel = t / "a3.json"
         mel.write_text(json.dumps([{"start_s": 0, "dur_s": 1, "midi": 57}]))
         hs = run("sing", hum, "--melody", mel)

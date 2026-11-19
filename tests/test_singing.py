@@ -226,6 +226,39 @@ def test_gate_keeps_quiet_sung_note(tmp_path):
     with wave.open(wav, "wb") as w:
         w.setnchannels(1), w.setsampwidth(2), w.setframerate(sr)
         w.writeframes((x * 32767).astype("<i2").tobytes())
-    tr = extract_f0(wav, ceiling=1100.0, min_db_below_peak=25.0)
+    tr = extract_f0(wav, ceiling=1100.0, min_db_below_peak=20.0)
     res = score_notes(tr, align_notes(tr, [Note(i, 1.0, m) for i, m in enumerate(midis)]))
     assert all(r.hit for r in res), [r.median_cents_error for r in res]
+
+
+def test_hum_22db_down_fixed_by_gate_20(tmp_path, capsys):
+    from synth import make_hum_then_tone
+    from vc_analysis.singing import align_notes
+    wav = str(tmp_path / "hum22.wav")
+    make_hum_then_tone(wav, hum_amp=0.5 * 10 ** (-22 / 20))
+    note = [Note(0.0, 1.0, 57)]
+    raw = extract_f0(wav, ceiling=1100.0)
+    assert align_notes(raw, note)[0].start_s < 0.2  # ungated: hum taken as the onset
+    gated = extract_f0(wav, ceiling=1100.0, min_db_below_peak=20.0)
+    assert abs(align_notes(gated, note)[0].start_s - 1.0) < 0.1
+    mel = tmp_path / "m.json"
+    mel.write_text(json.dumps([{"start_s": 0, "dur_s": 1, "midi": 57}]))
+    assert cli.main(["sing", wav, "--melody", str(mel)]) == 0
+    assert json.loads(capsys.readouterr().out)["notes"][0]["hit"]
+
+
+def test_gate_drops_note_22db_down(tmp_path):
+    import wave
+    import numpy as np
+    from vc_analysis.singing import align_notes, midi_to_hz
+    sr = 16000
+    t = np.arange(sr) / sr
+    midis, amps = [60, 64, 67], [0.4, 0.4 * 10 ** (-22 / 20), 0.4]
+    x = np.concatenate([a * np.sin(2 * np.pi * midi_to_hz(m) * t) for m, a in zip(midis, amps)])
+    wav = str(tmp_path / "q.wav")
+    with wave.open(wav, "wb") as w:
+        w.setnchannels(1), w.setsampwidth(2), w.setframerate(sr)
+        w.writeframes((x * 32767).astype("<i2").tobytes())
+    tr = extract_f0(wav, ceiling=1100.0, min_db_below_peak=20.0)
+    res = score_notes(tr, align_notes(tr, [Note(i, 1.0, m) for i, m in enumerate(midis)]))
+    assert res[1].median_cents_error is None and res[0].hit and res[2].hit  # documents the limit

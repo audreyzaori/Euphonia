@@ -21,9 +21,12 @@ def _reference(argv: list[str]) -> dict:
     return target.to_dict()
 
 
+TAKE_GATE_DB = 20.0  # Praat already unvoices below ~-30 dB, so 25 protected only a thin band; 20 keeps a 15 dB-quiet note
+
+
 def _take_track(path: str):
     with wav_for(path) as wav:
-        return extract_f0(str(wav), ceiling=1100.0, min_db_below_peak=25.0)  # gate: hum/clicks; singing goes well above analyze.py's 500 Hz
+        return extract_f0(str(wav), ceiling=1100.0, min_db_below_peak=TAKE_GATE_DB)  # gate: hum/clicks; singing goes well above analyze.py's 500 Hz
 
 
 def _range(track) -> dict:
