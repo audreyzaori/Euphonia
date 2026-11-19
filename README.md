@@ -90,6 +90,21 @@ the record button falls under a thumb. Microphone capture in particular hasn't
 been verified on physical hardware. If something misbehaves on your device,
 [open an issue](../../issues).
 
+## Tabs, live map and lessons (desktop app)
+
+The app has five tabs: **Today** (next lesson and a shortcut to Live), **Live**, **Lessons**, **Takes** (recording and analysis), and **Progress** (saved results over time). The tab bar locks while a take is recording.
+
+**Live** shows a map of pitch (up/down) against resonance (darker/brighter) while you speak, without saving anything. Before you use it, calibrate it in **Options**: the mic-distance step and the own-voice step set the map's edges for your mic and your voice. Live resonance is approximate; see `docs/notes/known-issues.md`.
+
+**Lessons** follow the level structure of [L's Voice Training Guide](https://rentry.co/Lsguide), paraphrased in the app. For listening, each lesson links out to the [Selene Archive](https://selenearchive.github.io/). Lessons with a measurable goal have a live drill on the map; the others are self-study.
+
+To check the layout across the tabs, build and serve the dashboard, then run the screenshot script (it writes to the git-ignored `screenshots/` folder, at 1280 px and 390 px wide):
+
+```
+cd dashboard-react && npm run build && npx vite preview --port 4173
+node scripts/screenshot_tabs.mjs            # EUPHONIA_CHROMIUM=<path> to use a custom browser
+```
+
 ## Developer workflow
 
 This is how you'd customize Euphonia, add features, or get the deeper hand-authored insight style instead of the desktop app's automated template or Gemini insights.

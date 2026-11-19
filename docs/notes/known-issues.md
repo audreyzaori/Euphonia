@@ -49,3 +49,29 @@ Deferred minor findings from per-task reviews, kept so they are not lost. Each l
 - Even-count singing takes (like the 8-note scale) use `median_low` for the key estimate: that fixes the +/-600-cent boundary case, but it biases the estimate slightly flat, so a borderline sharp note (about +45 cents) can flip to a miss. A better estimate exists (`t0 = median_low(errs); t = t0 + median(fold(e - t0))`) but it changes the two-note edge case; owner trade-off.
 - Pausing a pending reference `play()` (double click, or Practice pressed while it loads) shows a spurious "Couldn't play the reference" message (AbortError should be ignored); the Hear button is not disabled during recording, so the reference can bleed into a take on speakers.
 - Noise gate: a hum that lasts more than about nine times as long as the singing (it fills over 90% of the voiced frames) is no longer gated, because the reference level is the 90th percentile; hum louder than about 20 dB below the singing is still treated as voice (the take's onset and vocal range can be wrong; use a quieter room or a closer mic); a sung note more than 20 dB below the reference level (90th percentile of voiced-frame intensities) is ignored. The gate applies to singing and range takes only; match takes and reference clips are not gated.
+
+## Live map and guided lessons (2026-11-19)
+
+- Live resonance is approximate and has only been validated on synthetic signals. `DEFAULT_EDGES` and `DEFAULT_WHISPER_EDGES` are synthetic; the owner needs a real-mic check before trusting the map's edges.
+- Formant tracking is not used live. The live map shows pitch against resonance only.
+- Weight is not on the map.
+- Drills exist only for lessons 2, 3, 4 and 6. Lesson 8 (twang) is self-study for now.
+- Lesson text is our own paraphrase of L's Voice Training Guide. It has not been proofread against the guide by the owner.
+- The tab bar locks while a take is recording ("Stop recording to switch tabs"), so the recorder is never unmounted mid-take.
+- At 390 px wide, the "upper limit" label on the lesson 3 map is clipped at the right edge ("upper limi"). Found in the Task 10 screenshots; not fixed in this task.
+- The "browser prototype" toast sits over the lower part of the live map at 390 px.
+
+### Deferred minors
+
+- Live map plan, Task 1: comment block should list sweep numbers and note DEFAULT_EDGES are synthetic-only.
+- Live map plan, Task 1: sweep test only at F2=1500; DEFAULT_EDGES synthetic-only; whisper scale handled by Task 4 ruling above.
+- Live map plan, Task 2: no even-length medianOf test; exact +/-6 dB boundary untested; normalizeX(NaN) returns NaN (callers must guard); partial stored calibration discards a valid ref level.
+- Live map plan, Task 3: lesson wording not checked against the live guide by anyone (reviewer lacked it); owner should proofread lessons.ts copy.
+- Live map plan, Task 4: getFloatFrequencyData only called on voiced/above-gate ticks so first readings after a pause blend a stale smoothed spectrum (carry to Task 8: consider calling it every tick or lowering smoothingTimeConstant); comment at livePitch.ts:64 should say DEFAULT_EDGES vs DEFAULT_WHISPER_EDGES by resonanceVoiced. DEFAULT_WHISPER_EDGES = {-28.8,-10.1}, synthetic only.
+- Live map plan, Task 5: inGoal(null hz, xBand-only goal) deviation (intended for whisper) has no test; NaN hz/x not guarded in clamp01; redundant overCap check LiveMap.tsx:152; tail may duplicate on theme change/StrictMode; pitchBand zone not clipped to capHz; getComputedStyle per redraw.
+- Live map plan, Task 6: sampling effect pushes one stale frame at step change; empty <p class="cap"> in mic-distance step; no hint when dark/bright medians equal/inverted; dark median discarded if mic drops during bright.
+- Live map plan, Task 7: RecordButton onRecordingChange lacks unmount cleanup; Progress/Live pitch headings dropped; lookbehind regex in TodayTab (fine in Electron Chromium); no tests for AppTabs keyboard nav; .tab-panel > section:first-child rule ineffective on Takes.
+- Live map plan, Task 7: no component test for AppTabs guards; locked Home/End skip preventDefault.
+- Live map plan, Task 8: reduced-motion redraw not throttled to 500 ms (tail dropped only); StrictMode double-render makes dev ema alpha ~0.5; xOnly readout says "no voice detected" while dot shows; mic stays on if LiveScreen unmounts while getUserMedia pending (inherited from LiveView); goal object recreated each render.
+- Live map plan, Task 9: lessonId in App never cleared (Lessons tab reopens stale lesson); timer has no reset; rest prompt not in aria-live; h4 under h2 skips a level; timer buttons default-styled; no LessonsView test.
+- Live map plan, Task 11: LiveMap text scale measured in draw effect, no ResizeObserver; no devicePixelRatio handling (pre-existing); stale LiveView comment inputDevices.ts:1; pushSample only used by its test; 390 px tab row unverified by reviewer (Task 10 screenshots must check).
