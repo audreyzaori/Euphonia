@@ -49,6 +49,14 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; heading?: s
   const live = useLivePitch(stream);
   const smoothX = useRef<number | null>(null);
   const latestHz = useRef<number | null>(null);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     window.euphonia?.vc?.listTargets().then(setTargets).catch(() => setTargets([]));
@@ -61,11 +69,15 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; heading?: s
     setMessage(null);
     try {
       // browser processing would distort pitch and brightness
-      setStream(
-        await navigator.mediaDevices.getUserMedia({
-          audio: { ...RAW_AUDIO, deviceId: getSavedDeviceId() ?? undefined },
-        }),
-      );
+      const s = await navigator.mediaDevices.getUserMedia({
+        audio: { ...RAW_AUDIO, deviceId: getSavedDeviceId() ?? undefined },
+      });
+      // unmounted while the permission prompt was pending: release the late stream
+      if (!mounted.current) {
+        s.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      setStream(s);
     } catch (e) {
       const denied = e instanceof DOMException && e.name === "NotAllowedError";
       const none = e instanceof DOMException && e.name === "NotFoundError";
@@ -104,7 +116,9 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; heading?: s
   const readout = !listening
     ? "waiting for the microphone"
     : note === null || hz === null
-      ? "no voice detected"
+      ? xOnly && x !== null
+        ? "listening to your whisper"
+        : "no voice detected"
       : `${note.name} · ${Math.round(hz)} Hz`;
   const cue =
     calibration.refLevelDb !== null && listening && !gated ? distanceCue(live.levelDb, calibration.refLevelDb) : "unset";
@@ -118,10 +132,12 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; heading?: s
     }
     const id = setInterval(() => {
       const f = latestHz.current;
-      setAnnounce(f === null ? "No voice detected" : nearestNote(f).name);
+      setAnnounce(
+        f !== null ? nearestNote(f).name : xOnly && smoothX.current !== null ? "Listening to your whisper" : "No voice detected",
+      );
     }, 1000);
     return () => clearInterval(id);
-  }, [stream]);
+  }, [stream, xOnly]);
 
   return (
     <>

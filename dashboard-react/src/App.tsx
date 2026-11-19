@@ -32,6 +32,7 @@ import { Teleprompter } from "./components/Teleprompter";
 import { Singing } from "./pages/Singing";
 import { Progress } from "./components/Progress";
 import { LiveScreen } from "./components/LiveScreen";
+import { LessonsView } from "./components/LessonsView";
 import { ReferenceImport } from "./components/ReferenceImport";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { TitleBar } from "./components/TitleBar";
@@ -75,6 +76,7 @@ export function App() {
       return "today";
     }
   });
+  const [lessonId, setLessonId] = useState<number | undefined>();
   const [recording, setRecording] = useState(false);
   // ids of the Singing / phrase-match recorders that are recording right now
   const [practiceIds, setPracticeIds] = useState<ReadonlySet<string>>(new Set());
@@ -204,11 +206,11 @@ export function App() {
       <AppTabs active={tab} onChange={goTab} locked={locked} />
       <div className="tab-panel" id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
 
-      {tab === "today" && <TodayTab onOpenLesson={() => goTab("lessons")} onListen={() => goTab("live")} />}
+      {tab === "today" && <TodayTab onOpenLesson={(id) => { setLessonId(id); goTab("lessons"); }} onListen={() => goTab("live")} />}
 
       {tab === "live" && <LiveScreen />}
 
-      {tab === "lessons" && <p className="cap">Guided lessons are coming soon.</p>}
+      {tab === "lessons" && <LessonsView openId={lessonId} />}
 
       {tab === "progress" && <Progress refreshKey={refreshKey} />}
 
@@ -541,7 +543,7 @@ interface ChartCardProps {
   bands?: Zone[];
 }
 
-function TodayTab({ onOpenLesson, onListen }: { onOpenLesson: () => void; onListen: () => void }) {
+function TodayTab({ onOpenLesson, onListen }: { onOpenLesson: (id: number) => void; onListen: () => void }) {
   const lesson = nextLesson(loadDone());
   return (
     <div className="today">
@@ -549,7 +551,7 @@ function TodayTab({ onOpenLesson, onListen }: { onOpenLesson: () => void; onList
         <p className="today-kicker">Next lesson</p>
         <h2>{lesson.title}</h2>
         <p>{lesson.summary.split(/(?<=\.)\s/)[0]}</p>
-        <button className="today-btn" onClick={onOpenLesson}>Open lesson</button>
+        <button className="today-btn" onClick={() => onOpenLesson(lesson.id)}>Open lesson</button>
       </div>
       <div className="today-card">
         <p className="today-kicker">Practice</p>

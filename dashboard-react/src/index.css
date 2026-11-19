@@ -2687,3 +2687,40 @@ a.legend-link {
   cursor: pointer;
   color: var(--ink-soft);
 }
+
+.lesson-card {
+  background: var(--card);
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  padding: 10px 14px;
+  margin: 8px 0;
+}
+.lesson-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lesson-toggle {
+  flex: 1;
+  text-align: left;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lesson-body h4 {
+  margin: 14px 0 4px;
+  color: var(--ink-heading);
+}
+.lesson-timer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.lesson-clock {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
