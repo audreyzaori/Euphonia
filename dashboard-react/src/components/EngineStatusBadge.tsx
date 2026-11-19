@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { onEngineStatus, getEngine, type EngineStatus } from "../wasm/pyodideEngine";
+import { t } from "../i18n";
 
 // Browser-mode-only indicator: this build is running the WASM Praat engine
 // instead of the desktop app's native sidecar. Also kicks off the (lazy)
@@ -15,10 +16,10 @@ export function EngineStatusBadge() {
 
   const text =
     status === "ready"
-      ? "✨ browser prototype — Praat running via WebAssembly"
+      ? t("✨ browser prototype — Praat running via WebAssembly")
       : status === "error"
-        ? "⚠️ engine failed to load — see console"
-        : "⏳ loading Praat engine (WebAssembly)…";
+        ? t("⚠️ engine failed to load — see console")
+        : t("⏳ loading Praat engine (WebAssembly)…");
 
   return <div className="engine-badge">{text}</div>;
 }

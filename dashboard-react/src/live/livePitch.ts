@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { PitchDetector } from "pitchy";
 import { LEVEL_GATE_DB } from "./calibration";
 import { resonanceRaw } from "./resonance";
+import { t } from "../i18n";
 
 export const MIN_HZ = 60;
 export const MAX_HZ = 1100;
@@ -120,7 +121,7 @@ export function useLivePitch(
         void ctx?.close();
         ctx = null;
         if (!cancelled)
-          setLive({ ...IDLE, error: `Couldn't start pitch analysis: ${e instanceof Error ? e.message : String(e)}` });
+          setLive({ ...IDLE, error: t("Couldn't start pitch analysis: {error}", { error: e instanceof Error ? e.message : String(e) }) });
       }
     })();
 

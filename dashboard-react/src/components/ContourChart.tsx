@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { RecordingDetail } from "../types";
 import { MASC, FEM, zoneColor } from "../zones";
 import { useThemeColors } from "../theme/ThemeProvider";
+import { t } from "../i18n";
 
 interface Props {
   detail: RecordingDetail;
@@ -51,8 +52,8 @@ export function ContourChart({ detail, femThreshold = 165, overlay, plain = fals
   const ih = H - pad.t - pad.b;
 
   const floor = detail.register_floor_hz;
-  const { t, hz } = detail.frames;
-  const dur = detail.duration_s || t[t.length - 1] || 1;
+  const { t: ts, hz } = detail.frames;
+  const dur = detail.duration_s || ts[ts.length - 1] || 1;
 
   const voiced = hz.filter((v): v is number => v != null).concat((overlay ?? []).filter((v): v is number => v != null));
   const maxHz = plain ? Math.max(...voiced) * 1.05 : Math.max(220, ...voiced, femThreshold) * 1.05;
@@ -78,7 +79,7 @@ export function ContourChart({ detail, femThreshold = 165, overlay, plain = fals
       cur = { below, pts: [] };
       segs.push(cur);
     }
-    cur.pts.push([x(t[i]), y(f)]);
+    cur.pts.push([x(ts[i]), y(f)]);
   }
   const toPath = (pts: [number, number][]) =>
     pts.map((p, k) => `${k ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
@@ -132,7 +133,7 @@ export function ContourChart({ detail, femThreshold = 165, overlay, plain = fals
         strokeDasharray="5 4"
       />
       <text x={W - pad.r} y={y(floor) - 5} fontSize="10" fill={colors.zoneMascInk} textAnchor="end">
-        register floor {floor} Hz
+        {t("register floor {floor} Hz", { floor })}
       </text>
       </>)}
 
@@ -201,16 +202,15 @@ export function ContourChart({ detail, femThreshold = 165, overlay, plain = fals
           strokeWidth={1.5}
         >
           <title>
-            phrase {k + 1}: ended {p.offset_hz} Hz —{" "}
-            {p.ended_in_register ? "landed in register 💕" : "fell out of register"}
+            {t("phrase {n}: ended {hz} Hz — {outcome}", { n: k + 1, hz: p.offset_hz, outcome: p.ended_in_register ? t("landed in register 💕") : t("fell out of register") })}
           </title>
         </circle>
       ))}
       <text x={pad.l} y={H - 6} fontSize="10" fill={colors.inkSoft}>
-        time →
+        {t("time →")}
       </text>
       <text x={W - pad.r} y={H - 6} fontSize="10" fill={colors.inkSoft} textAnchor="end">
-        ● dots = how each phrase landed
+        {t("● dots = how each phrase landed")}
       </text>
     </svg>
     </div>
