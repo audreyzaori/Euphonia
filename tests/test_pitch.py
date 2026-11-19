@@ -59,3 +59,25 @@ def test_missing_ffmpeg_is_readable_and_leaves_no_temp_folder(tmp_path, monkeypa
     monkeypatch.setattr("builtins.print", lambda s: out.append(s))
     assert main(["range", str(src)]) == 1
     assert "ffmpeg not found" in json.loads(out[0])["error"]
+
+
+def test_ffmpeg_timeout_is_readable_and_cleans_up(tmp_path, monkeypatch):
+    import subprocess
+    import tempfile
+
+    import analyze
+    import pytest
+
+    made = []
+    real_mkdtemp = tempfile.mkdtemp
+    monkeypatch.setattr(tempfile, "mkdtemp", lambda *a, **k: made.append(real_mkdtemp(*a, **k)) or made[-1])
+
+    def boom(*a, **k):
+        raise subprocess.TimeoutExpired(cmd="ffmpeg", timeout=k.get("timeout"))
+
+    monkeypatch.setattr(analyze.subprocess, "run", boom)
+    src = tmp_path / "x.webm"
+    src.write_bytes(b"junk")
+    with pytest.raises(TimeoutError, match="ffmpeg took too long"):
+        analyze.to_wav_mono(src)
+    assert made and not __import__("os").path.exists(made[0])

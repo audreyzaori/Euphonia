@@ -1,8 +1,13 @@
 import { app } from "electron";
-import { spawn } from "node:child_process";
 import path from "node:path";
 import { getUserDataRoot } from "./paths";
 import { parseVcOutput } from "./vcParse";
+import { killAllChildren, spawnWithTimeout } from "./spawnWithTimeout";
+
+app.on("before-quit", killAllChildren);
+
+const ANALYZE_TIMEOUT_MS = 300_000; // long speech takes a while
+const VC_TIMEOUT_MS = 120_000;
 
 export interface AnalyzeInput {
   audioTempPath: string;
@@ -52,15 +57,8 @@ export function runAnalyze(input: AnalyzeInput): Promise<void> {
 
   const env = sidecarEnv();
 
-  return new Promise((resolve, reject) => {
-    const child = spawn(cmd, fullArgs, { cwd, env });
-    let stderr = "";
-    child.stderr.on("data", (d) => (stderr += d.toString()));
-    child.on("error", reject);
-    child.on("close", (code) => {
-      if (code === 0) resolve();
-      else reject(new Error(`analyze.py exited ${code}: ${stderr}`));
-    });
+  return spawnWithTimeout(cmd, fullArgs, { cwd, env }, ANALYZE_TIMEOUT_MS).then(({ code, stderr }) => {
+    if (code !== 0) throw new Error(`analyze.py exited ${code}: ${stderr}`);
   });
 }
 
@@ -69,19 +67,7 @@ export function runAnalyze(input: AnalyzeInput): Promise<void> {
 export function runVcCommand(vcArgs: string[]): Promise<unknown> {
   const { cmd, args, cwd } = getSidecarCommand();
   const fullArgs = [...args, ...vcArgs];
-  return new Promise((resolve, reject) => {
-    const child = spawn(cmd, fullArgs, { cwd, env: sidecarEnv() });
-    let stdout = "";
-    let stderr = "";
-    child.stdout.on("data", (d) => (stdout += d.toString()));
-    child.stderr.on("data", (d) => (stderr += d.toString()));
-    child.on("error", reject);
-    child.on("close", (code) => {
-      try {
-        resolve(parseVcOutput(stdout, code, stderr));
-      } catch (e) {
-        reject(e);
-      }
-    });
-  });
+  return spawnWithTimeout(cmd, fullArgs, { cwd, env: sidecarEnv() }, VC_TIMEOUT_MS).then(
+    ({ stdout, code, stderr }) => parseVcOutput(stdout, code, stderr),
+  );
 }

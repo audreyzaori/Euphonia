@@ -103,6 +103,9 @@ def sd(values: list[float]) -> float | None:
     return statistics.stdev(values) if len(values) >= 2 else None
 
 
+FFMPEG_TIMEOUT_S = 120.0
+
+
 def to_wav_mono(src: Path) -> Path:
     """Convert any audio file to a temp mono WAV for analysis via ffmpeg."""
     tmp = Path(tempfile.mkdtemp()) / "analysis.wav"
@@ -112,9 +115,13 @@ def to_wav_mono(src: Path) -> Path:
             [ffmpeg_bin, "-y", "-i", str(src), "-ac", "1", "-ar", "44100", str(tmp)],
             check=True,
             capture_output=True,
+            timeout=FFMPEG_TIMEOUT_S,
         )
-    except BaseException:
+    except BaseException as e:
         shutil.rmtree(tmp.parent, ignore_errors=True)  # don't leak the folder on failure
+        if isinstance(e, subprocess.TimeoutExpired):
+            raise TimeoutError(
+                "ffmpeg took too long converting this file - try a shorter or wav file") from e
         raise
     return tmp
 
