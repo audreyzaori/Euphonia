@@ -44,7 +44,7 @@ def _quantile(xs: list[float], q: float) -> float:
 def build_reference(path: str, label: str, store_dir) -> ReferenceTarget:
     src = Path(path)
     data = src.read_bytes()
-    slug = re.sub(r"[^a-z0-9]+", "-", label.lower()).strip("-") or "target"
+    slug = re.sub(r"[^a-z0-9]+", "-", label.lower()).strip("-")[:40].rstrip("-") or "target"
     tid = f"{slug}-{hashlib.sha1(data).hexdigest()[:6]}"
 
     # wav is read directly (no ffmpeg needed); anything else goes through ffmpeg

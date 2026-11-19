@@ -2,10 +2,23 @@
 // then `node scripts/test_vc_parse.js`.
 "use strict";
 const assert = require("node:assert");
-const { buildVcArgs, parseVcOutput, takeFor, isValidMelody, validateSession, isSafeId, safeClipPath } = require("../electron/dist/vcParse.js");
+const { buildVcArgs, parseVcOutput, takeFor, isValidMelody, validateSession, isSafeId, safeClipPath, validateLabel } = require("../electron/dist/vcParse.js");
 
 assert.deepStrictEqual(buildVcArgs(["reference", "--label", "x"], "D", "P.wav"),
-  ["reference", "P.wav", "--label", "x", "--store-dir", "D"]);
+  ["reference", "P.wav", "--label=x", "--store-dir", "D"]);
+assert.strictEqual(validateLabel("  Mi voz  "), "Mi voz");
+for (const bad of ["", "   ", "a".repeat(81), 5, null, undefined]) assert.strictEqual(validateLabel(bad), null);
+assert.strictEqual(validateLabel("a".repeat(80)), "a".repeat(80));
+assert.strictEqual(validateLabel("voz \u{1F3A4}"), "voz \u{1F3A4}");
+assert.strictEqual(validateLabel("صوتي"), "صوتي");
+assert.strictEqual(validateLabel("-x"), "-x");
+assert.deepStrictEqual(buildVcArgs(["reference", "--label", "-x"], "D", "P.wav"),
+  ["reference", "P.wav", "--label=-x", "--store-dir", "D"]);
+assert.throws(() => buildVcArgs(["reference", "--label", "--x"], "D", "P.wav"), /not allowed/);
+assert.throws(() => buildVcArgs(["reference", "--label", "a".repeat(81)], "D", "P.wav"), /1-80 characters/);
+assert.throws(() => buildVcArgs(["reference", "--label", "  "], "D", "P.wav"), /1-80 characters/);
+assert.deepStrictEqual(buildVcArgs(["reference", "--label", " x "], "D", "P.wav"),
+  ["reference", "P.wav", "--label=x", "--store-dir", "D"]);
 assert.throws(() => buildVcArgs(["x.wav", "--label", "l", "--output-root", "C:/any"], "D", "P"), /unknown vc command/);
 assert.throws(() => buildVcArgs(["reference", "--output-root", "C:/any"], "D", "P"), /flag not allowed/);
 assert.throws(() => buildVcArgs(["reference", "--label", "x", "--store-dir", "E"], "D", "P"), /flag not allowed/);

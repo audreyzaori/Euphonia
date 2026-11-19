@@ -12,6 +12,13 @@ const ALLOWED_FLAGS: Record<string, string[]> = {
   match: ["--target"],
 };
 
+// A reference label: trimmed, 1..80 UTF-16 units (same rule as validateSession).
+export function validateLabel(input: unknown): string | null {
+  if (typeof input !== "string") return null;
+  const trimmed = input.trim();
+  return trimmed.length > 0 && trimmed.length <= 80 ? trimmed : null;
+}
+
 // Validates renderer-supplied args and builds the sidecar argv. The renderer
 // never supplies a filesystem path: `reference` uses the clip main got from the
 // file dialog (pickedPath), `sing`/`range` use the take main wrote to a temp
@@ -36,8 +43,11 @@ export function buildVcArgs(
     if (rest.length !== 2 || rest[0] !== "--label" || rest[1].startsWith("--")) {
       throw new Error("reference expects: --label <text>");
     }
+    const label = validateLabel(rest[1]);
+    if (label === null) throw new Error("reference label must be 1-80 characters");
     if (!pickedPath) throw new Error("pick an audio file first");
-    return [cmd, pickedPath, ...rest, "--store-dir", storeDir];
+    // One "--label=<text>" argument, so a label like "-x" is not read as a flag.
+    return [cmd, pickedPath, `--label=${label}`, "--store-dir", storeDir];
   }
   if (cmd === "range" && rest.length !== 0) throw new Error("range expects no arguments");
   let extra: string[] = [];

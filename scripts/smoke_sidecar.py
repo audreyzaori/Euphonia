@@ -47,7 +47,7 @@ def main() -> None:
         make_tone(str(tone), 220, secs=8.0)
         store.mkdir()
 
-        ref = run("reference", vowel, "--label", "x", "--store-dir", store)
+        ref = run("reference", vowel, "--label=x", "--store-dir", store)
         target = store / f"{ref['id']}.json"
         assert target.exists()
 

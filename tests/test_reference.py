@@ -38,6 +38,22 @@ def test_formants(tmp_path):
     assert t.f1 == pytest.approx(700, rel=0.15)
 
 
+def test_long_label_slug_is_cut(tmp_path):
+    p = str(tmp_path / "l.wav")
+    make_vowel(p, 180, (700, 1200, 2600), secs=1.2)
+    t = build_reference(p, "a" * 120, tmp_path / "store")
+    assert len(t.id.rsplit("-", 1)[0]) <= 40 and len(t.id.rsplit("-", 1)[1]) == 6
+
+
+def test_reference_handler_accepts_dash_label(tmp_path):
+    from vc_analysis.cli import _reference
+    p = str(tmp_path / "clip.wav")
+    make_vowel(p, 180, (700, 1200, 2600), secs=1.5)
+    store = tmp_path / "store"
+    store.mkdir()
+    assert _reference([p, "--label=-x", "--store-dir", str(store)])["label"] == "-x"
+
+
 @pytest.mark.parametrize("kind", ["silence", "short", "noise"])
 def test_no_voiced_speech_raises(tmp_path, kind):
     p = str(tmp_path / "x.wav")
