@@ -3,10 +3,10 @@ import { clipBand, RANGE_HZ, type LiveRange } from "../live/livePitch";
 import { inGoal, mapPoint, overCap, type MapGoal } from "../live/mapGeometry";
 import { useThemeColors } from "../theme/ThemeProvider";
 
-const W = 600;
-const H = 320;
-const PAD_L = 48; // room for Hz ticks
-const PAD_B = 24; // room for the X words
+const W = 800; // matches the ~820 px column so the canvas is not upscaled
+const H = 360;
+const PAD_L0 = 64; // room for Hz ticks at 1x text size
+const PAD_B0 = 24; // room for the X words
 const TAIL_LEN = 12; // about 0.6 s at 20 updates per second
 const LABEL_MS = 1500; // screen-reader text refresh, far below the 20 Hz data rate
 const TICKS: Record<LiveRange, number[]> = { speech: [100, 200, 400], singing: [110, 220, 440, 880] };
@@ -44,8 +44,11 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion }: Li
     const canvas = canvasRef.current;
     const g = canvas?.getContext("2d");
     if (!canvas || !g) return;
+    // grow the text when the canvas is shown smaller than its bitmap so it stays legible on phones
+    const k = Math.min(1.8, Math.max(1, W / (canvas.clientWidth || W)));
+    const PAD_L = PAD_L0 * k;
     const pw = W - PAD_L;
-    const ph = H - PAD_B;
+    const ph = H - PAD_B0 * k;
     const rng = RANGE_HZ[range];
     const at = (f: number, rx: number) => {
       const p = mapPoint(f, rx, rng, pw, ph);
@@ -57,7 +60,7 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion }: Li
     else tail.current = [...tail.current, { hz, x }].slice(-TAIL_LEN);
 
     g.clearRect(0, 0, W, H);
-    g.font = "12px sans-serif";
+    g.font = `${14 * k}px sans-serif`;
 
     // goal zone with a visible name
     if (goal) {
@@ -70,10 +73,10 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion }: Li
       g.fillStyle = colors.zoneFem;
       g.fillRect(gx, top, (xb[1] - xb[0]) * pw, bot - top);
       g.globalAlpha = 1;
-      g.fillStyle = colors.accent;
+      g.fillStyle = colors.ink; // ink, not the pale zone colour, so the label stays readable
       g.textAlign = "left";
       g.textBaseline = "top";
-      g.fillText("goal", gx + 6, top + 4);
+      g.fillText("goal", gx + 8, top + 6);
       if (!xOnly && goal.capHz !== undefined) {
         const cy = mapPoint(goal.capHz, 0, rng, pw, ph).py;
         g.strokeStyle = colors.accent;
@@ -83,25 +86,27 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion }: Li
         g.lineTo(W, cy);
         g.stroke();
         g.setLineDash([]);
+        // right-aligned so it cannot collide with the "goal" label at the left
+        g.textAlign = "right";
         g.textBaseline = "bottom";
-        g.fillText("upper limit", PAD_L + 6, cy - 2);
+        g.fillText("upper limit", W - 8, cy - 3);
       }
     }
 
     // axes words (Hz ticks are secondary)
-    const ink = getComputedStyle(canvas).getPropertyValue("--ink-soft").trim() || colors.zoneNeutral;
+    const ink = colors.inkSoft;
     g.fillStyle = ink;
     g.textBaseline = "bottom";
     g.textAlign = "left";
-    g.fillText("darker", PAD_L, H - 4);
+    g.fillText("darker", PAD_L + 6, H - 6);
     g.textAlign = "right";
-    g.fillText("brighter", W - 4, H - 4);
+    g.fillText("brighter", W - 8, H - 6);
     if (!xOnly) {
       g.textAlign = "left";
       g.textBaseline = "top";
-      g.fillText("higher", 2, 2);
+      g.fillText("higher", 8, 6);
       g.textBaseline = "bottom";
-      g.fillText("lower", 2, ph - 2);
+      g.fillText("lower", 8, ph - 6);
       g.textAlign = "right";
       g.textBaseline = "middle";
       g.globalAlpha = 0.7;
@@ -147,7 +152,7 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion }: Li
       height={H}
       role="img"
       aria-label={`Live voice map: ${label || describe(null, null, xOnly)}`}
-      style={{ width: "100%", maxWidth: W, height: "auto", aspectRatio: `${W} / ${H}`, background: "var(--card)", borderRadius: 12 }}
+      style={{ width: "100%", height: "auto", aspectRatio: `${W} / ${H}`, background: "var(--card)", borderRadius: 12 }}
     />
   );
 }

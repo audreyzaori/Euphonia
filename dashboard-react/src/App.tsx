@@ -146,7 +146,10 @@ export function App() {
   // switching tabs would unmount a running recorder and lose the take
   const locked = recording || practiceIds.size > 0;
   const goTab = (t: TabId) => {
-    if (canSwitch(locked, tab, t)) setTab(t);
+    if (!canSwitch(locked, tab, t)) return;
+    // a lesson id only applies to the switch that carried it; plain tab clicks drop it
+    if (t !== "lessons") setLessonId(undefined);
+    setTab(t);
   };
 
   const openModal = (key: MetricKey, rect: DOMRect) => setModal({ key, rect });
@@ -551,11 +554,10 @@ function TodayTab({ onOpenLesson, onListen }: { onOpenLesson: (id: number) => vo
         <p className="today-kicker">Next lesson</p>
         <h2>{lesson.title}</h2>
         <p>{lesson.summary.split(/(?<=\.)\s/)[0]}</p>
-        <button className="today-btn" onClick={() => onOpenLesson(lesson.id)}>Open lesson</button>
-      </div>
-      <div className="today-card">
-        <p className="today-kicker">Practice</p>
-        <button className="today-btn" onClick={onListen}>Start listening</button>
+        <div className="today-actions">
+          <button className="today-btn" onClick={() => onOpenLesson(lesson.id)}>Open lesson</button>
+          <button className="today-btn" onClick={onListen}>Start listening</button>
+        </div>
         <p className="cap">Live listens without saving anything; Takes records a take for analysis.</p>
       </div>
     </div>

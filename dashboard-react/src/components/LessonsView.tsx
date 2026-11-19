@@ -20,13 +20,24 @@ function PracticeTimer() {
   const clock = `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
   return (
     <div className="lesson-timer">
-      <button onClick={() => (startedAt === null ? setStartedAt(Date.now() - elapsed) : setStartedAt(null))}>
-        {startedAt === null ? "Start" : "Stop"}
+      <button className="lesson-btn" onClick={() => (startedAt === null ? setStartedAt(Date.now() - elapsed) : setStartedAt(null))}>
+        {startedAt === null ? "Start timer" : "Stop timer"}
+      </button>
+      <button
+        className="lesson-btn"
+        onClick={() => {
+          setStartedAt(null);
+          setElapsed(0);
+        }}
+      >
+        Reset
       </button>
       <span className="lesson-clock" role="timer" aria-label="practice time">
         {clock}
       </span>
-      {shouldRest(elapsed) && <p className="cap">Time for a break: sip some water and rest your voice.</p>}
+      <div aria-live="polite">
+        {shouldRest(elapsed) && <p className="cap">Time for a break: sip some water and rest your voice.</p>}
+      </div>
     </div>
   );
 }
@@ -55,7 +66,7 @@ function LessonCard(props: {
       </div>
       {open && (
         <div id={`lesson-${l.id}`} className="lesson-body">
-          <h4>Hear it</h4>
+          <h3>Hear it</h3>
           <p>{l.summary}</p>
           <ul>
             {l.links.map((k) => (
@@ -66,13 +77,13 @@ function LessonCard(props: {
               </li>
             ))}
           </ul>
-          <h4>Try it</h4>
+          <h3>Try it</h3>
           {drill ? (
-            <LiveScreen goal={drill.goal} xOnly={drill.xOnly} />
+            <LiveScreen goal={drill.goal} xOnly={drill.xOnly} hideIntro />
           ) : (
             <p className="cap">This one is for self-study: the app can't measure it, so go by ear and by feel.</p>
           )}
-          <h4>Use it</h4>
+          <h3>Use it</h3>
           <p>{l.routine}</p>
           <PracticeTimer />
           {l.safety && <p className="cap">{l.safety}</p>}

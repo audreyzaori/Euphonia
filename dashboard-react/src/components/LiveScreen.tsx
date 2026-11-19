@@ -36,8 +36,8 @@ function savedRange(): LiveRange {
   }
 }
 
-export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; heading?: string; onStopped?: () => void }) {
-  const { goal: goalProp, xOnly = false, heading, onStopped } = props;
+export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; heading?: string; hideIntro?: boolean; onStopped?: () => void }) {
+  const { goal: goalProp, xOnly = false, heading, hideIntro = false, onStopped } = props;
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [targets, setTargets] = useState<ReferenceTarget[]>([]);
@@ -142,7 +142,7 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; heading?: s
   return (
     <>
       {heading && <h2>{heading}</h2>}
-      <p className="cap">Live listens without saving anything. Takes records a take for analysis.</p>
+      {!hideIntro && <p className="cap">Live listens without saving anything. Takes records a take for analysis.</p>}
       <div className="picker">
         <button className="live-primary" onClick={listening ? stop : start}>
           {listening ? "Stop" : "Start listening"}
