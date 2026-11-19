@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PitchDetector } from "pitchy";
+import { LEVEL_GATE_DB } from "./calibration";
+import { resonanceRaw } from "./resonance";
 
 export const MIN_HZ = 60;
 export const MAX_HZ = 1100;
@@ -21,6 +23,14 @@ export function spectralCentroid(magnitudes: Float32Array, sampleRate: number): 
     weighted += magnitudes[i] * i * binHz;
   }
   return sum > 0 ? weighted / sum : 0;
+}
+
+// RMS level in dBFS, floored at -100 (also for empty or silent input).
+export function rmsDb(wave: Float32Array): number {
+  let sum = 0;
+  for (let i = 0; i < wave.length; i++) sum += wave[i] * wave[i];
+  const rms = wave.length > 0 ? Math.sqrt(sum / wave.length) : 0;
+  return rms > 0 ? Math.max(-100, 20 * Math.log10(rms)) : -100;
 }
 
 export type LiveRange = "speech" | "singing";
@@ -50,10 +60,16 @@ export interface LivePitch {
   hz: number | null;
   centroidHz: number | null;
   clarity: number;
+  levelDb: number;
+  // Null below LEVEL_GATE_DB. Voiced (f0 passed) and unvoiced readings are on different scales.
+  resonanceRaw: number | null;
+  resonanceVoiced: boolean;
   error: string | null;
 }
 
-const IDLE: LivePitch = { hz: null, centroidHz: null, clarity: 0, error: null };
+const IDLE: LivePitch = {
+  hz: null, centroidHz: null, clarity: 0, levelDb: -100, resonanceRaw: null, resonanceVoiced: false, error: null,
+};
 
 // onTick fires once per analysis tick with the voiced pitch (or null).
 export function useLivePitch(
@@ -93,14 +109,26 @@ export function useLivePitch(
           analyser.getFloatTimeDomainData(wave);
           const [pitch, clarity] = detector.findPitch(wave, c.sampleRate);
           const voiced = clarity >= MIN_CLARITY && pitch >= MIN_HZ && pitch <= MAX_HZ;
+          const levelDb = rmsDb(wave);
           let centroidHz: number | null = null;
-          if (voiced) {
+          let resonance: number | null = null;
+          // Above the gate, voiced or not, so whisper still gets a resonance reading.
+          if (voiced || levelDb >= LEVEL_GATE_DB) {
             analyser.getFloatFrequencyData(db);
             for (let i = 0; i < db.length; i++) mags[i] = Math.pow(10, db[i] / 20);
-            centroidHz = spectralCentroid(mags, c.sampleRate);
+            if (voiced) centroidHz = spectralCentroid(mags, c.sampleRate);
+            if (levelDb >= LEVEL_GATE_DB) resonance = resonanceRaw(mags, c.sampleRate, voiced ? pitch : null);
           }
           tickRef.current?.(voiced ? pitch : null);
-          setLive({ hz: voiced ? pitch : null, centroidHz, clarity, error: null });
+          setLive({
+            hz: voiced ? pitch : null,
+            centroidHz,
+            clarity,
+            levelDb,
+            resonanceRaw: resonance,
+            resonanceVoiced: resonance != null && voiced,
+            error: null,
+          });
         };
         raf = requestAnimationFrame(tick);
       } catch (e) {

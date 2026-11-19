@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_EDGES, resonanceRaw } from "./resonance";
+import { DEFAULT_EDGES, DEFAULT_WHISPER_EDGES, resonanceRaw } from "./resonance";
 
 const SR = 48000;
 const BINS = 2048;
@@ -66,5 +66,12 @@ describe("resonanceRaw", () => {
   it("DEFAULT_EDGES match the synthetic dark and bright voices at 200 Hz", () => {
     expect(DEFAULT_EDGES.dark).toBeCloseTo(r(200, 1200), 0);
     expect(DEFAULT_EDGES.bright).toBeCloseTo(r(200, 1800), 0);
+  });
+
+  it("DEFAULT_WHISPER_EDGES: dark is below bright and matches the synthetic whisper", () => {
+    const w = (f2: number) => resonanceRaw(synth(0, f2, { whisper: true }), SR);
+    expect(DEFAULT_WHISPER_EDGES.dark).toBeLessThan(DEFAULT_WHISPER_EDGES.bright);
+    expect(DEFAULT_WHISPER_EDGES.dark).toBeCloseTo(w(1200), 0);
+    expect(DEFAULT_WHISPER_EDGES.bright).toBeCloseTo(w(1800), 0);
   });
 });

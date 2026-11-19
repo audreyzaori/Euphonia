@@ -90,3 +90,7 @@ export function resonanceRaw(mags: Float32Array, sampleRate: number, f0Hz?: numb
 // Synthetic-only values (F2 1200 / 1800 Hz voices at 200 Hz, f0 passed); they need calibration
 // on a real microphone before being trusted as map edges.
 export const DEFAULT_EDGES = { dark: -72.4, bright: -57.4 };
+
+// No-f0 (whisper) scale differs from DEFAULT_EDGES. Synthetic-only values (whisper model in
+// resonance.test.ts, F2 1200 / 1800 Hz); they need a real-microphone check before being trusted.
+export const DEFAULT_WHISPER_EDGES: { dark: number; bright: number } = { dark: -28.8, bright: -10.1 };

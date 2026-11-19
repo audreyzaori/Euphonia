@@ -1,5 +1,12 @@
 import { expect, test } from "vitest";
-import { clipBand, hzToCents, logFraction, pushSample, spectralCentroid } from "./livePitch";
+import { clipBand, hzToCents, logFraction, pushSample, rmsDb, spectralCentroid } from "./livePitch";
+
+test("rmsDb of a full-scale constant is about 0", () =>
+  expect(rmsDb(new Float32Array(1024).fill(1))).toBeCloseTo(0, 5));
+test("rmsDb of all zeros is -100", () => expect(rmsDb(new Float32Array(1024))).toBe(-100));
+test("rmsDb of an empty array is -100", () => expect(rmsDb(new Float32Array(0))).toBe(-100));
+test("rmsDb of half amplitude is about -6.02", () =>
+  expect(rmsDb(new Float32Array(1024).fill(0.5))).toBeCloseTo(-6.02, 2));
 
 test("same pitch is 0 cents", () => expect(hzToCents(440, 440)).toBe(0));
 test("a semitone up is about 100 cents", () =>
