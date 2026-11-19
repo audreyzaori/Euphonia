@@ -63,9 +63,12 @@ describe("resonanceRaw", () => {
     expect(Number.isFinite(resonanceRaw(synth(1100, 1500), SR, 1100))).toBe(true);
   });
 
-  it("DEFAULT_EDGES match the synthetic dark and bright voices at 200 Hz", () => {
-    expect(DEFAULT_EDGES.dark).toBeCloseTo(r(200, 1200), 0);
-    expect(DEFAULT_EDGES.bright).toBeCloseTo(r(200, 1800), 0);
+  it("DEFAULT_EDGES come from real speech: ordered, wide enough, and inside the real-clip range", () => {
+    // values measured by scripts/measure_clips.mjs on 21 VCTK speakers (frame p5 -24.5, p50 -14.6, p95 -6.2)
+    expect(DEFAULT_EDGES.dark).toBeLessThan(DEFAULT_EDGES.bright);
+    expect(DEFAULT_EDGES.bright - DEFAULT_EDGES.dark).toBeGreaterThanOrEqual(10);
+    expect(DEFAULT_EDGES.dark).toBeGreaterThan(-30);
+    expect(DEFAULT_EDGES.bright).toBeLessThan(0);
   });
 
   it("DEFAULT_WHISPER_EDGES: dark is below bright and matches the synthetic whisper", () => {

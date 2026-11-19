@@ -87,9 +87,12 @@ export function resonanceRaw(mags: Float32Array, sampleRate: number, f0Hz?: numb
   return clampDb(10 * Math.log10(above / below));
 }
 
-// Synthetic-only values (F2 1200 / 1800 Hz voices at 200 Hz, f0 passed); they need calibration
-// on a real microphone before being trusted as map edges.
-export const DEFAULT_EDGES = { dark: -72.4, bright: -57.4 };
+// Measured on real speech: the 21 VCTK reference clips run through this same measure
+// (scripts/measure_clips.mjs, f0 passed): per-frame p5 -24.5, p50 -14.6, p95 -6.2. The earlier
+// synthetic edges (-72/-57) sat 40+ dB below real voices and pinned the dot at the map edge.
+// Still a population default: your own mic and voice differ, so calibrate in the Live tab.
+// Within one speaker the reading follows Praat F2 frame by frame (median r +0.62, 21 of 21 > 0).
+export const DEFAULT_EDGES = { dark: -23, bright: -7 };
 
 // No-f0 (whisper) scale differs from DEFAULT_EDGES. Synthetic-only values (whisper model in
 // resonance.test.ts, F2 1200 / 1800 Hz); they need a real-microphone check before being trusted.
