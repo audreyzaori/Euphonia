@@ -43,7 +43,20 @@ async function main() {
     assert.strictEqual(bad.status, 1);
     assert.ok(/Git LFS pointer/.test(bad.stdout + bad.stderr));
     assert.strictEqual(run(good).status, 0);
-    assert.strictEqual(run().status, 0, "real ffmpeg.exe on this checkout");
+    // default path: real binary locally, an LFS pointer (exit 1) on a CI checkout without LFS
+    const real = path.join(__dirname, "..", "electron", "resources", "ffmpeg", "ffmpeg.exe");
+    assert.strictEqual(run().status, checkFfmpeg(real).ok ? 0 : 1, "default path wiring");
+
+    // reached through a directory link, import.meta.url is a realpath: the guard must still run
+    const link = path.join(dir, "scriptlink");
+    let linked = false;
+    try { fs.symlinkSync(path.dirname(script), link, "junction"); linked = true; } catch (e) {
+      console.log(`[SKIP] cannot create directory link (${e.code}); junction test not run`);
+    }
+    if (linked) {
+      const viaLink = spawnSync(process.execPath, [path.join(link, "check_ffmpeg.mjs"), ptrFile], { encoding: "utf8" });
+      assert.strictEqual(viaLink.status, 1, "guard runs through a junction");
+    }
     console.log("[OK] check_ffmpeg tests passed");
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

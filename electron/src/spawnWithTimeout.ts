@@ -38,7 +38,7 @@ export function spawnWithTimeout(
     };
     const timer = setTimeout(() => {
       killTree(child);
-      settle(() => reject(new Error(`timed out after ${timeoutMs / 1000} s`)));
+      settle(() => reject(new Error(`analysis timed out after ${timeoutMs / 1000} s - try a shorter clip`)));
     }, timeoutMs);
     child.stdout?.on("data", (d) => (stdout += d.toString()));
     child.stderr?.on("data", (d) => (stderr += d.toString()));

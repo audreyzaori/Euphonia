@@ -44,6 +44,16 @@ export function readJsonDir(dir: string): { id: string; data: unknown }[] {
   return out;
 }
 
+// Targets reach the renderer as-is, so keep only plain objects with a string id and label.
+export function listTargets(dir: string): unknown[] {
+  return readJsonDir(dir)
+    .map((t) => t.data)
+    .filter((d) => {
+      const o = d as { id?: unknown; label?: unknown } | null;
+      return typeof o === "object" && o !== null && !Array.isArray(o) && typeof o.id === "string" && typeof o.label === "string";
+    });
+}
+
 // Only records that re-validate are returned; a hand-edited file never reaches the renderer raw.
 export function listSessions(dir: string): Session[] {
   return readJsonDir(dir)

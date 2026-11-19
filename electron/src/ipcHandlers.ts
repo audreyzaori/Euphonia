@@ -5,7 +5,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { runAnalyze, runVcCommand } from "./sidecar";
 import { buildVcArgs, isValidMelody, takeFor } from "./vcParse";
-import { readJsonDir, listIds, listSessions, saveSession, deleteSession, clearSessions, deleteTarget } from "./jsonStore";
+import { readJsonDir, listTargets, listIds, listSessions, saveSession, deleteSession, clearSessions, deleteTarget } from "./jsonStore";
 import { getReferenceTargetsDir, getMelodiesDir, getSessionsDir } from "./paths";
 import { getApiKey, setApiKey, clearApiKey } from "./settings";
 import type { RecordingSummary } from "./gemini";
@@ -102,7 +102,7 @@ export function registerIpcHandlers(win: BrowserWindow): void {
     return pickedPath ? path.basename(pickedPath) : null;
   });
   ipcMain.handle("vc:listTargets", () => {
-    return readJsonDir(getReferenceTargetsDir()).map((t) => t.data);
+    return listTargets(getReferenceTargetsDir());
   });
 
   ipcMain.handle("vc:deleteTarget", (_event, id: unknown) => deleteTarget(getReferenceTargetsDir(), id));

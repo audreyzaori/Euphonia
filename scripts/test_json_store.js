@@ -109,6 +109,14 @@ try {
     assert.strictEqual(S.deleteTarget(dd, "t"), true);
     assert.ok(fs.existsSync(outside), `outside file survived for ${sp}`);
   }
+  // listTargets: only plain objects with string id and label reach the renderer
+  d = mk();
+  put(d, "n.json", "null");
+  put(d, "l.json", "[1]");
+  put(d, "noid.json", { label: "x" });
+  put(d, "numid.json", { id: 3, label: "x" });
+  put(d, "ok.json", { id: "ok", label: "Fine" });
+  assert.deepStrictEqual(S.listTargets(d), [{ id: "ok", label: "Fine" }]);
   console.log("test_json_store: ok");
 } finally {
   fs.rmSync(root, { recursive: true, force: true });

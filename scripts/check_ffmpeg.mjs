@@ -1,5 +1,5 @@
 // Packaging guard: `node scripts/check_ffmpeg.mjs [file]` (default: the bundled ffmpeg.exe).
-import { openSync, readSync, closeSync, statSync } from "node:fs";
+import { openSync, readSync, closeSync, statSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -23,7 +23,14 @@ export function checkFfmpeg(file) {
 }
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// import.meta.url is a realpath, argv[1] may come through a junction/symlink: compare real paths
+const isMain = () => {
+  if (!process.argv[1]) return false;
+  try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch {
+    return path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+  }
+};
+if (isMain()) {
   const file = process.argv[2] ?? path.join(here, "..", "electron", "resources", "ffmpeg", "ffmpeg.exe");
   const { ok, reason } = checkFfmpeg(file);
   if (!ok) { console.error(reason); process.exit(1); }
