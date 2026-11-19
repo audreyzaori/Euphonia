@@ -62,3 +62,29 @@ export function clampDot(px: number, py: number, r: number, w: number, h: number
   const clampedX = px <= 0 ? -1 : px >= w ? 1 : 0;
   return { px: Math.min(Math.max(px, r), w - r), py: Math.min(Math.max(py, r), h - r), clampedX };
 }
+
+/** Interior grid line positions (cols x rows cells) in a w x h area. */
+export function gridLines(w: number, h: number, cols: number, rows: number): { vertical: number[]; horizontal: number[] } {
+  return {
+    vertical: Array.from({ length: cols - 1 }, (_, i) => ((i + 1) * w) / cols),
+    horizontal: Array.from({ length: rows - 1 }, (_, i) => ((i + 1) * h) / rows),
+  };
+}
+
+/** Alpha and radius of trail point i of n (0 = oldest). */
+export function trailStyle(i: number, n: number): { alpha: number; radius: number } {
+  const f = n <= 1 ? 1 : i / (n - 1);
+  return { alpha: 0.04 + 0.38 * f, radius: 2 + 3 * f };
+}
+
+export interface Rect { x: number; y: number; w: number; h: number }
+
+/** Coaching regions, in plot coordinates: high+dark upper-left, low+bright lower-right. */
+export function regionRects(w: number, h: number): { upperLeft: Rect; lowerRight: Rect } {
+  const rw = w * 0.34;
+  const rh = h * 0.34;
+  return {
+    upperLeft: { x: w * 0.03, y: h * 0.06, w: rw, h: rh },
+    lowerRight: { x: w * 0.97 - rw, y: h * 0.94 - rh, w: rw, h: rh },
+  };
+}

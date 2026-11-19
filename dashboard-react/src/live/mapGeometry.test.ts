@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampDot, clampLabelY, inGoal, mapPoint, overCap, tracePoints } from "./mapGeometry";
+import { clampDot, clampLabelY, gridLines, regionRects, trailStyle, inGoal, mapPoint, overCap, tracePoints } from "./mapGeometry";
 
 describe("mapPoint", () => {
   const r: [number, number] = [100, 400];
@@ -74,4 +74,30 @@ describe("clampDot", () => {
   it("left edge insets by the radius", () => expect(clampDot(0, 50, 9, 200, 100)).toEqual({ px: 9, py: 50, clampedX: -1 }));
   it("right edge insets by the radius", () => expect(clampDot(200, 0, 9, 200, 100)).toEqual({ px: 191, py: 9, clampedX: 1 }));
   it("bottom edge insets vertically without flagging x", () => expect(clampDot(100, 100, 9, 200, 100)).toEqual({ px: 100, py: 91, clampedX: 0 }));
+});
+
+describe("template helpers", () => {
+  it("grid has 10 columns and 8 rows of interior lines", () => {
+    const g = gridLines(100, 80, 10, 8);
+    expect(g.vertical).toHaveLength(9);
+    expect(g.horizontal).toHaveLength(7);
+    expect(g.vertical[0]).toBeCloseTo(10);
+    expect(g.horizontal[6]).toBeCloseTo(70);
+  });
+  it("trail fades and grows toward the newest point", () => {
+    const a = trailStyle(0, 38);
+    const b = trailStyle(37, 38);
+    expect(b.alpha).toBeGreaterThan(a.alpha);
+    expect(b.radius).toBeGreaterThan(a.radius);
+    expect(b.alpha).toBeLessThanOrEqual(0.5);
+  });
+  it("regions sit upper-left and lower-right inside the plot", () => {
+    const r = regionRects(200, 100);
+    expect(r.upperLeft.x).toBeGreaterThanOrEqual(0);
+    expect(r.upperLeft.y + r.upperLeft.h).toBeLessThan(50);
+    expect(r.lowerRight.x).toBeGreaterThan(100);
+    expect(r.lowerRight.x + r.lowerRight.w).toBeLessThanOrEqual(200);
+    expect(r.lowerRight.y).toBeGreaterThan(50);
+    expect(r.lowerRight.y + r.lowerRight.h).toBeLessThanOrEqual(100);
+  });
 });

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { clipBand, RANGE_HZ, type LiveRange } from "../live/livePitch";
-import { clampDot, inGoal, mapPoint, overCap, type MapGoal } from "../live/mapGeometry";
+import { clampDot, gridLines, inGoal, mapPoint, overCap, regionRects, trailStyle, type MapGoal } from "../live/mapGeometry";
 import { useThemeColors } from "../theme/ThemeProvider";
 import { t } from "../i18n";
 
@@ -8,7 +8,8 @@ const W = 800; // matches the ~820 px column so the canvas is not upscaled
 const H = 360;
 const PAD_L0 = 64; // room for Hz ticks at 1x text size
 const PAD_B0 = 24; // room for the X words
-const TAIL_LEN = 12; // about 0.6 s at 20 updates per second
+const TAIL_LEN = 38; // about 1.9 s at 20 updates per second
+const DOT_R = 18;
 const LABEL_MS = 1500; // screen-reader text refresh, far below the 20 Hz data rate
 const TICKS: Record<LiveRange, number[]> = { speech: [100, 200, 400], singing: [110, 220, 440, 880] };
 
@@ -19,7 +20,11 @@ export interface LiveMapProps {
   goal?: MapGoal;
   xOnly?: boolean;
   reducedMotion: boolean;
+  regions?: boolean;
 }
+
+// same colour fully transparent, so a gradient fades without a grey fringe
+const fade = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) ? `${c}00` : "transparent");
 
 function describe(hz: number | null, x: number | null, xOnly: boolean): string {
   if (x === null) return t("no voice detected");
@@ -28,7 +33,7 @@ function describe(hz: number | null, x: number | null, xOnly: boolean): string {
   return t("pitch about {hz} Hz, resonance {res}", { hz: Math.round(hz / 10) * 10, res });
 }
 
-export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion }: LiveMapProps) {
+export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regions = false }: LiveMapProps) {
   const colors = useThemeColors();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const tail = useRef<{ hz: number; x: number }[]>([]);
@@ -72,6 +77,80 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion }: Li
       g.textAlign = "left";
       g.fillText(text, left, y);
     };
+
+    // ambient gradients: blue (dark, low) lower-left, pink (bright, high) upper-right
+    const glow = (cx: number, cy: number, color: string) => {
+      const gr = g.createRadialGradient(cx, cy, 0, cx, cy, pw * 0.6);
+      gr.addColorStop(0, color);
+      gr.addColorStop(1, fade(color));
+      g.globalAlpha = 0.28;
+      g.fillStyle = gr;
+      g.fillRect(PAD_L, 0, pw, ph);
+      g.globalAlpha = 1;
+    };
+    glow(PAD_L, ph, colors.zoneMasc);
+    glow(W, 0, colors.zoneFem);
+
+    // faint 10x8 grid, then centred axes with arrow heads
+    const grid = gridLines(pw, ph, 10, 8);
+    g.strokeStyle = colors.inkSoft;
+    g.globalAlpha = 0.12;
+    g.lineWidth = 1;
+    g.beginPath();
+    grid.vertical.forEach((v) => (g.moveTo(PAD_L + v, 0), g.lineTo(PAD_L + v, ph)));
+    if (!xOnly) grid.horizontal.forEach((v) => (g.moveTo(PAD_L, v), g.lineTo(W, v)));
+    g.stroke();
+    const cx = PAD_L + pw / 2;
+    const cyAx = ph / 2;
+    const ah = 7 * k;
+    g.globalAlpha = 0.45;
+    g.beginPath();
+    g.moveTo(PAD_L, cyAx);
+    g.lineTo(W - 2, cyAx);
+    g.moveTo(W - 2 - ah, cyAx - ah / 2);
+    g.lineTo(W - 2, cyAx);
+    g.lineTo(W - 2 - ah, cyAx + ah / 2);
+    if (!xOnly) {
+      g.moveTo(cx, ph);
+      g.lineTo(cx, 2);
+      g.moveTo(cx - ah / 2, 2 + ah);
+      g.lineTo(cx, 2);
+      g.lineTo(cx + ah / 2, 2 + ah);
+    }
+    g.stroke();
+    g.globalAlpha = 1;
+
+    // gentle dashed coaching regions (calibrated or simulated only)
+    if (regions && !xOnly) {
+      const rr = regionRects(pw, ph);
+      const small = fs * 0.85;
+      g.font = `${small}px sans-serif`;
+      g.setLineDash([6, 5]);
+      g.lineWidth = 1.5;
+      for (const [r, text, color] of [
+        [rr.upperLeft, t("High pitch, dark sound"), colors.zoneMasc],
+        [rr.lowerRight, t("Low pitch, very bright sound"), colors.zoneFem],
+      ] as const) {
+        g.strokeStyle = color;
+        g.fillStyle = color;
+        g.globalAlpha = 0.1;
+        g.beginPath();
+        g.roundRect(PAD_L + r.x, r.y, r.w, r.h, 14);
+        g.fill();
+        g.globalAlpha = 0.7;
+        g.stroke();
+        g.globalAlpha = 0.9;
+        g.fillStyle = colors.inkSoft;
+        g.textBaseline = "top";
+        text.split(", ").forEach((ln, i, a) => {
+          g.fillText(i < a.length - 1 ? `${ln},` : ln, PAD_L + r.x + 10, r.y + 8 + i * small * 1.25);
+        });
+      }
+      g.setLineDash([]);
+      g.lineWidth = 1;
+      g.globalAlpha = 1;
+      g.font = `${fs}px sans-serif`;
+    }
 
     // goal zone with a visible name
     if (goal) {
@@ -124,35 +203,43 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion }: Li
         label(text, PAD_L - 4, "right", ty);
       }
       g.globalAlpha = 1;
-    } else {
-      g.strokeStyle = ink;
-      g.globalAlpha = 0.4;
-      g.beginPath();
-      g.moveTo(PAD_L, ph / 2);
-      g.lineTo(W, ph / 2);
-      g.stroke();
-      g.globalAlpha = 1;
     }
 
     // fading tail, then the dot
     g.fillStyle = colors.accent;
-    tail.current.forEach((p, i) => {
+    tail.current.forEach((p, i, arr) => {
       const { px, py } = at(p.hz, p.x);
-      g.globalAlpha = ((i + 1) / TAIL_LEN) * 0.35;
+      const st = trailStyle(i, arr.length);
+      g.globalAlpha = st.alpha;
       g.beginPath();
-      g.arc(px, py, 5, 0, Math.PI * 2);
+      g.arc(px, py, st.radius, 0, Math.PI * 2);
       g.fill();
     });
     if (x !== null && (hz !== null || xOnly)) {
       const raw = at(hz ?? rng[0], x);
-      const c = clampDot(raw.px - PAD_L, raw.py, 9, pw, ph);
+      const c = clampDot(raw.px - PAD_L, raw.py, DOT_R, pw, ph);
       const px = c.px + PAD_L;
       const py = c.py;
       const ok = inGoal(hz, x, goal) && !overCap(hz, goal);
-      g.globalAlpha = ok ? 1 : 0.4;
+      g.globalAlpha = ok ? 1 : 0.5;
+      const halo = g.createRadialGradient(px, py, DOT_R * 0.5, px, py, DOT_R * 2);
+      halo.addColorStop(0, colors.accent);
+      halo.addColorStop(1, fade(colors.accent));
+      g.globalAlpha *= 0.45;
+      g.fillStyle = halo;
       g.beginPath();
-      g.arc(px, py, 9, 0, Math.PI * 2);
+      g.arc(px, py, DOT_R * 2, 0, Math.PI * 2);
       g.fill();
+      g.globalAlpha = ok ? 1 : 0.5;
+      g.fillStyle = "#ffffff";
+      g.beginPath();
+      g.arc(px, py, DOT_R, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = colors.accent;
+      g.lineWidth = 4;
+      g.stroke();
+      g.lineWidth = 1;
+      g.fillStyle = colors.accent;
       if (c.clampedX !== 0) {
         // edge marker: a small triangle on the wall the voice has gone past
         const ex = c.clampedX === 1 ? W - 2 : PAD_L + 2;
@@ -167,7 +254,7 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion }: Li
       }
     }
     g.globalAlpha = 1;
-  }, [hz, x, range, goal, xOnly, reducedMotion, colors]);
+  }, [hz, x, range, goal, xOnly, reducedMotion, regions, colors]);
 
   return (
     <canvas

@@ -13,6 +13,7 @@ import { hzToCents, pushSample, useLivePitch, type LiveRange } from "../live/liv
 import { overCap, type MapGoal } from "../live/mapGeometry";
 import { DEFAULT_EDGES, DEFAULT_WHISPER_EDGES } from "../live/resonance";
 import { ema } from "../live/smooth";
+import { simulate, SCENARIOS, type Scenario } from "../live/simulator";
 import type { ReferenceTarget } from "../vg-bridge";
 import { CalibrationPanel } from "./CalibrationPanel";
 import { LiveMap } from "./LiveMap";
@@ -51,7 +52,12 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
   const reduced = useReducedMotion();
   const [view, setView] = useState<"map" | "time">("map");
   const trace = useRef(new Float32Array(TRACE_LEN).fill(NaN));
-  const live = useLivePitch(stream, (f) => pushSample(trace.current, f));
+  const [sim, setSim] = useState(false);
+  const [scenario, setScenario] = useState<Scenario>("target");
+  const [simT, setSimT] = useState(0);
+  const liveReal = useLivePitch(stream, (f) => pushSample(trace.current, f));
+  const sr = sim ? simulate(scenario, simT) : null;
+  const live = sr ? { ...liveReal, hz: sr.hz, levelDb: sr.levelDb } : liveReal;
   const smoothX = useRef<number | null>(null);
   const latestHz = useRef<number | null>(null);
   const mounted = useRef(true);
@@ -66,6 +72,14 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
   useEffect(() => {
     window.euphonia?.vc?.listTargets().then(setTargets).catch(() => setTargets([]));
   }, []);
+
+  // simulation clock: 20 Hz, stopped when off or on unmount
+  useEffect(() => {
+    if (!sim) return;
+    const t0 = performance.now();
+    const id = setInterval(() => setSimT((performance.now() - t0) / 1000), 50);
+    return () => clearInterval(id);
+  }, [sim]);
 
   // release the mic when the view goes away
   useEffect(() => () => stream?.getTracks().forEach((t) => t.stop()), [stream]);
@@ -112,6 +126,7 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
     } else if (xOnly) rawX = normalizeX(live.resonanceRaw, DEFAULT_WHISPER_EDGES);
   }
   // shortcut: smoothing state advances on every render, not only per hook tick; fine at this alpha.
+  if (sr) rawX = sr.x; // simulator x is already on the 0..1 map
   const x = ema(smoothX.current, rawX, X_ALPHA);
   smoothX.current = x;
 
@@ -120,7 +135,7 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
     goalProp ?? (target ? { pitchBand: [target.f0_p10, target.f0_p90] } : undefined);
 
   const note = hz === null ? null : nearestNote(hz);
-  const readout = !listening
+  const readout = !listening && !sim
     ? t("waiting for the microphone")
     : note === null || hz === null
       ? xOnly && x !== null
@@ -164,7 +179,14 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
         </button>
       </div>
       {view === "map" ? (
-        <LiveMap hz={hz} x={x} range={range} goal={goal} xOnly={xOnly} reducedMotion={reduced} />
+        <div style={{ position: "relative" }}>
+          <LiveMap hz={hz} x={x} range={range} goal={goal} xOnly={xOnly} reducedMotion={reduced} regions={calibration.edges !== null || sim} />
+          {sim && (
+            <span className="cap" style={{ position: "absolute", top: 8, right: 12, padding: "2px 8px", borderRadius: 999, background: "var(--card)", border: "1px solid var(--border, currentColor)" }}>
+              {t("Simulation")}
+            </span>
+          )}
+        </div>
       ) : (
         <PitchTrace buffer={trace.current} range={range} goal={goal} listening={listening} reducedMotion={reduced} />
       )}
@@ -217,6 +239,21 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
           >
             <option value="speech">{t("Speech (80-400 Hz)")}</option>
             <option value="singing">{t("Singing (100-1100 Hz)")}</option>
+          </select>
+        </div>
+        <div className="picker">
+          <button type="button" className={sim ? "active" : ""} aria-pressed={sim} onClick={() => setSim(!sim)}>
+            {t("Simulate voice")}
+          </button>
+          <label className="picker-label" htmlFor="live-scenario">
+            {t("scenario:")}
+          </label>
+          <select id="live-scenario" value={scenario} onChange={(e) => setScenario(e.target.value as Scenario)}>
+            {SCENARIOS.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
           </select>
         </div>
         <CalibrationPanel live={live} listening={listening} calibration={calibration} onChange={setCalibration} />
