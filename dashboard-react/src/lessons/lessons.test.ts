@@ -28,6 +28,7 @@ describe("lesson data", () => {
 describe("nextLesson", () => {
   it("picks lowest not done", () => {
     expect(nextLesson(new Set()).id).toBe(1);
+    expect(nextLesson(new Set([2])).id).toBe(1);
     expect(nextLesson(new Set([1, 2])).id).toBe(3);
     expect(nextLesson(new Set(LESSONS.map((l) => l.id))).id).toBe(12);
   });
@@ -58,7 +59,7 @@ describe("done-state storage", () => {
   });
   it("round-trips", () => {
     saveDone(new Set([3, 1]));
-    expect([...loadDone()].sort()).toEqual([1, 3]);
+    expect([...loadDone()].sort((a, b) => a - b)).toEqual([1, 3]);
   });
   it("survives storage that throws", () => {
     const boom = () => {

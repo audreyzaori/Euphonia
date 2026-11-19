@@ -25,7 +25,7 @@ const SELENE = { label: "Selene Archive", url: "https://selenearchive.github.io/
 const SELENE_GUIDE = { label: "Selene Archive guide", url: "https://selenearchive.github.io/guide" };
 
 const SAFETY =
-  "Stop if anything hurts or your voice turns hoarse, and sip some water. Keep your pitch at F4 or below.";
+  "Stay relaxed. Stop if anything hurts, your voice turns hoarse, or it gets tired, and sip some water. Keep your pitch at F4 or below.";
 
 export const LESSONS: Lesson[] = [
   {
@@ -38,9 +38,9 @@ export const LESSONS: Lesson[] = [
   {
     id: 2, level: 1, title: "Vocal tract length", difficulty: "hard",
     summary:
-      "Resonance partly depends on how long your vocal tract is, and you can change that by moving your larynx gently. A whispered siren, sliding up and down, lets you feel the shift without any pitch involved. Think of a big dog bark versus a small dog yip and slide between them, staying relaxed.",
+      "Resonance partly depends on how long your vocal tract is, and a relaxed, comfortable lift of the larynx shortens it, never a forced one. In the whisper siren you glide smoothly from a whispered \"uhh\" to a whispered \"ehh\", so you feel the shift with no pitch involved. Picturing a big dog sliding to a small dog can help, as long as your throat stays loose.",
     links: [GUIDE, SELENE_GUIDE],
-    routine: "Whisper a siren slide between big dog and small dog, keeping your neck loose and the motion easy.",
+    routine: "Whisper a smooth slide from \"uhh\" to \"ehh\" and back, big dog to small dog, with a relaxed throat and an easy motion.",
     drill: "whisperSiren",
     safety: SAFETY,
   },
@@ -56,18 +56,18 @@ export const LESSONS: Lesson[] = [
   {
     id: 4, level: 2, title: "Resonance", difficulty: "hard",
     summary:
-      "Resonance is the brightness or darkness of your sound, shaped by your throat and mouth. Here you hold a comfortable pitch and nudge the sound toward brighter while keeping it relaxed.",
+      "Resonance is the brightness or darkness of your sound. It comes from combining three things: a raised larynx, a pitch within F3 to F4, and a tongue position that brightens the sound. Tension is likely to creep in while you combine them, so keep checking that you stay relaxed.",
     links: [GUIDE, SELENE_GUIDE],
-    routine: "Hold a pitch in the band and gently shift toward a brighter sound, then relax back.",
+    routine: "Hold a pitch in the band, lift the larynx a little and place your tongue for a brighter sound, then relax back.",
     drill: "resonanceHold",
     safety: SAFETY,
   },
   {
     id: 5, level: 2, title: "Open quotient", difficulty: "easy",
     summary:
-      "Open quotient describes how breathy or pressed the sound at your vocal folds is. The guide checks it with an outside spectrogram app, so this one is about listening and comparing rather than a live meter here.",
+      "Open quotient describes how pressed or breathy the sound at your vocal folds is. The target is a softer, breathier voice with less pressing. The guide checks it with an outside spectrogram app, so here it is about listening and comparing rather than a live meter.",
     links: [GUIDE, SELENE],
-    routine: "Say a short phrase in a softer, airier way and a firmer way, and notice the difference.",
+    routine: "Say a short phrase in a softer, breathier way with less pressing, then a firmer way, and notice the difference.",
   },
   {
     id: 6, level: 2, title: "Intonation", difficulty: "medium",
@@ -87,16 +87,16 @@ export const LESSONS: Lesson[] = [
   {
     id: 8, level: 3, title: "Vocal twang", difficulty: "easy",
     summary:
-      "Twang is a bright, focused quality made by narrowing the space at the top of your throat. It adds carry and brightness without needing more volume.",
+      "Twang is a piercing brightness, and it is not the same as a nasal sound. It adds carry and sparkle without needing more volume.",
     links: [GUIDE, SELENE_GUIDE],
-    routine: "Try a playful, nasal-ish tone on a few words and notice the brighter edge it gives.",
+    routine: "Try a bright, piercing tone on a few words and notice the sharper edge it gives.",
   },
   {
     id: 9, level: 3, title: "Throat closure", difficulty: "hard",
     summary:
-      "Throat closure is about how your throat tightens or opens while you speak. Learning to notice it helps you keep your voice free and sustainable.",
+      "This lesson is about reducing nasality by using your soft palate, and about narrowing the throat gently. Noticing how your throat closes helps you keep the voice free and sustainable.",
     links: [GUIDE, SELENE],
-    routine: "Speak a few lines and check for tightness in your throat, easing off whenever you feel it.",
+    routine: "Speak a few lines, check that air is not leaking through your nose, and narrow the throat only gently, easing off if it feels tight.",
   },
   {
     id: 10, level: 4, title: "Exploration", difficulty: "easy",
@@ -115,9 +115,9 @@ export const LESSONS: Lesson[] = [
   {
     id: 12, level: 4, title: "Performance", difficulty: "hard",
     summary:
-      "Bring your voice into real conversations. The guide frames this as a checklist of seven stages you can work through at your own pace.",
+      "Bring your voice into real conversations. The guide frames this as a checklist of seven stages, including using your voice in front of others in steps, at your own pace.",
     links: [GUIDE, SELENE_GUIDE],
-    routine: "Use your new voice in a low-stakes conversation, then note what went well.",
+    routine: "Use your new voice with others in stages, starting low-stakes, then note what went well.",
   },
 ];
 
