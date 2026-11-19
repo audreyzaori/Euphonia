@@ -108,3 +108,21 @@ Owner: "add that kind of exercise and the visualization the template had". Three
 
 ### Not in this addendum
 Typical-voice F2 zones, the calibration wizard and the new navigation (still planned in the step 2 plan).
+
+## Addendum 2 (2026-11-19): typical-voice zones on the grid and the star diagram
+Owner: "divide the grid into its zones to see where it is typically masculine and feminine; when a clip is evaluated, give a star diagram to see it at a glance".
+
+### D. Zones on the grid
+- **Pitch bands (vertical axis), exact in Hz, available now.** `LiveMap` prop `pitchZones?: Zone[]` (the existing `PITCH_ZONES` from `src/zones.ts`: 100-145 Hz masculine end, 145-165 neutral, 165-260 feminine end): soft horizontal bands in the zone colours (`zoneColor`), blurred edges (gradient about 8 Hz wide, since population cut-offs overlap), a small right-hand label per band: "typically masculine (approx.)", "in between", "typically feminine (approx.)". Always on in Live and lesson maps; clipped to the visible range.
+- **Resonance bands (horizontal axis), only with a calibration that has `f2Map`** (see the calibration wizard in the step 2 plan): vertical bands for typical women's and men's F2 from `reference.json`, blur width = the measured `errHz`; merge rule as in "Zones" above. Before that, no horizontal zones; the existing caption says why.
+- Where the two overlap, shade the cell lightly (blue/blue, pink/pink, lavender for mixed). Never text such as "you are female/male"; always "typical voices, approximate".
+- Honest limit recorded in the code comment and README: across different speakers the live brightness does not predict F2 (r -0.16 on 21 VCTK clips), so horizontal zones exist only through the owner's own calibration.
+
+### E. Star (radar) diagram
+- `lib/starAxes.ts` (pure, tested): `starAxes(rec, refs) -> { id, label, value: number | null, women: number | null, men: number | null }[]`, each value normalised to 0..1 where 1 is the typically feminine / healthy end, using the same ranges and zones the stat cards use (Pitch 100-260 Hz via `PITCH_ZONES`; Resonance F2 via `F2_ZONES`; Weight `h1a3c_db` via `WEIGHT_ZONES`, lighter = toward 1; Clarity HNR; Steadiness jitter, lower = toward 1; Melody `register.in_register_semitones_sd` via `MELODY_ZONES`; Phrase endings `register.phrases_landed_pct` 0-100). `women` / `men` are the means of the reference speakers of that gender on the same normalisation (null for Melody and Phrase endings: the reference clips have no phrase data). Missing metric values give `null` (axis drawn at the centre, not zero, with a "no data" note).
+- `components/StarDiagram.tsx`: SVG radar, 7 axes, labelled rings (0, 0.5, 1 with "typically masculine end" to "typically feminine end" on the Pitch axis only to avoid clutter), the take as a filled polygon in the accent colour, women's and men's means as dashed polygons in the pink and blue zone colours, legend, caption "A compass, not a verdict; reference polygons are approximate (21 sample voices)". Responsive, theme colours, `role="img"` with a text summary of the values, no animation under reduced motion, all text through `t()`.
+- Shown in Results / Latest take next to the stat cards, and on a reference target card after import (`ReferenceImport`), using that target's measured values.
+- Optional later: overlay the previous take as a faint polygon for "how to improve" comparison.
+
+### Order
+A (running), then E (independent of the live files), then D pitch bands, then B, C, then the F2 bands with the wizard.
