@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { spreadLabels, zoneBands, clampDot, clampLabelY, gridLines, regionRects, trailStyle, inGoal, mapPoint, overCap, tracePoints } from "./mapGeometry";
+import { spreadLabels, zoneBands, clampDot, clampLabelY, gridLines, regionRects, trailStyle, inGoal, mapPoint, overCap, tracePoints, canvasLabelsFit } from "./mapGeometry";
 
 describe("mapPoint", () => {
   const r: [number, number] = [100, 400];
@@ -148,5 +148,17 @@ describe("spreadLabels", () => {
   });
   it("leaves well-spaced labels centred", () => {
     expect(spreadLabels([50, 150, 250], 14, 300, 12)).toEqual([57, 157, 257]);
+  });
+});
+
+describe("canvasLabelsFit", () => {
+  it("draws on-canvas band and region labels only from 520 css px", () => {
+    expect(canvasLabelsFit(390)).toBe(false);
+    expect(canvasLabelsFit(519)).toBe(false);
+    expect(canvasLabelsFit(520)).toBe(true);
+    expect(canvasLabelsFit(820)).toBe(true);
+  });
+  it("treats an unmeasured canvas as wide", () => {
+    expect(canvasLabelsFit(0)).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { clipBand, RANGE_HZ, type LiveRange } from "../live/livePitch";
-import { clampDot, gridLines, spreadLabels, zoneBands, inGoal, mapPoint, overCap, regionRects, trailStyle, type MapGoal } from "../live/mapGeometry";
+import { canvasLabelsFit, clampDot, gridLines, spreadLabels, zoneBands, inGoal, mapPoint, overCap, regionRects, trailStyle, type MapGoal } from "../live/mapGeometry";
 import { useThemeColors } from "../theme/ThemeProvider";
 import { zoneColor, type Zone } from "../zones";
 import { t } from "../i18n";
@@ -31,6 +31,11 @@ const BAND_LABEL: Record<string, () => string> = {
   neutral: () => t("in between"),
   fem: () => t("typically feminine (approx.)"),
 };
+const LEGEND: Record<string, () => string> = {
+  fem: () => t("Pink: typically feminine"),
+  neutral: () => t("Yellow: in between"),
+  masc: () => t("Blue: typically masculine (approximate)"),
+};
 const BAND_ALPHA = 0.2;
 
 // same colour fully transparent, so a gradient fades without a grey fringe
@@ -50,6 +55,16 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regi
   const latest = useRef({ hz, x });
   latest.current = { hz, x };
   const [label, setLabel] = useState("");
+  const [wide, setWide] = useState(true);
+
+  // below ~520 css px the band labels and region text are shown as a legend under the map instead
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setWide(canvasLabelsFit(canvas.clientWidth)));
+    ro.observe(canvas);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     const id = setInterval(() => setLabel(describe(latest.current.hz, latest.current.x, xOnly)), LABEL_MS);
@@ -81,10 +96,11 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regi
     // 12 css px = the canvas corner radius, so rounded corners never cut a word
     const INSET = 12 * (W / (canvas.clientWidth || W));
     // draw text left-aligned at the wanted left edge (or right edge), clamped fully inside the canvas
-    const label = (text: string, edge: number, align: "left" | "right", y: number) => {
+    const label = (text: string, edge: number, align: "left" | "right", y: number, halo = false) => {
       const w = g.measureText(text).width;
       const left = Math.min(Math.max(align === "left" ? edge : edge - w, INSET), W - INSET - w);
       g.textAlign = "left";
+      if (halo) g.strokeText(text, left, y);
       g.fillText(text, left, y);
     };
 
@@ -116,17 +132,23 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regi
         g.fillStyle = gr;
         g.fillRect(PAD_L, b.y0, pw, b.y1 - b.y0);
       }
-      g.globalAlpha = 0.85;
-      g.fillStyle = colors.inkSoft;
+      g.globalAlpha = 1;
+      g.fillStyle = colors.ink;
       g.font = `${fs * 0.8}px sans-serif`;
+      g.lineJoin = "round";
+      g.lineWidth = 3;
+      g.strokeStyle = colors.card; // faint outline keeps the text readable over the pink band in dark themes
       g.textBaseline = "bottom";
       const lh = fs * 0.8;
       // spreadLabels wants top-to-bottom order; zones run low to high
       const ys = spreadLabels(bands.map((b) => b.cy).reverse(), lh, ph, 4).reverse();
-      bands.forEach((b, i) => {
-        const text = (BAND_LABEL[pitchZones[b.i].name] ?? (() => pitchZones[b.i].name))();
-        label(text, W - INSET, "right", ys[i]);
-      });
+      if (wide) {
+        bands.forEach((b, i) => {
+          const text = (BAND_LABEL[pitchZones[b.i].name] ?? (() => pitchZones[b.i].name))();
+          label(text, W - INSET, "right", ys[i], true);
+        });
+      }
+      g.lineWidth = 1;
       g.font = `${fs}px sans-serif`;
       g.globalAlpha = 1;
     }
@@ -185,7 +207,7 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regi
         g.globalAlpha = 0.9;
         g.fillStyle = colors.inkSoft;
         g.textBaseline = "top";
-        lines.forEach((ln, i, a) => {
+        if (wide) lines.forEach((ln, i, a) => {
           g.fillText(i < a.length - 1 ? `${ln},` : ln, PAD_L + r.x + 10, ty + i * small * 1.25);
         });
       }
@@ -303,9 +325,10 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regi
       }
     }
     g.globalAlpha = 1;
-  }, [hz, x, range, goal, xOnly, reducedMotion, regions, pitchZones, colors]);
+  }, [hz, x, range, goal, xOnly, reducedMotion, regions, pitchZones, colors, wide]);
 
   return (
+    <>
     <canvas
       ref={canvasRef}
       width={W}
@@ -314,5 +337,16 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regi
       aria-label={t("Live voice map: {description}", { description: label || describe(null, null, xOnly) })}
       style={{ width: "100%", height: "auto", aspectRatio: `${W} / ${H}`, background: "var(--card)", borderRadius: 12 }}
     />
+    {!wide && pitchZones && !xOnly && (
+      <p className="cap map-legend">
+        {(["fem", "neutral", "masc"] as const).map((k) => (
+          <span key={k}>
+            <i style={{ background: `var(--zone-${k})` }} />
+            {LEGEND[k]()}
+          </span>
+        ))}
+      </p>
+    )}
+    </>
   );
 }

@@ -205,13 +205,15 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
       </div>
       {steps && <DrillPanel steps={steps} rounds={rounds} state={drill} calibrated={calibration.edges !== null} onRestart={() => setDrill(initialDrill)} />}
       {view === "map" ? (
-        <div style={{ position: "relative" }}>
-          <LiveMap hz={hz} x={x} range={range} goal={goal} xOnly={xOnly} reducedMotion={reduced} regions={calibration.edges !== null || sim} pitchZones={PITCH_ZONES} />
+        <div>
           {sim && (
-            <span className="cap" style={{ position: "absolute", top: 8, right: 12, padding: "2px 8px", borderRadius: 999, background: "var(--card)", border: "1px solid var(--border, currentColor)" }}>
-              {t("Simulation")}
-            </span>
+            <div style={{ textAlign: "right", marginBottom: 4 }}>
+              <span className="cap" style={{ padding: "2px 8px", borderRadius: 999, background: "var(--card)", border: "1px solid var(--border, currentColor)" }}>
+                {t("Simulation")}
+              </span>
+            </div>
           )}
+          <LiveMap hz={hz} x={x} range={range} goal={goal} xOnly={xOnly} reducedMotion={reduced} regions={calibration.edges !== null || sim} pitchZones={PITCH_ZONES} />
         </div>
       ) : (
         <PitchTrace buffer={trace.current} range={range} goal={goal} listening={listening} reducedMotion={reduced} />

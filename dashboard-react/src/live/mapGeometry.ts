@@ -143,3 +143,9 @@ export function spreadLabels(cys: number[], lh: number, H: number, inset: number
   }
   return b;
 }
+
+/** Band labels and coaching-region text only fit on the canvas from this css width; below it a legend is shown instead. 0 = not measured yet. */
+export const NARROW_PX = 520;
+export function canvasLabelsFit(cssWidth: number): boolean {
+  return cssWidth <= 0 || cssWidth >= NARROW_PX;
+}

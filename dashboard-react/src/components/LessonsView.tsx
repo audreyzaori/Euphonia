@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { drillGoal, drillSteps } from "../lessons/drillGoals";
 import { LESSONS, loadDone, saveDone, type Lesson } from "../lessons/lessons";
 import { shouldRest } from "../lib/restTimer";
+import { TractDiagram } from "./TractDiagram";
 import { LiveScreen } from "./LiveScreen";
 import { t } from "../i18n";
 
@@ -80,6 +81,12 @@ function LessonCard(props: {
               </li>
             ))}
           </ul>
+          {(l.id === 2 || l.id === 4) && (
+            <details className="why">
+              <summary>{t("Why does the sound change?")}</summary>
+              <TractDiagram />
+            </details>
+          )}
           <h3>{t("Try it")}</h3>
           {drill ? (
             <LiveScreen goal={drill.goal} xOnly={drill.xOnly} hideIntro steps={guided?.steps} rounds={guided?.rounds} />

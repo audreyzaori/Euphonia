@@ -2838,3 +2838,9 @@ input[type="number"]:disabled {
   background: var(--control-disabled);
   color: var(--ink-soft);
 }
+
+.map-legend { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 6px 0 0; }
+.map-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.map-legend i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--ink-soft); display: inline-block; flex: none; }
+.lesson-body details.why { margin: 6px 0 10px; }
+.lesson-body details.why summary { cursor: pointer; }
