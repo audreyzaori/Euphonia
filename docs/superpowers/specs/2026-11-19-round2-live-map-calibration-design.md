@@ -73,3 +73,17 @@ Using sentences instead of sustained vowels makes the captured F2 the same kind 
 - Unit tests for: the line fit and `errHz`, the zone geometry from `reference.json`, the overlap rule, loading old calibration data, F2-to-pixel mapping.
 - Playwright screenshots of the Live screen (calibrated with injected stored values, and uncalibrated) at 1280 and 390 px in one light and one dark theme.
 - Owner check with a real voice: calibration completes on the first try; the dot stays on the map; reading the Rainbow Passage in the usual voice puts the average ring near where the after-take F2 says.
+
+## Addendum (2026-11-19): ordered navigation, easier to find
+Owner approved the design above and asked for the GUI to be "more ordered and easier to find". Today the Takes tab is one long page mixing recording, latest-take results, reference targets, singing, trends, all recordings and the cheat sheet, and settings hide behind a gear. Proposed structure (my call, owner can correct):
+
+| Tab | Holds | Sub-sections (small segmented control at the top of the tab) |
+|---|---|---|
+| Today | next lesson, "Go to Live", short note on the last session | none |
+| Live | map / over time, Calibrate button, readout | none |
+| Lessons | the 12 lessons | none |
+| Practice | everything that records | Read aloud (passage picker, teleprompter, record a take), Singing, Match a voice (reference targets, phrase match) |
+| Results | everything you look back at | Latest take (stat cards, resonance, register, insights), Trends, All takes, Saved scores (today's Progress) |
+| Settings | the gear opens this tab instead of a modal | Microphone (device, mic distance, calibration), Gemini key, Appearance (theme), Data (export, delete), Help (cheat sheet) |
+
+Rules: every tab starts with a title and one plain sentence saying what it is for; sub-section choice is remembered per tab (try/catch storage); the recording tab lock applies while Practice records; existing components move without behaviour changes; the theme toggle stays in the header. Settings becomes a tab, but the onboarding/first-run content keeps working.
