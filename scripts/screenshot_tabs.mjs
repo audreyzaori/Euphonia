@@ -50,6 +50,13 @@ for (const vp of VIEWPORTS) {
       await page.getByRole("button", { name: "Start listening" }).click();
       await page.waitForTimeout(1500);
     }
+    if (name === "Live") {
+      // the second view: pitch over the last ten seconds
+      await page.getByRole("button", { name: "Over time" }).click();
+      await page.waitForTimeout(3000);
+      await page.screenshot({ path: path.join(outDir, `${vp.width}-live-overtime.png`), fullPage: true });
+      await page.getByRole("button", { name: "Map" }).click();
+    }
     if (name === "Lessons") {
       await page.getByRole("button", { name: /^Pitch/ }).click();
     }

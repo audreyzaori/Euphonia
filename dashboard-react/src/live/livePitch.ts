@@ -13,18 +13,6 @@ export const hzToCents = (hz: number, refHz: number): number =>
     ? 1200 * Math.log2(hz / refHz)
     : 0;
 
-// Magnitude-weighted mean frequency; bin spacing is sampleRate / fftSize.
-export function spectralCentroid(magnitudes: Float32Array, sampleRate: number): number {
-  const binHz = sampleRate / (2 * magnitudes.length);
-  let sum = 0;
-  let weighted = 0;
-  for (let i = 0; i < magnitudes.length; i++) {
-    sum += magnitudes[i];
-    weighted += magnitudes[i] * i * binHz;
-  }
-  return sum > 0 ? weighted / sum : 0;
-}
-
 // RMS level in dBFS, floored at -100 (also for empty or silent input).
 export function rmsDb(wave: Float32Array): number {
   let sum = 0;
@@ -58,7 +46,6 @@ export function pushSample(buf: Float32Array, v: number | null): void {
 
 export interface LivePitch {
   hz: number | null;
-  centroidHz: number | null;
   clarity: number;
   levelDb: number;
   // Null below LEVEL_GATE_DB. Voiced (f0 passed) and unvoiced readings are on different scales.
@@ -68,7 +55,7 @@ export interface LivePitch {
 }
 
 const IDLE: LivePitch = {
-  hz: null, centroidHz: null, clarity: 0, levelDb: -100, resonanceRaw: null, resonanceVoiced: false, error: null,
+  hz: null, clarity: 0, levelDb: -100, resonanceRaw: null, resonanceVoiced: false, error: null,
 };
 
 // onTick fires once per analysis tick with the voiced pitch (or null).
@@ -110,20 +97,17 @@ export function useLivePitch(
           const [pitch, clarity] = detector.findPitch(wave, c.sampleRate);
           const voiced = clarity >= MIN_CLARITY && pitch >= MIN_HZ && pitch <= MAX_HZ;
           const levelDb = rmsDb(wave);
-          let centroidHz: number | null = null;
           let resonance: number | null = null;
           // Above the gate, voiced or not, so whisper still gets a resonance reading.
           // Read every tick so the analyser's smoothing never blends in a stale pre-silence spectrum.
           analyser.getFloatFrequencyData(db);
           if (voiced || levelDb >= LEVEL_GATE_DB) {
             for (let i = 0; i < db.length; i++) mags[i] = Math.pow(10, db[i] / 20);
-            if (voiced) centroidHz = spectralCentroid(mags, c.sampleRate);
             if (levelDb >= LEVEL_GATE_DB) resonance = resonanceRaw(mags, c.sampleRate, voiced ? pitch : null);
           }
           tickRef.current?.(voiced ? pitch : null);
           setLive({
             hz: voiced ? pitch : null,
-            centroidHz,
             clarity,
             levelDb,
             resonanceRaw: resonance,

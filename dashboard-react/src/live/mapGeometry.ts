@@ -37,3 +37,15 @@ export function inGoal(hz: number | null, x: number | null, goal: MapGoal | unde
   if (xBand && (x! < xBand[0] || x! > xBand[1])) return false;
   return true;
 }
+
+/** Ring buffer to canvas points: oldest sample at x = 0, NaN becomes a gap (null), pitch clamped to the canvas. */
+export function tracePoints(
+  buf: Float32Array,
+  range: [number, number],
+  w: number,
+  h: number,
+): ({ x: number; y: number } | null)[] {
+  return Array.from(buf, (f, i) =>
+    Number.isNaN(f) ? null : { x: (i / (buf.length - 1)) * w, y: mapPoint(f, 0, range, w, h).py },
+  );
+}

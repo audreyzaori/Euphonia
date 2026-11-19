@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inGoal, mapPoint, overCap } from "./mapGeometry";
+import { inGoal, mapPoint, overCap, tracePoints } from "./mapGeometry";
 
 describe("mapPoint", () => {
   const r: [number, number] = [100, 400];
@@ -35,5 +35,20 @@ describe("inGoal / overCap", () => {
     expect(overCap(200, { capHz: 250 })).toBe(false);
     expect(overCap(null, { capHz: 250 })).toBe(false);
     expect(overCap(300, undefined)).toBe(false);
+  });
+});
+
+describe("tracePoints", () => {
+  it("maps samples to x across the width and log y, NaN becomes a gap", () => {
+    const buf = new Float32Array([100, NaN, 400]);
+    const p = tracePoints(buf, [100, 400], 200, 100);
+    expect(p[0]).toEqual({ x: 0, y: 100 });
+    expect(p[1]).toBeNull();
+    expect(p[2]).toEqual({ x: 200, y: 0 });
+  });
+  it("clamps out-of-range pitch to the canvas", () => {
+    const p = tracePoints(new Float32Array([50, 800]), [100, 400], 10, 10);
+    expect(p[0]!.y).toBe(10);
+    expect(p[1]!.y).toBe(0);
   });
 });

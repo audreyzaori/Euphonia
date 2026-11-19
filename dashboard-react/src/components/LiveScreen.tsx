@@ -9,17 +9,19 @@ import {
   normalizeX,
   type Calibration,
 } from "../live/calibration";
-import { hzToCents, useLivePitch, type LiveRange } from "../live/livePitch";
+import { hzToCents, pushSample, useLivePitch, type LiveRange } from "../live/livePitch";
 import { overCap, type MapGoal } from "../live/mapGeometry";
 import { DEFAULT_EDGES, DEFAULT_WHISPER_EDGES } from "../live/resonance";
 import { ema } from "../live/smooth";
 import type { ReferenceTarget } from "../vg-bridge";
 import { CalibrationPanel } from "./CalibrationPanel";
 import { LiveMap } from "./LiveMap";
+import { PitchTrace } from "./PitchTrace";
 
 const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const RANGE_KEY = "vc:liveRange";
 const X_ALPHA = 0.3;
+const TRACE_LEN = 200; // ~10 s at 20 updates per second
 const CUE_TEXT = { close: "a bit close", good: "good distance", far: "a bit far" } as const;
 
 function nearestNote(hz: number) {
@@ -36,8 +38,8 @@ function savedRange(): LiveRange {
   }
 }
 
-export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; heading?: string; hideIntro?: boolean; onStopped?: () => void }) {
-  const { goal: goalProp, xOnly = false, heading, hideIntro = false, onStopped } = props;
+export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?: boolean }) {
+  const { goal: goalProp, xOnly = false, hideIntro = false } = props;
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [targets, setTargets] = useState<ReferenceTarget[]>([]);
@@ -46,7 +48,9 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; heading?: s
   const [range, setRange] = useState<LiveRange>(savedRange);
   const [calibration, setCalibration] = useState<Calibration>(loadCalibration);
   const reduced = useReducedMotion();
-  const live = useLivePitch(stream);
+  const [view, setView] = useState<"map" | "time">("map");
+  const trace = useRef(new Float32Array(TRACE_LEN).fill(NaN));
+  const live = useLivePitch(stream, (f) => pushSample(trace.current, f));
   const smoothX = useRef<number | null>(null);
   const latestHz = useRef<number | null>(null);
   const mounted = useRef(true);
@@ -93,7 +97,7 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; heading?: s
 
   function stop() {
     setStream(null);
-    onStopped?.();
+    trace.current.fill(NaN);
   }
 
   const listening = stream !== null;
@@ -101,8 +105,10 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; heading?: s
   const hz = gated ? null : live.hz;
   let rawX: number | null = null;
   if (!gated && live.resonanceRaw !== null) {
-    if (live.resonanceVoiced) rawX = normalizeX(live.resonanceRaw, calibration.edges ?? DEFAULT_EDGES);
-    else if (xOnly) rawX = normalizeX(live.resonanceRaw, DEFAULT_WHISPER_EDGES);
+    // The whisper drill is whisper-scale only: a frame pitchy calls voiced would mix two scales (null resets the smoothing).
+    if (live.resonanceVoiced) {
+      if (!xOnly) rawX = normalizeX(live.resonanceRaw, calibration.edges ?? DEFAULT_EDGES);
+    } else if (xOnly) rawX = normalizeX(live.resonanceRaw, DEFAULT_WHISPER_EDGES);
   }
   // shortcut: smoothing state advances on every render, not only per hook tick; fine at this alpha.
   const x = ema(smoothX.current, rawX, X_ALPHA);
@@ -141,7 +147,6 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; heading?: s
 
   return (
     <>
-      {heading && <h2>{heading}</h2>}
       {!hideIntro && <p className="cap">Live listens without saving anything. Takes records a take for analysis.</p>}
       <div className="picker">
         <button className="live-primary" onClick={listening ? stop : start}>
@@ -149,7 +154,22 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; heading?: s
         </button>
       </div>
       {(message || live.error) && <p className="cap">{message ?? live.error}</p>}
-      <LiveMap hz={hz} x={x} range={range} goal={goal} xOnly={xOnly} reducedMotion={reduced} />
+      <div className="picker" role="group" aria-label="View">
+        <button type="button" className={view === "map" ? "active" : ""} aria-pressed={view === "map"} onClick={() => setView("map")}>
+          Map
+        </button>
+        <button type="button" className={view === "time" ? "active" : ""} aria-pressed={view === "time"} onClick={() => setView("time")}>
+          Over time
+        </button>
+      </div>
+      {view === "map" ? (
+        <LiveMap hz={hz} x={x} range={range} goal={goal} xOnly={xOnly} reducedMotion={reduced} />
+      ) : (
+        <PitchTrace buffer={trace.current} range={range} goal={goal} listening={listening} reducedMotion={reduced} />
+      )}
+      {view === "map" && calibration.edges === null && (
+        <p className="cap">Not calibrated yet: the bright/dark position is a rough guess. Calibrate in Options.</p>
+      )}
       <p className="live-readout">
         {readout}
         {note && (
