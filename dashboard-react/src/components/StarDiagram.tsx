@@ -1,7 +1,7 @@
 import type { Recording, ReferenceVoice } from "../types";
 import { useThemeColors } from "../theme/ThemeProvider";
 import { zoneColor } from "../zones";
-import { recordingValues, starAxes, type StarValues } from "../lib/starAxes";
+import { availableRuns, recordingValues, starAxes, type StarValues } from "../lib/starAxes";
 import { t } from "../i18n";
 import "./StarDiagram.css";
 
@@ -17,11 +17,12 @@ export function StarDiagram({ rec, values, refs }: { rec?: Recording; values?: S
   const axes = starAxes(v, refs);
   const n = axes.length;
   const women = zoneColor("fem", c), men = zoneColor("masc", c);
-  // missing take values sit on the middle ring, flagged in the label and the summary
-  const take = axes.map((a, i) => pt(i, n, R * (a.value ?? 0.5)));
+  // missing take values sit at the centre (hollow marker), flagged in the label and the summary
+  const take = axes.map((a, i) => pt(i, n, R * (a.value ?? 0)));
   const poly = (ps: [number, number][]) => ps.map((p) => p.join(",")).join(" ");
-  const refPoly = (k: "women" | "men") =>
-    poly(axes.flatMap((a, i) => (a[k] == null ? [] : [pt(i, n, R * a[k]!)])));
+  // reference lines connect only consecutive available axes; a gap leaves the outline open
+  const refRuns = (k: "women" | "men") => availableRuns(axes.map((a) => a[k]));
+  const refPts = (k: "women" | "men", run: number[]) => poly(run.map((i) => pt(i, n, R * axes[i][k]!)));
   const hasRef = (k: "women" | "men") => axes.some((a) => a[k] != null);
   const missing = axes.filter((a) => a.value == null);
 
@@ -41,11 +42,13 @@ export function StarDiagram({ rec, values, refs }: { rec?: Recording; values?: S
         {[0, 0.5, 1].map((f) => (
           <text key={f} x={CX + 3} y={CY - R * f - 2} fontSize={9} fill={c.inkFaint}>{f}</text>
         ))}
-        {(["women", "men"] as const).map((k) =>
-          hasRef(k) ? (
-            <polygon key={k} points={refPoly(k)} fill="none" stroke={k === "women" ? women : men} strokeWidth={2} strokeDasharray="5 4" strokeLinejoin="round" />
-          ) : null,
-        )}
+        {(["women", "men"] as const).flatMap((k) => {
+          const { runs, closed } = refRuns(k);
+          const props = { fill: "none", stroke: k === "women" ? women : men, strokeWidth: 2, strokeDasharray: "5 4", strokeLinejoin: "round" as const };
+          return runs.map((run, j) =>
+            closed ? <polygon key={k + j} points={refPts(k, run)} {...props} /> : <polyline key={k + j} points={refPts(k, run)} {...props} />,
+          );
+        })}
         <polygon className="star-take" points={poly(take)} fill={c.accent} fillOpacity={0.3} stroke={c.accentEmphasis} strokeWidth={2.5} strokeLinejoin="round" />
         {axes.map((a, i) => (
           <circle key={a.id} cx={take[i][0]} cy={take[i][1]} r={3} fill={a.value == null ? c.card : c.accentEmphasis} stroke={c.accentEmphasis} />

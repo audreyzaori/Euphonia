@@ -21,7 +21,7 @@ export function DrillPanel(props: {
         </>
       ) : (
         <>
-          <p className="drill-instr">{cur.instruction}</p>
+          <p className="drill-instr" role="status" aria-live="polite">{cur.instruction}</p>
           <div className="drill-meta">
             {steps.length > 1 && (
               <ol className="drill-steps" aria-label={t("Steps")}>

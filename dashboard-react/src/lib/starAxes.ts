@@ -56,3 +56,19 @@ export function starAxes(v: StarValues, refs: ReferenceVoice[]): StarAxis[] {
     return { id, label: labels[id], value: norm(v[id], lo, hi, inv), women: refMean(refs, "f", id), men: refMean(refs, "m", id) };
   });
 }
+
+/** Index runs of consecutive (circular) axes where v is available, so a reference line is never drawn across a gap. */
+export function availableRuns(vs: (number | null)[]): { runs: number[][]; closed: boolean } {
+  const n = vs.length;
+  if (vs.every((v) => v != null)) return { runs: [vs.map((_, i) => i)], closed: true };
+  const start = vs.findIndex((v) => v == null); // rotate so a run never wraps the array end
+  const runs: number[][] = [];
+  let cur: number[] = [];
+  for (let k = 1; k <= n; k++) {
+    const i = (start + k) % n;
+    if (vs[i] != null) cur.push(i);
+    else if (cur.length) (runs.push(cur), (cur = []));
+  }
+  if (cur.length) runs.push(cur);
+  return { runs, closed: false };
+}

@@ -39,7 +39,13 @@ const LEGEND: Record<string, () => string> = {
 const BAND_ALPHA = 0.2;
 
 // same colour fully transparent, so a gradient fades without a grey fringe
-const fade = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) ? `${c}00` : "transparent");
+export function fade(c: string): string {
+  c = c.trim();
+  if (/^#[0-9a-f]{3}$/i.test(c)) c = "#" + [...c.slice(1)].map((d) => d + d).join("");
+  if (/^#[0-9a-f]{6}$/i.test(c)) return `${c}00`;
+  const m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(c);
+  return m ? `rgba(${m[1]}, ${m[2]}, ${m[3]}, 0)` : "transparent";
+}
 
 function describe(hz: number | null, x: number | null, xOnly: boolean): string {
   if (x === null) return t("no voice detected");
@@ -90,6 +96,13 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regi
     if (x === null || (hz === null && !xOnly) || reducedMotion) tail.current = [];
     else tail.current = [...tail.current, { hz: hz ?? rng[0], x }].slice(-TAIL_LEN);
 
+    // backing store at device resolution; drawing stays in logical W x H units
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    if (canvas.width !== Math.round(W * dpr)) {
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+    }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
     const fs = 14 * k;
     g.font = `${fs}px sans-serif`;
@@ -302,7 +315,7 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regi
       g.arc(px, py, DOT_R * 2, 0, Math.PI * 2);
       g.fill();
       g.globalAlpha = ok ? 1 : 0.5;
-      g.fillStyle = "#ffffff";
+      g.fillStyle = colors.card; // theme card colour: contrasts with the accent ring in light and dark
       g.beginPath();
       g.arc(px, py, DOT_R, 0, Math.PI * 2);
       g.fill();
@@ -345,6 +358,12 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regi
             {LEGEND[k]()}
           </span>
         ))}
+        {regions && (
+          <>
+            <span><i className="dashed" style={{ background: "var(--zone-masc)" }} />{t("Dashed box, upper left: high pitch, dark sound")}</span>
+            <span><i className="dashed" style={{ background: "var(--zone-fem)" }} />{t("Dashed box, lower right: low pitch, very bright sound")}</span>
+          </>
+        )}
       </p>
     )}
     </>

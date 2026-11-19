@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { t } from "../i18n";
 import "./TractDiagram.css";
 
@@ -38,6 +39,7 @@ function Head({ s, cls }: { s: Sketch; cls: string }) {
 }
 
 export function TractDiagram() {
+  const descId = useId();
   const dark = t("Dark: long vocal tract, larynx low, lips rounded");
   const bright = t("Bright: short vocal tract, larynx a little higher, tongue forward, lips spread");
   return (
@@ -45,9 +47,9 @@ export function TractDiagram() {
       className="tract"
       role="img"
       aria-label={t("Side-view sketches of the head and vocal tract for a dark and a bright sound")}
-      aria-describedby="tract-desc"
+      aria-describedby={descId}
     >
-      <p id="tract-desc" className="tract-sr">
+      <p id={descId} className="tract-sr">
         {t("Two head profiles with the vocal tract highlighted as a tube from the larynx to the lips. In the dark sound the tube is longer. In the bright sound it is shorter.")} {dark} {bright}
       </p>
       <div className="tract-row" aria-hidden="true">

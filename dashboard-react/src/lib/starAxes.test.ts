@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { norm, starAxes, type StarValues } from "./starAxes";
+import { availableRuns, norm, starAxes, type StarValues } from "./starAxes";
 import type { ReferenceVoice } from "../types";
 
 const none: StarValues = { pitch: null, f2: null, weight: null, hnr: null, jitter: null, melody: null, landed: null };
@@ -49,4 +49,11 @@ test("reference means per gender; null for melody and phrase endings", () => {
   expect(a.melody.women).toBeNull();
   expect(a.landed.men).toBeNull();
   expect(by(none, [ref("f", 200, 1500, 5, 10, 1)]).pitch.men).toBeNull();
+});
+
+test("availableRuns: closed when complete, open runs split at gaps (also across the wrap)", () => {
+  expect(availableRuns([1, 2, 3])).toEqual({ runs: [[0, 1, 2]], closed: true });
+  expect(availableRuns([1, 2, 3, 4, null, null])).toEqual({ runs: [[0, 1, 2, 3]], closed: false });
+  expect(availableRuns([1, null, 2, 3, null, 4])).toEqual({ runs: [[2, 3], [5, 0]], closed: false });
+  expect(availableRuns([null, null])).toEqual({ runs: [], closed: false });
 });

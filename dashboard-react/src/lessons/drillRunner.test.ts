@@ -107,6 +107,30 @@ describe("feed", () => {
   });
 });
 
+describe("robustness", () => {
+  it("a clock that goes backwards restarts the hold instead of continuing it", () => {
+    let s = run(S, 1, initialDrill, every(1000, 1500, dark));
+    expect(s.heldMs).toBe(500);
+    s = feed(S, 1, s, dark, 100);
+    expect(s.heldMs).toBe(0);
+    s = feed(S, 1, s, dark, 150);
+    expect(s.heldMs).toBe(50);
+  });
+  const P: DrillStep[] = [{ instruction: "p", holdPitch: true, holdMs: 2000 }];
+  it("anchor is the median of the first 5 good samples", () => {
+    const hzs = [200, 204, 198, 202, 206, 300]; // later samples never move it
+    const s = run(P, 1, initialDrill, hzs.map((hz, i): [number, Sample] => [i * 50, { hz, x: null }]));
+    expect(s.anchorHz).toBe(202);
+    expect(s.anchorSamples).toHaveLength(5);
+  });
+  it("an outlier first sample does not mis-anchor the step", () => {
+    const hzs = [400, ...Array(12).fill(200)];
+    const s = run(P, 1, initialDrill, hzs.map((hz, i): [number, Sample] => [i * 50, { hz, x: null }]));
+    expect(s.anchorHz).toBeCloseTo(200, 5);
+    expect(s.heldMs).toBeGreaterThan(0);
+  });
+});
+
 describe("darkBright in simulation", () => {
   it("the alternate scenario completes the drill within 30 s", () => {
     const d = drillSteps("darkBright")!;
