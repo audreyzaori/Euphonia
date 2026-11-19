@@ -1,0 +1,39 @@
+import { logFraction } from "./livePitch";
+
+export interface MapGoal {
+  pitchBand?: [number, number];
+  xBand?: [number, number];
+  capHz?: number;
+}
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
+/** x 0..1 left to right; high pitch at the top; log pitch scale; clamped to the canvas. */
+export function mapPoint(
+  hz: number,
+  x: number,
+  range: [number, number],
+  w: number,
+  h: number,
+): { px: number; py: number } {
+  return {
+    px: clamp01(x) * w,
+    py: h - clamp01(logFraction(hz, range[0], range[1])) * h,
+  };
+}
+
+export function overCap(hz: number | null, goal: MapGoal | undefined): boolean {
+  return hz !== null && goal?.capHz !== undefined && hz > goal.capHz;
+}
+
+/** True with no goal; a reading that a constraint needs but is missing counts as outside. */
+export function inGoal(hz: number | null, x: number | null, goal: MapGoal | undefined): boolean {
+  if (!goal) return true;
+  const { pitchBand, xBand, capHz } = goal;
+  if ((pitchBand || capHz !== undefined) && hz === null) return false;
+  if (xBand && x === null) return false;
+  if (overCap(hz, goal)) return false;
+  if (pitchBand && (hz! < pitchBand[0] || hz! > pitchBand[1])) return false;
+  if (xBand && (x! < xBand[0] || x! > xBand[1])) return false;
+  return true;
+}
