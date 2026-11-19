@@ -36,6 +36,12 @@ jobs:
           node scripts/test_vc_parse.js
           node --experimental-strip-types scripts/test_file_name.mjs
 
+      - name: Test JSON store, process time limits, ffmpeg guard
+        run: |
+          node scripts/test_json_store.js
+          node scripts/test_spawn_timeout.js
+          node scripts/test_check_ffmpeg.js
+
       - name: Test theme tokens (parity + contrast)
         run: node scripts/test_theme_tokens.js
 

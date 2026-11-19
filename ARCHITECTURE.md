@@ -498,6 +498,12 @@ electron/src/paths.ts       getUserDataRoot()/getAudioDir()/getAnalysisDir()/
 electron/src/sidecar.ts     spawns analyze.py: `uv run analyze.py` in dev,
                              the PyInstaller-frozen `resources/sidecar/analyze.exe`
                              when packaged (branches on app.isPackaged).
+electron/src/jsonStore.ts   sessions/targets JSON store (no electron import, takes its
+                             folder): atomic writes, validated listings, safe deletes.
+electron/src/spawnWithTimeout.ts  runs the sidecar with a time limit and kills the whole
+                             process tree on timeout and on quit. Limits: 120 s for
+                             vc commands, 90 s per ffmpeg conversion (in analyze.py),
+                             300 s for legacy speech analysis.
 electron/src/settings.ts    Gemini API key storage via Electron's safeStorage
                              (OS-level encryption — DPAPI on Windows). No electron-
                              store/keytar dependency.
@@ -628,9 +634,10 @@ See the root `README.md`'s "Building the desktop app" section for the exact
 commands. In short: `dashboard-react` build → `uv run scripts/build_sidecar.py`
 (produces `dist-sidecar/analyze.exe`, gitignored) → use the static ffmpeg binary at
 `electron/resources/ffmpeg/ffmpeg.exe` (committed with Git LFS; ffmpeg 9.0.2 essentials from gyan.dev) → `electron` build → `electron-builder`.
-`dist-sidecar/`, `electron/resources/ffmpeg/`, and `electron/release/` are all
-gitignored build output; only `electron/resources/licenses/` and
-`electron/resources/icon.ico` are real, committed assets.
+`dist-sidecar/` and `electron/release/` are gitignored build output;
+`electron/resources/ffmpeg/ffmpeg.exe` is committed via Git LFS (packaging fails
+fast on an LFS pointer file), as are `electron/resources/licenses/` and
+`electron/resources/icon.ico`.
 
 **CI**: `.github/workflows/ci.yml` runs on every push/PR to `main` — builds both
 npm packages and runs the regression scripts above (`test_protocol_paths.js`,
@@ -804,8 +811,8 @@ load re-downloads Pyodide + the wheel (~28MB) each time a cache is cleared.
 - `electron/` — the desktop app. `src/` (see "Desktop app (Electron)" above for what
   each file does), `electron-builder.yml` (packaging config, incl. `publish`/
   `nsis.artifactName` for `electron-updater`), `resources/icon.ico` +
-  `resources/licenses/` (real, committed assets), `resources/ffmpeg/` (gitignored,
-  fetched manually — see the source URL comment in `electron-builder.yml`).
+  `resources/licenses/` (real, committed assets), `resources/ffmpeg/ffmpeg.exe` (committed
+  via Git LFS; packaging fails fast on a pointer file — see the source URL comment in `electron-builder.yml`).
 - `scripts/` — `build_sidecar.py` (freezes `analyze.py` via PyInstaller, incl. `vc_analysis`),
   `smoke_sidecar.py` (runs the frozen exe on every command; `uv run scripts/smoke_sidecar.py`),
   `test_vc_parse.js` + `test_file_name.mjs` (Voice Coach arg-validation and file-name checks),

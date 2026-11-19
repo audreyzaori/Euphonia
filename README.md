@@ -123,6 +123,7 @@ Tests:
 uv run pytest
 cd dashboard-react && npm test
 node scripts/test_protocol_paths.js && node scripts/test_theme_tokens.js && node scripts/test_vc_parse.js
+node scripts/test_json_store.js && node scripts/test_spawn_timeout.js && node scripts/test_check_ffmpeg.js   # need `cd electron && npm run build` first
 node --experimental-strip-types scripts/test_file_name.mjs   # Node >= 22.18 runs it without the flag
 uv run scripts/build_sidecar.py && uv run scripts/smoke_sidecar.py   # frozen sidecar check
 ```

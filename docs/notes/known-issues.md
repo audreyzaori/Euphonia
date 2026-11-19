@@ -5,11 +5,9 @@ Deferred minor findings from per-task reviews, kept so they are not lost. Each l
 -   Parked observation: F3 measured ~2139 vs 2600 requested on synthetic vowel (F1 730 vs 700 ok) — F3 unreliable.
 - Task 5: minor (deferred): F3 shown as firm number in ReferenceImport.tsx:140-141 (measured 18% low) — drop or label rough
 - Task 5: minor (deferred): target p10-p90 "range" vs take min-max "range" same label, ReferenceImport.tsx:203/211
-- Task 5: minor (deferred): ffmpeg-missing error cryptic (reference.py to_wav_mono FileNotFoundError) -> friendly message
+- Task 5: minor (deferred): the legacy analyze.py path never deletes its converted temp wav on success (the vc commands do, via wav_for)
 - Task 5: minor (deferred): cli.py KeyError for unknown command gives {"error":"'match'"}; use COMMANDS.get (Tasks 6/7 fill the dict)
 - Task 5: minor (deferred): argparse --help/errors bypass JSON contract (cli.py)
-- Task 5: minor (deferred): one corrupt target .json hides all targets (ipcHandlers.ts vc:listTargets)
-- Task 5: minor (deferred): to_wav_mono temp dir never deleted (copies analyze.py leak)
 - Task 5: minor (deferred): test_reference.py runs "analyze.py" relative to cwd; hand-split path; test_vc_parse.js needs prior electron build
 - Task 7: minor (deferred): vc:setTake payload unbounded (cap ~50MB)
 - Task 7: minor (deferred): take temp file survives if buildVcArgs throws or no run follows setTake
@@ -46,9 +44,8 @@ Deferred minor findings from per-task reviews, kept so they are not lost. Each l
 - Singing trend mixes exact and own-key modes.
 - Session `date` only type-checked.
 - Non-integer/negative counts accepted in saved sessions.
-- `readJsonDir` throws ENOTDIR if the sessions path is a file.
 - No rate bound on `vc:saveSession`.
 - Orphan clips: if a copied reference clip cannot be removed on delete (for example it is still playing and Windows holds it), it stays in the user-data targets folder with no way to remove it from the app. A playing reference is only paused when the target becomes busy, not when Delete is pressed on an idle target.
 - Even-count singing takes (like the 8-note scale) use `median_low` for the key estimate: that fixes the +/-600-cent boundary case, but it biases the estimate slightly flat, so a borderline sharp note (about +45 cents) can flip to a miss. A better estimate exists (`t0 = median_low(errs); t = t0 + median(fold(e - t0))`) but it changes the two-note edge case; owner trade-off.
 - Pausing a pending reference `play()` (double click, or Practice pressed while it loads) shows a spurious "Couldn't play the reference" message (AbortError should be ignored); the Hear button is not disabled during recording, so the reference can bleed into a take on speakers.
-- Noise gate: hum louder than about 20 dB below the singing is still treated as voice (the take's onset and vocal range can be wrong; use a quieter room or a closer mic); a sung note more than 20 dB below the loudest is ignored.
+- Noise gate: hum louder than about 20 dB below the singing is still treated as voice (the take's onset and vocal range can be wrong; use a quieter room or a closer mic); a sung note more than 20 dB below the reference level (90th percentile of voiced-frame intensities) is ignored. The gate applies to singing and range takes only; match takes and reference clips are not gated.

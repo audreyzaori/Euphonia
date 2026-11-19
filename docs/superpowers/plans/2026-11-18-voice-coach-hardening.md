@@ -14,9 +14,9 @@
 
 - The renderer never supplies a filesystem path or a flag outside the allow-list (`electron/src/vcParse.ts`, `ipcHandlers.ts`); main assigns session `id` and `date`.
 - Pitch ceiling for takes stays 1100 Hz; hit tolerance stays 50 cents; sessions hold numbers and a short label only.
-- Timeouts: 120 s for `vc:run` commands and each ffmpeg conversion; 300 s for the legacy speech-recording analysis.
+- Timeouts: 120 s for `vc:run` commands, 90 s for each ffmpeg conversion; 300 s for the legacy speech-recording analysis.
 - Reference label: 1..80 characters after trim; the Python file-name slug is cut to 40 characters.
-- Noise gate for singing takes: 20 dB under the take's loudest frame; default `None` for every other caller.
+- Noise gate for singing and range takes: 20 dB under the reference level (90th percentile of voiced-frame intensities); match takes and reference clips are not gated; default `None` for every other caller.
 - No force-push, history rewrite, or repo setting change without the owner's explicit confirmation.
 - GPL-3.0-or-later; Windows desktop; offline; compass-not-verdict tone; no hard-coded colors; no audio committed.
 - Existing tests keep passing; the legacy CLI (`analyze.py <audio> --label ...`) keeps working.
@@ -66,7 +66,7 @@ Source: the Brain notes. Rule: delegate to the free models (MCP `delegar`, tool 
 - Modify: `electron/src/sidecar.ts` (use the helper in `runAnalyze` and `runVcCommand`; kill children on quit), `analyze.py` (`to_wav_mono` timeout), `vc_analysis/pitch.py` (readable message), `tests/test_pitch.py`
 
 **Interfaces:**
-- Produces: `spawnWithTimeout(cmd: string, args: string[], opts: SpawnOptions, timeoutMs: number): Promise<{ stdout: string; stderr: string; code: number | null }>` (rejects `Error("timed out after <N> s")` after killing the whole process tree; settles exactly once; tracks live children); `killAllChildren(): void`; Python constant `FFMPEG_TIMEOUT_S = 120.0` in `analyze.py` and `to_wav_mono(src)` raising `TimeoutError("ffmpeg took too long converting this file - try a shorter or wav file")` after cleaning its temp folder.
+- Produces: `spawnWithTimeout(cmd: string, args: string[], opts: SpawnOptions, timeoutMs: number): Promise<{ stdout: string; stderr: string; code: number | null }>` (rejects `Error("analysis timed out after <N> s - try a shorter clip")` after killing the whole process tree; settles exactly once; tracks live children); `killAllChildren(): void`; Python constant `FFMPEG_TIMEOUT_S = 90.0` in `analyze.py` and `to_wav_mono(src)` raising `TimeoutError("ffmpeg took too long converting this file (over 90 s) - try a shorter clip or a wav file")` after cleaning its temp folder.
 - Consumes: `parseVcOutput(stdout, code, stderr)` from `vcParse.ts`; `wav_for` from `vc_analysis/pitch.py`.
 
 - [ ] **Step 1: Write failing tests.** `scripts/test_spawn_timeout.js` (after `cd electron && npm run build`): (a) spawning `node -e "setTimeout(()=>{},60000)"` with `timeoutMs=300` rejects with a message containing `timed out` within 3 s and the pid is gone afterwards (`process.kill(pid, 0)` throws); (b) a child that prints `ok` and exits 0 resolves `{stdout: "ok\n", code: 0}` and is not killed; (c) a child that exits 0 at about the same time as the timeout (timeout 200 ms, child sleeps 200 ms) settles once, either way, with no unhandled rejection (listen to `process.on("unhandledRejection")` and fail the script if it fires); (d) `killAllChildren()` ends a still-running child. In `tests/test_pitch.py` add `test_ffmpeg_timeout_is_readable_and_cleans_up`: monkeypatch `subprocess.run` in `analyze` to raise `subprocess.TimeoutExpired`, call `to_wav_mono` on a dummy non-wav file, assert `TimeoutError` with "ffmpeg took too long" and that the temp folder it created is gone (monkeypatch `tempfile.mkdtemp` to record the folder).
@@ -97,12 +97,12 @@ Source: the Brain notes. Rule: delegate to the free models (MCP `delegar`, tool 
 - Test: `tests/test_pitch.py`, `tests/test_singing.py`
 
 **Interfaces:**
-- Produces: `extract_f0(path: str, floor: float = 75.0, ceiling: float = 1100.0, min_db_below_peak: float | None = None) -> F0Track` (when set, frames whose intensity is more than that many dB below the loudest frame become `None`); `ONSET_MIN_RUN = 5` in `singing.py` and `align_notes` using the first run of at least `ONSET_MIN_RUN` consecutive voiced frames as the onset (no such run: return the notes unchanged).
+- Produces: `extract_f0(path: str, floor: float = 75.0, ceiling: float = 1100.0, min_db_below_peak: float | None = None) -> F0Track` (when set, frames whose intensity is more than that many dB below the 90th-percentile voiced-frame level become `None`); `ONSET_MIN_RUN = 5` in `singing.py` and `align_notes` using the first run of at least `ONSET_MIN_RUN` consecutive voiced frames as the onset (no such run: return the notes unchanged).
 - Consumes: `F0Track`, `Note`, `make_tone`.
 
 - [ ] **Step 1: Write failing tests.** `tests/test_pitch.py`: a wav of 1 s of a quiet 100 Hz tone (amplitude 0.01) followed by 1 s of a loud 220 Hz tone (amplitude 0.5), built with numpy and the `wave` module: with `min_db_below_peak=20` every frame in the first second is `None` and the median voiced Hz of the second second is within 3 Hz of 220; with the default `None` some first-second frames are voiced (proves the default is unchanged). A silent wav and a hum-only wav (only the quiet 100 Hz tone): `extract_f0(..., min_db_below_peak=20.0)` returns without error on both, and the CLI `range` handler on the silent wav returns the existing "No voiced sound found in this take." error JSON with exit code 1. `tests/test_singing.py`: a track with one isolated voiced frame at t=0.1 and a run of voiced frames starting at t=1.0: `align_notes` shifts the first note to 1.0, not 0.1; a track whose longest voiced run is 3 frames leaves the notes unchanged; existing alignment tests still pass.
 - [ ] **Step 2:** Run `uv run pytest tests/test_pitch.py tests/test_singing.py -v`. Expected: FAIL.
-- [ ] **Step 3: Implement** the gate in `extract_f0` with Praat's intensity (`sound.to_intensity()` interpolated at the pitch frame times; Praat's `Get value at time`), `ONSET_MIN_RUN` in `align_notes`, and pass `min_db_below_peak=20.0` from `_take_track` in `cli.py` (so `sing`, `range` and `match` takes use it; `reference` clips do not).
+- [ ] **Step 3: Implement** the gate in `extract_f0` with Praat's intensity (`sound.to_intensity()` interpolated at the pitch frame times; Praat's `Get value at time`), `ONSET_MIN_RUN` in `align_notes`, and pass `min_db_below_peak=20.0` from `_take_track` in `cli.py` (passed for `sing` and `range` only; `match` takes and `reference` clips are not gated).
 - [ ] **Step 4:** Run `uv run pytest`, rebuild the sidecar (`uv run scripts/build_sidecar.py`), extend `scripts/smoke_sidecar.py` with the hum-then-sing wav (`sing` hits the first note, `range` high end within 10% of 220 and low end not near 100) and run `uv run scripts/smoke_sidecar.py`. Expected: PASS.
 - [ ] **Step 5:** Commit: `git commit -m "fix: ignore background hum and clicks when scoring singing takes"`.
 

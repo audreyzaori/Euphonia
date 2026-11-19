@@ -51,7 +51,7 @@ Run subagent-driven: one implementer subagent per task, then a task review. Each
 **Interfaces:**
 - Produces: the repo layout every later task builds on; a go/no-go decision.
 
-- [ ] **Step 1:** In `e:\QuantumWolf\Voice-Coach`, `git init`, add remote `upstream` = `https://github.com/Yuuzulight/Euphonia.git`, fetch, and check out `upstream/main` as branch `main` (existing `docs/` and `CLAUDE.md` must survive; stop and resolve if checkout refuses).
+- [ ] **Step 1:** In the project folder, `git init`, add remote `upstream` = `https://github.com/Yuuzulight/Euphonia.git`, fetch, and check out `upstream/main` as branch `main` (existing `docs/` and `CLAUDE.md` must survive; stop and resolve if checkout refuses).
 - [ ] **Step 2:** Build and run the desktop app in dev per upstream README ("Building the desktop app"): `uv sync`, `cd dashboard-react && npm install && npm run build`, then run Electron. Expected: app opens; record 10 s, analysis appears.
 - [ ] **Step 3:** Run every existing test/audit script under `scripts/` and `uv run pytest` if present. Record which pass.
 - [ ] **Step 4:** Read `analyze.py`, `electron/src/` (IPC and sidecar call pattern), `dashboard-react/src/metrics.ts`, `types.ts`. Write `docs/notes/euphonia-review.md`: how the sidecar is called, where pitch and formants are computed, what the pitch floor/ceiling are, quality concerns, and a **go / no-go**. No-go means stop and write a replacement plan using approach 2 in the spec.
