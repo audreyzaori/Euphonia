@@ -11,7 +11,6 @@ assert.deepStrictEqual(parseEnv("A=1\r\nB=2\r\n"), { A: "1", B: "2" });
 assert.deepStrictEqual(parseEnv("export K = v \n"), { K: "v" });
 assert.strictEqual(parseEnv("OTHER=1\n").GEMINI_API_KEY, undefined);
 assert.deepStrictEqual(parseEnv("GEMINI_API_KEY=\n"), { GEMINI_API_KEY: "" });
-assert.deepStrictEqual(parseEnv("﻿GEMINI_API_KEY=abc
-"), { GEMINI_API_KEY: "abc" }); // BOM from Notepad
+assert.deepStrictEqual(parseEnv("\uFEFFGEMINI_API_KEY=abc\r\n"), { GEMINI_API_KEY: "abc" }); // BOM from Notepad
 assert.deepStrictEqual(parseEnv(""), {});
 console.log("env file tests passed");
