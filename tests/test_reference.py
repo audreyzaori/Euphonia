@@ -54,6 +54,20 @@ def test_reference_handler_accepts_dash_label(tmp_path):
     assert _reference([p, "--label=-x", "--store-dir", str(store)])["label"] == "-x"
 
 
+def test_reference_handler_writes_atomically(tmp_path):
+    from vc_analysis.cli import _reference
+    p = str(tmp_path / "clip.wav")
+    make_vowel(p, 180, (700, 1200, 2600), secs=1.5)
+    store = tmp_path / "store"
+    store.mkdir()
+    # a stale temp from a crashed run must not break the write
+    probe = _reference([p, "--label", "x", "--store-dir", str(store)])
+    (store / f"{probe['id']}.json.tmp").write_text("stale")
+    out = _reference([p, "--label", "x", "--store-dir", str(store)])
+    assert json.loads((store / f"{out['id']}.json").read_text())["id"] == out["id"]
+    assert not list(store.glob("*.tmp"))
+
+
 @pytest.mark.parametrize("kind", ["silence", "short", "noise"])
 def test_no_voiced_speech_raises(tmp_path, kind):
     p = str(tmp_path / "x.wav")

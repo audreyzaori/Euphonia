@@ -1,6 +1,7 @@
 """Commands dispatched from analyze.py: each prints one JSON object on stdout."""
 import argparse
 import json
+import os
 from pathlib import Path
 
 import analyze
@@ -17,7 +18,10 @@ def _reference(argv: list[str]) -> dict:
     ap.add_argument("--store-dir", required=True)
     a = ap.parse_args(argv)
     target = build_reference(a.path, a.label, a.store_dir)
-    (Path(a.store_dir) / f"{target.id}.json").write_text(json.dumps(target.to_dict()))
+    final = Path(a.store_dir) / f"{target.id}.json"
+    tmp = final.with_name(final.name + ".tmp")  # a crash mid-write must not leave a truncated target
+    tmp.write_text(json.dumps(target.to_dict()))
+    os.replace(tmp, final)
     return target.to_dict()
 
 
