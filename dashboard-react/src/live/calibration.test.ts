@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { distanceCue, loadCalibration, medianOf, normalizeX, saveCalibration } from "./calibration";
+import { distanceCue, loadCalibration, medianOf, normalizeX, saveCalibration, validEdges } from "./calibration";
 
 const DEFAULTS = { refLevelDb: null, edges: null };
 const g = globalThis as { localStorage?: unknown };
@@ -68,5 +68,17 @@ describe("load/save", () => {
     stub({ getItem: boom, setItem: boom });
     expect(loadCalibration()).toEqual(DEFAULTS);
     expect(() => saveCalibration(DEFAULTS)).not.toThrow();
+  });
+});
+
+describe("validEdges", () => {
+  it("needs a finite span of at least MIN_EDGE_SPAN", () => {
+    expect(validEdges(10, 20)).toBe(true);
+    expect(validEdges(10, 15)).toBe(true);
+    expect(validEdges(10, 14.9)).toBe(false);
+    expect(validEdges(10, 10)).toBe(false);
+    expect(validEdges(20, 10)).toBe(false);
+    expect(validEdges(NaN, 10)).toBe(false);
+    expect(validEdges(0, Infinity)).toBe(false);
   });
 });

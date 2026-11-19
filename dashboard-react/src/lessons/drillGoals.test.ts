@@ -10,4 +10,5 @@ test("resonanceHold", () =>
     xOnly: false,
   }));
 test("whisperSiren", () => expect(drillGoal("whisperSiren")).toEqual({ goal: { xBand: [0, 1] }, xOnly: true }));
-test("intonation", () => expect(drillGoal("intonation")).toEqual({ goal: { pitchBand: PITCH_BAND_HZ }, xOnly: false }));
+test("intonation", () =>
+  expect(drillGoal("intonation")).toEqual({ goal: { pitchBand: PITCH_BAND_HZ, capHz: 349.2 }, xOnly: false }));

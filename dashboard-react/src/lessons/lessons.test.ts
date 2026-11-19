@@ -20,6 +20,9 @@ describe("lesson data", () => {
   it("never mentions swallow", () => {
     expect(JSON.stringify(LESSONS).toLowerCase()).not.toContain("swallow");
   });
+  it("lessons 2,3,4,6 carry the safety text", () => {
+    for (const l of LESSONS.filter((x) => x.drill)) expect(l.safety).toBeTruthy();
+  });
   it("pitch band is F3-F4", () => {
     expect(PITCH_BAND_HZ).toEqual([174.6, 349.2]);
   });

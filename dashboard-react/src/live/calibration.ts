@@ -5,6 +5,8 @@ export type DistanceCue = "unset" | "close" | "good" | "far";
 
 export const GOOD_WINDOW_DB = 6;
 export const LEVEL_GATE_DB = -50;
+// Dark and bright must differ by at least this much, or pitch alone would swing the dot sideways.
+export const MIN_EDGE_SPAN = 5;
 const KEY = "vc:calibration";
 const EMPTY = (): Calibration => ({ refLevelDb: null, edges: null });
 
@@ -13,6 +15,10 @@ export function distanceCue(levelDb: number, refDb: number | null): DistanceCue 
   if (levelDb > refDb + GOOD_WINDOW_DB) return "close";
   if (levelDb < refDb - GOOD_WINDOW_DB) return "far";
   return "good";
+}
+
+export function validEdges(dark: number, bright: number): boolean {
+  return Number.isFinite(dark) && Number.isFinite(bright) && bright - dark >= MIN_EDGE_SPAN;
 }
 
 export function normalizeX(raw: number, edges: Edges): number {

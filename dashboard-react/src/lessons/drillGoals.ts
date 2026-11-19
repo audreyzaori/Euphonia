@@ -12,6 +12,6 @@ export function drillGoal(kind: DrillKind): { goal: MapGoal; xOnly: boolean } {
     case "whisperSiren":
       return { goal: { xBand: [0, 1] }, xOnly: true };
     case "intonation":
-      return { goal: { pitchBand: PITCH_BAND_HZ }, xOnly: false };
+      return { goal: { pitchBand: PITCH_BAND_HZ, capHz: CAP_HZ }, xOnly: false };
   }
 }

@@ -76,6 +76,7 @@ export const LESSONS: Lesson[] = [
     links: [GUIDE, SELENE_GUIDE],
     routine: "Read a sentence with deliberate rises and falls, then check the pitch trace for the range you used.",
     drill: "intonation",
+    safety: SAFETY,
   },
   {
     id: 7, level: 3, title: "Articulation", difficulty: "medium",

@@ -556,7 +556,7 @@ function TodayTab({ onOpenLesson, onListen }: { onOpenLesson: (id: number) => vo
         <p>{lesson.summary.split(/(?<=\.)\s/)[0]}</p>
         <div className="today-actions">
           <button className="today-btn" onClick={() => onOpenLesson(lesson.id)}>Open lesson</button>
-          <button className="today-btn" onClick={onListen}>Start listening</button>
+          <button className="today-btn" onClick={onListen}>Go to Live</button>
         </div>
         <p className="cap">Live listens without saving anything; Takes records a take for analysis.</p>
       </div>

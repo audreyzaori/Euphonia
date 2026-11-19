@@ -58,7 +58,7 @@ function LessonCard(props: {
         <button
           className="lesson-toggle"
           aria-expanded={open}
-          aria-controls={`lesson-${l.id}`}
+          aria-controls={open ? `lesson-${l.id}` : undefined}
           onClick={onToggleOpen}
         >
           {l.title} <span className="cap">· {l.difficulty}</span>

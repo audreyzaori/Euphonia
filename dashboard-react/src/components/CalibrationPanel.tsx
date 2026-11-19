@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { LEVEL_GATE_DB, medianOf, saveCalibration, type Calibration } from "../live/calibration";
+import { LEVEL_GATE_DB, medianOf, saveCalibration, validEdges, type Calibration } from "../live/calibration";
 import type { LivePitch } from "../live/livePitch";
 
 type Step = "dist" | "dark" | "bright";
@@ -76,7 +76,9 @@ export function CalibrationPanel(props: {
       darkMedian.current = med;
       begin("bright");
     } else {
-      commit({ ...calibration, edges: { dark: darkMedian.current ?? med, bright: med } });
+      const dark = darkMedian.current ?? med;
+      if (validEdges(dark, med)) commit({ ...calibration, edges: { dark, bright: med } });
+      else setNote("Dark and bright sounded too similar. Try a bigger difference: a darker, deeper vowel, then a brighter one.");
       setStep(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

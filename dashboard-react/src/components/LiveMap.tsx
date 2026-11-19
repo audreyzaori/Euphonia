@@ -56,8 +56,8 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion }: Li
     };
 
     // tail history: only while a point is shown, and never under reduced motion
-    if (x === null || hz === null || reducedMotion) tail.current = [];
-    else tail.current = [...tail.current, { hz, x }].slice(-TAIL_LEN);
+    if (x === null || (hz === null && !xOnly) || reducedMotion) tail.current = [];
+    else tail.current = [...tail.current, { hz: hz ?? rng[0], x }].slice(-TAIL_LEN);
 
     g.clearRect(0, 0, W, H);
     const fs = 14 * k;

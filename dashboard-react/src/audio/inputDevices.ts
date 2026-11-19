@@ -1,4 +1,4 @@
-export const DEVICE_KEY = "vc:inputDevice"; // LiveView reads the same key
+export const DEVICE_KEY = "vc:inputDevice"; // LiveScreen reads the same key
 
 export type InputDevice = { deviceId: string; label: string };
 
