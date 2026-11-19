@@ -87,3 +87,24 @@ Owner approved the design above and asked for the GUI to be "more ordered and ea
 | Settings | the gear opens this tab instead of a modal | Microphone (device, mic distance, calibration), Gemini key, Appearance (theme), Data (export, delete), Help (cheat sheet) |
 
 Rules: every tab starts with a title and one plain sentence saying what it is for; sub-section choice is remembered per tab (try/catch storage); the recording tab lock applies while Practice records; existing components move without behaviour changes; the theme toggle stays in the header. Settings becomes a tab, but the onboarding/first-run content keeps working.
+
+## Addendum (2026-11-19): template visuals and guided dark/bright drills
+Owner: "add that kind of exercise and the visualization the template had". Three parts, in order.
+
+### A. Map in the template's style (+ simulator)
+- `LiveMap` draws: faint 10x8 grid; centred cross axes with arrow heads; a soft blue radial gradient lower-left (dark, low) and pink/lavender upper-right (bright, high) as ambient background (theme colours, low opacity); axis words as now; optional faint dashed "coaching regions" (prop `regions`, only shown when calibrated): upper-left "High pitch, dark sound" and lower-right "Low pitch, very bright sound", each with a short gentle label, never the words error or wrong; fading trail of about 38 recent points; dot with a soft halo, white core and accent ring (about twice today's radius). Reduced motion: no trail, no halo animation. All text via `t()`; colours from `useThemeColors()`.
+- `live/simulator.ts`: `simulate(scenario, tSec) -> { hz: number | null; x: number | null; levelDb: number }`, deterministic. Scenarios: `target` (pitch about 210 Hz, x about 0.7), `hollow` (high pitch, dark), `pressed` (low pitch, very bright), `heavy` (low, dark), `alternate` (holds about 200 Hz while x moves smoothly between 0.2 and 0.8 every 4 s), `silence`.
+- Live screen: a "Simulate voice" toggle with a scenario select, clearly labelled "Simulation" while active; when on, the hook readings are replaced by the simulator and the microphone is not opened. Used for demos and screenshots.
+
+### B. Guided drills (pure runner + panel)
+- `lessons/drillRunner.ts` (pure, tested): a drill is an ordered list of steps; each step has an instruction (English, shown through `t()`), a goal `{ pitchBand?, xBand?, holdPitch? }` and `holdMs`; the drill repeats for `rounds`. `feed(steps, rounds, state, { hz, x }, nowMs) -> state` accumulates hold time while the sample meets the goal (x inside `xBand`; hz inside `pitchBand`; with `holdPitch` the pitch must stay within 1 semitone of the pitch at the start of the round); brief dropouts up to 300 ms do not reset the hold; meeting `holdMs` advances to the next step; after the last step the round counter increases; after the last round the drill is done. A hold timer step never counts when `x` or `hz` is null.
+- Drills (replace the single-goal ones where listed): `darkBright` (lesson 4): step 1 "Hold one comfortable note and say a dark ooo" goal xBand [0, 0.35], hold 2000 ms; step 2 "Keep the same note and move to a bright eee" xBand [0.65, 1], holdPitch, hold 2000 ms; 3 rounds. `pitchSteps` (lesson 3): "Hold a note inside the F3 to F4 band" pitchBand 174.6 to 349.2 Hz, hold 3000 ms, 3 rounds, cap warning as today. `whisperSlide` (lesson 2, x only): "Whisper uh (dark)" xBand [0, 0.35], then "Slide to eh (bright)" xBand [0.65, 1], hold 1500 ms, 3 rounds. Lesson 6 keeps its current drill.
+- `DrillPanel` (above the map in a lesson's Try it): current instruction, step markers, "Round n of N", a progress bar for the hold, done state ("Nicely done. Rest your voice for a moment.") with a Restart button; the map highlights the current step's goal region. Uncalibrated: a caption says the dark/bright positions are rough until calibrated.
+- Rest and safety lines stay as they are.
+
+### C. Why it moves: tract diagram
+- Static labelled SVG `TractDiagram` (not driven by measurements): two side-view sketches, "Dark: long vocal tract, larynx low, lips rounded" and "Bright: short vocal tract, larynx a little higher, tongue forward, lips spread", with an arrow between them. Shown in lessons 2 and 4 ("Hear it"). Theme colours; accessible name and description; all text via `t()`.
+- Lesson 4 text gains the four-step recipe (same note, dark ooo, bright eee, alternate) and lesson 2 keeps the whisper slide.
+
+### Not in this addendum
+Typical-voice F2 zones, the calibration wizard and the new navigation (still planned in the step 2 plan).
