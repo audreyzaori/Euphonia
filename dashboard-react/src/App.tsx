@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import { AppTabs } from "./components/AppTabs";
+import { parseTab, type TabId } from "./lib/tabs";
+import { nextLesson, loadDone } from "./lessons/lessons";
 import { setActive } from "./audio/activeSet";
 import type { Recording, ReferenceVoice } from "./types";
 import {
@@ -65,6 +68,13 @@ export function App() {
     null,
   );
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [tab, setTab] = useState<TabId>(() => {
+    try {
+      return parseTab(localStorage.getItem("vc:tab"));
+    } catch {
+      return "today";
+    }
+  });
   const [recording, setRecording] = useState(false);
   // ids of the Singing / phrase-match recorders that are recording right now
   const [practiceIds, setPracticeIds] = useState<ReadonlySet<string>>(new Set());
@@ -177,9 +187,6 @@ export function App() {
         )}
       </header>
 
-      <RecordButton onRecorded={refetchRecordings} onRecordingChange={setRecording} />
-      <Teleprompter running={recording || practiceIds.size > 0} />
-
       {error && (
         <div className="empty">
           couldn't load recordings 🌧️
@@ -187,6 +194,22 @@ export function App() {
           {error}
         </div>
       )}
+
+      <AppTabs active={tab} onChange={setTab} />
+      <div className="tab-panel" id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+
+      {tab === "today" && <TodayTab onOpenLesson={() => setTab("lessons")} onListen={() => setTab("live")} />}
+
+      {tab === "live" && <LiveView />}
+
+      {tab === "lessons" && <p className="cap">Guided lessons are coming soon.</p>}
+
+      {tab === "progress" && <Progress refreshKey={refreshKey} />}
+
+      {tab === "takes" && (
+      <>
+      <RecordButton onRecorded={refetchRecordings} onRecordingChange={setRecording} />
+      <Teleprompter running={recording || practiceIds.size > 0} />
 
       {/* recording switcher */}
       {R.length > 1 && (
@@ -383,18 +406,6 @@ export function App() {
         <Singing onRecordingChange={reportPracticing} onSaved={onSaved} />
       </section>
 
-      {/* Saved singing / phrase-match results */}
-      <section>
-        <h2 className="section-title">Progress</h2>
-        <Progress refreshKey={refreshKey} />
-      </section>
-
-      {/* Live pitch */}
-      <section>
-        <h2 className="section-title">Live pitch</h2>
-        <LiveView />
-      </section>
-
       {/* 📈 Trends over time (across all recordings) */}
       <section>
         <h2 className="section-title">
@@ -481,6 +492,9 @@ export function App() {
         </h2>
         <CheatSheet />
       </section>
+      </>
+      )}
+      </div>
 
       <footer>
         made with 🩷 &middot; numbers are a compass, not a judge &middot; your ears
@@ -519,6 +533,25 @@ interface ChartCardProps {
   band?: [number, number];
   bandColor?: string;
   bands?: Zone[];
+}
+
+function TodayTab({ onOpenLesson, onListen }: { onOpenLesson: () => void; onListen: () => void }) {
+  const lesson = nextLesson(loadDone());
+  return (
+    <div className="today">
+      <div className="today-card">
+        <p className="today-kicker">Next lesson</p>
+        <h2>{lesson.title}</h2>
+        <p>{lesson.summary.split(/(?<=\.)\s/)[0]}</p>
+        <button className="today-btn" onClick={onOpenLesson}>Open lesson</button>
+      </div>
+      <div className="today-card">
+        <p className="today-kicker">Practice</p>
+        <button className="today-btn" onClick={onListen}>Start listening</button>
+        <p className="cap">Live listens without saving anything; Takes records a take for analysis.</p>
+      </div>
+    </div>
+  );
 }
 
 function ChartCard({ h, cap, color, data, band, bandColor, bands }: ChartCardProps) {
