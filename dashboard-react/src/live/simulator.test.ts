@@ -35,3 +35,14 @@ describe("simulate", () => {
     expect(r.levelDb).toBeLessThan(-60);
   });
 });
+
+describe("simulate raw and voiced", () => {
+  it("raw maps x onto DEFAULT_EDGES and voiced follows hz", () => {
+    const r = simulate("target", 2);
+    expect(r.raw).toBeCloseTo(-23 + r.x! * 16);
+    expect(r.voiced).toBe(true);
+    const q = simulate("silence", 2);
+    expect(q.raw).toBeNull();
+    expect(q.voiced).toBe(false);
+  });
+});

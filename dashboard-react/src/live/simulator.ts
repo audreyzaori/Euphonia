@@ -1,16 +1,27 @@
 export type Scenario = "target" | "hollow" | "pressed" | "heavy" | "alternate" | "silence";
 export const SCENARIOS: Scenario[] = ["target", "hollow", "pressed", "heavy", "alternate", "silence"];
 
+import { DEFAULT_EDGES } from "./resonance";
+
 export interface SimReading {
   hz: number | null;
   x: number | null;
   levelDb: number;
+  /** resonance on the raw scale, consistent with x under DEFAULT_EDGES */
+  raw: number | null;
+  voiced: boolean;
 }
 
 const wob = (t: number, amp: number) => amp * Math.sin(t * 2.3);
 
 /** Deterministic fake voice for demos and screenshots; no randomness. */
 export function simulate(s: Scenario, tSec: number): SimReading {
+  const r = base(s, tSec);
+  const raw = r.x === null ? null : DEFAULT_EDGES.dark + r.x * (DEFAULT_EDGES.bright - DEFAULT_EDGES.dark);
+  return { ...r, raw, voiced: r.hz !== null };
+}
+
+function base(s: Scenario, tSec: number): Pick<SimReading, "hz" | "x" | "levelDb"> {
   const lvl = -30 + wob(tSec, 2);
   switch (s) {
     case "target":
