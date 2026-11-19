@@ -115,7 +115,7 @@ This fork adds practice tools on top of Euphonia (desktop app only; the browser/
 - **Live pitch/brightness view** while you speak.
 - **Input device picker** in Settings, and a **partial take** is kept if the headset drops out mid-recording.
 
-**ffmpeg is required for recording in the packaged app.** MediaRecorder produces webm, which is converted with a static `ffmpeg.exe` committed at `electron/resources/ffmpeg/ffmpeg.exe` (ffmpeg 9.0.2 essentials build from gyan.dev, stored with Git LFS, so run `git lfs pull` after cloning; its license is next to it). Without it the installer cannot be built and recordings cannot be decoded. WAV input does not need it.
+**ffmpeg is required for recording in the packaged app.** MediaRecorder produces webm, which is converted with a static `ffmpeg.exe` committed at `electron/resources/ffmpeg/ffmpeg.exe` (ffmpeg 9.0.2 essentials build from gyan.dev, stored with Git LFS, so run `git lfs pull` after cloning; its license is next to it). Without it the installer cannot be built and recordings cannot be decoded. WAV input does not need it. Packaging fails fast if `ffmpeg.exe` is a Git LFS pointer or a stub; run `git lfs pull`.
 
 Tests:
 

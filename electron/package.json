@@ -9,7 +9,7 @@
   "scripts": {
     "build": "tsc -b",
     "start": "npm run build && electron .",
-    "dist": "npm run build && electron-builder"
+    "dist": "node ../scripts/check_ffmpeg.mjs && npm run build && electron-builder"
   },
   "devDependencies": {
     "@types/node": "^22.9.0",
