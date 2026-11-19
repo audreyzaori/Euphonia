@@ -76,6 +76,8 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
   const smoothX = useRef<number | null>(null);
   const latestHz = useRef<number | null>(null);
   const mounted = useRef(true);
+  const simRef = useRef(false);
+  simRef.current = sim;
 
   useEffect(() => {
     mounted.current = true;
@@ -100,14 +102,15 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
   useEffect(() => () => stream?.getTracks().forEach((t) => t.stop()), [stream]);
 
   async function start() {
+    if (sim) return; // simulation never opens the microphone
     setMessage(null);
     try {
       // browser processing would distort pitch and brightness
       const s = await navigator.mediaDevices.getUserMedia({
         audio: { ...RAW_AUDIO, deviceId: getSavedDeviceId() ?? undefined },
       });
-      // unmounted while the permission prompt was pending: release the late stream
-      if (!mounted.current) {
+      // unmounted (or simulation switched on) while the permission prompt was pending: release the late stream
+      if (!mounted.current || simRef.current) {
         s.getTracks().forEach((t) => t.stop());
         return;
       }
@@ -148,10 +151,10 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
   drillIn.current = { hz, x };
   // feed the drill at the data rate; the ref carries the latest reading
   useEffect(() => {
-    if (!steps) return;
+    if (!steps || drill.done) return; // no timer when there is no drill or it is finished
     const id = setInterval(() => setDrill((d) => feed(steps, rounds, d, drillIn.current, performance.now())), 50);
     return () => clearInterval(id);
-  }, [steps, rounds]);
+  }, [steps, rounds, drill.done]);
 
   const target = targets.find((t) => t.id === targetId);
   const goal: MapGoal | undefined =
@@ -173,26 +176,31 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
   // screen-reader text changes at most once per second, not at 20 Hz
   latestHz.current = hz;
   useEffect(() => {
-    if (!stream) {
+    if (!stream && !sim) {
       setAnnounce("");
       return;
     }
     const id = setInterval(() => {
       const f = latestHz.current;
       setAnnounce(
-        f !== null ? nearestNote(f).name : xOnly && smoothX.current !== null ? t("Listening to your whisper") : t("No voice detected"),
+        f !== null ? nearestNote(f).name : sim ? t("Simulation") : xOnly && smoothX.current !== null ? t("Listening to your whisper") : t("No voice detected"),
       );
     }, 1000);
     return () => clearInterval(id);
-  }, [stream, xOnly]);
+  }, [stream, sim, xOnly]);
 
   return (
     <>
       {!hideIntro && <p className="cap">{t("Live listens without saving anything. Takes records a take for analysis.")}</p>}
       <div className="picker">
-        <button className="live-primary" onClick={listening ? stop : start}>
+        <button className="live-primary" onClick={listening ? stop : start} disabled={sim && !listening} aria-describedby={sim ? "live-sim-hint" : undefined}>
           {listening ? t("Stop") : t("Start listening")}
         </button>
+        {sim && (
+          <span id="live-sim-hint" className="cap">
+            {t("Simulation is on: turn it off to use the microphone")}
+          </span>
+        )}
       </div>
       {(message || live.error) && <p className="cap">{message ?? live.error}</p>}
       <div className="picker" role="group" aria-label={t("View")}>
@@ -270,7 +278,10 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
           </select>
         </div>
         <div className="picker">
-          <button type="button" className={sim ? "active" : ""} aria-pressed={sim} onClick={() => setSim(!sim)}>
+          <button type="button" className={sim ? "active" : ""} aria-pressed={sim} onClick={() => {
+            if (!sim) stop(); // release the mic before switching to simulation
+            setSim(!sim);
+          }}>
             {t("Simulate voice")}
           </button>
           <label className="picker-label" htmlFor="live-scenario">
