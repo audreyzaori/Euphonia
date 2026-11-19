@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { AppTabs } from "./components/AppTabs";
-import { parseTab, type TabId } from "./lib/tabs";
+import { parseTab, canSwitch, type TabId } from "./lib/tabs";
 import { nextLesson, loadDone } from "./lessons/lessons";
 import { setActive } from "./audio/activeSet";
 import type { Recording, ReferenceVoice } from "./types";
@@ -141,6 +141,12 @@ export function App() {
       .catch(() => setReferences([]));
   }, []);
 
+  // switching tabs would unmount a running recorder and lose the take
+  const locked = recording || practiceIds.size > 0;
+  const goTab = (t: TabId) => {
+    if (canSwitch(locked, tab, t)) setTab(t);
+  };
+
   const openModal = (key: MetricKey, rect: DOMRect) => setModal({ key, rect });
 
   const R = recordings ?? [];
@@ -195,10 +201,10 @@ export function App() {
         </div>
       )}
 
-      <AppTabs active={tab} onChange={setTab} />
+      <AppTabs active={tab} onChange={goTab} locked={locked} />
       <div className="tab-panel" id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
 
-      {tab === "today" && <TodayTab onOpenLesson={() => setTab("lessons")} onListen={() => setTab("live")} />}
+      {tab === "today" && <TodayTab onOpenLesson={() => goTab("lessons")} onListen={() => goTab("live")} />}
 
       {tab === "live" && <LiveView />}
 

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
-import { TABS, type TabId } from "../lib/tabs";
+import { TABS, canSwitch, type TabId } from "../lib/tabs";
 
-export function AppTabs({ active, onChange }: { active: TabId; onChange: (t: TabId) => void }) {
+export function AppTabs({ active, onChange, locked = false }: { active: TabId; onChange: (t: TabId) => void; locked?: boolean }) {
   // remember the selection; storage may be blocked
   useEffect(() => {
     try {
@@ -12,6 +12,7 @@ export function AppTabs({ active, onChange }: { active: TabId; onChange: (t: Tab
   }, [active]);
 
   function onKeyDown(e: React.KeyboardEvent) {
+    if (locked) return;
     const i = TABS.findIndex((t) => t.id === active);
     let n = i;
     if (e.key === "ArrowRight") n = (i + 1) % TABS.length;
@@ -25,6 +26,7 @@ export function AppTabs({ active, onChange }: { active: TabId; onChange: (t: Tab
   }
 
   return (
+    <>
     <div className="app-tabs" role="tablist" aria-label="Sections" onKeyDown={onKeyDown}>
       {TABS.map((t) => (
         <button
@@ -33,13 +35,17 @@ export function AppTabs({ active, onChange }: { active: TabId; onChange: (t: Tab
           role="tab"
           aria-selected={t.id === active}
           aria-controls="tab-panel"
+          aria-disabled={!canSwitch(locked, active, t.id) || undefined}
+          aria-describedby={!canSwitch(locked, active, t.id) ? "tabs-lock-note" : undefined}
           tabIndex={t.id === active ? 0 : -1}
           className={t.id === active ? "active" : ""}
-          onClick={() => onChange(t.id)}
+          onClick={() => canSwitch(locked, active, t.id) && onChange(t.id)}
         >
           {t.label}
         </button>
       ))}
     </div>
+    {locked && <p id="tabs-lock-note" className="tabs-lock-note" role="status">Stop recording to switch tabs.</p>}
+    </>
   );
 }

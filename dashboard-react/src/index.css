@@ -2659,3 +2659,14 @@ a.legend-link {
 .tab-panel .record-panel {
   justify-content: flex-start;
 }
+.app-tabs button[aria-disabled="true"] {
+  background: var(--control-disabled);
+  color: var(--ink-faint);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.tabs-lock-note {
+  margin: -10px 0 14px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
