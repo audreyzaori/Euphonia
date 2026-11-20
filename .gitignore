@@ -57,3 +57,7 @@ ffmpeg-*_build/
 .env
 .env.*
 !.env.example
+
+# Selene calibration clips: kept local, never committed (see Brain/projects/Voice-Coach/why.md)
+/calibration clips/
+/dashboard-react/public/calibration-clips/

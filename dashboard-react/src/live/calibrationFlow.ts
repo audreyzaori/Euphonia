@@ -1,5 +1,5 @@
 // Guided calibration: pure step and capture logic (no audio, no storage beyond the dismissed flag).
-import { LEVEL_GATE_DB, medianOf, validEdges, type Calibration, type Edges } from "./calibration";
+import { distanceCue, LEVEL_GATE_DB, medianOf, validEdges, type Calibration, type Edges } from "./calibration";
 
 export type CalStep = "distance" | "dark" | "bright" | "result";
 export interface Reading { voiced: boolean; levelDb: number; raw: number | null }
@@ -21,9 +21,24 @@ export const prevStep = (s: CalStep): CalStep => ORDER[Math.max(ORDER.indexOf(s)
 
 export const newCapture = (kind: Capture["kind"]): Capture => ({ kind, voicedMs: 0, silentMs: 0, values: [], done: false });
 
-export function captureStep(s: Capture, r: Reading, dtMs: number): Capture {
+// Phrases read aloud during calibration (ids from phrases.ts); the first is the default.
+export const CAL_PHRASE_IDS = ["heat-fire", "bright-ee", "morning", "evening"];
+
+// What each take must satisfy right now, so the screen can show exactly what is missing.
+export function checkReading(r: Reading, refDb: number | null, needsRaw: boolean) {
+  return {
+    voice: r.voiced,
+    loud: r.voiced && r.levelDb >= LEVEL_GATE_DB,
+    distance: refDb === null || !r.voiced || distanceCue(r.levelDb, refDb) === "good",
+    resonance: !needsRaw || r.raw !== null,
+  };
+}
+
+export function captureStep(s: Capture, r: Reading, dtMs: number, refDb: number | null = null): Capture {
   if (s.done) return s;
-  const good = r.voiced && r.levelDb >= LEVEL_GATE_DB && (s.kind === "distance" || r.raw !== null);
+  // Dark/bright takes only count at the mic distance set in step 1, so levels stay comparable.
+  const c = checkReading(r, s.kind === "brightness" ? refDb : null, s.kind === "brightness");
+  const good = c.voice && c.loud && c.distance && c.resonance;
   if (good) {
     const v = s.kind === "distance" ? r.levelDb : (r.raw as number);
     const voicedMs = s.voicedMs + dtMs;
@@ -35,7 +50,23 @@ export function captureStep(s: Capture, r: Reading, dtMs: number): Capture {
 
 export const progress = (s: Capture): number => Math.min(1, s.voicedMs / CAPTURE_MS);
 
-export type Problem = "none" | "too-close" | "too-few";
+// Width of the middle 80% of a take: how much the voice wandered while holding the sound.
+export function spreadOf(samples: number[]): number {
+  const s = samples.filter(Number.isFinite).sort((a, b) => a - b);
+  if (s.length < 2) return 0;
+  const at = (p: number) => s[Math.min(s.length - 1, Math.floor(p * s.length))];
+  return at(0.9) - at(0.1);
+}
+
+// >= 1 means the dark and bright takes are separated by more than they wander (no overlap); below that the edges are unreliable.
+export const confidenceOf = (dark: number[], bright: number[]): number => {
+  const d = medianOf(dark), b = medianOf(bright);
+  if (d === null || b === null) return 0;
+  const wander = (spreadOf(dark) + spreadOf(bright)) / 2;
+  return wander === 0 ? Infinity : Math.abs(b - d) / wander;
+};
+
+export type Problem = "none" | "too-close" | "too-few" | "unsteady";
 export interface WizardResult { refLevelDb: number | null; edges: Edges | null; problem: Problem }
 
 export function resultFromCaptures(c: { levels: number[]; darkRaws: number[]; brightRaws: number[] }): WizardResult {
@@ -44,6 +75,7 @@ export function resultFromCaptures(c: { levels: number[]; darkRaws: number[]; br
   const bright = medianOf(c.brightRaws);
   if (dark === null || bright === null) return { refLevelDb, edges: null, problem: "too-few" };
   if (!validEdges(dark, bright)) return { refLevelDb, edges: null, problem: "too-close" };
+  if (confidenceOf(c.darkRaws, c.brightRaws) < 1) return { refLevelDb, edges: null, problem: "unsteady" };
   return { refLevelDb, edges: { dark, bright }, problem: "none" };
 }
 

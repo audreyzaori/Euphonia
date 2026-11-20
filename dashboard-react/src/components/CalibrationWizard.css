@@ -23,3 +23,10 @@
   .calwiz-row { grid-template-columns: 1fr 1fr; }
   .calwiz-row .calwiz-bar, .calwiz-row .calwiz-meter { grid-column: 1 / -1; grid-row: 2; }
 }
+.calwiz-phrase { margin: 4px 0; font-weight: 600; }
+.calwiz-checks { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--ink-soft); }
+.calwiz-checks .is-ok { color: var(--ink-accent); font-weight: 600; }
+.calwiz-clips { margin: 6px 0; }
+.calwiz-clips summary { cursor: pointer; }
+.calwiz-clip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
+.calwiz-clip audio { max-width: 100%; }

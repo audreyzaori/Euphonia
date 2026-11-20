@@ -38,7 +38,7 @@ function Head({ s, cls }: { s: Sketch; cls: string }) {
   );
 }
 
-export function TractDiagram() {
+export function TractDiagram({ only }: { only?: "dark" | "bright" } = {}) {
   const descId = useId();
   const dark = t("Dark: long vocal tract, larynx low, lips rounded");
   const bright = t("Bright: short vocal tract, larynx a little higher, tongue forward, lips spread");
@@ -53,18 +53,29 @@ export function TractDiagram() {
         {t("Two head profiles with the vocal tract highlighted as a tube from the larynx to the lips. In the dark sound the tube is longer. In the bright sound it is shorter.")} {dark} {bright}
       </p>
       <div className="tract-row" aria-hidden="true">
-        <div className="tract-col tract-dark">
-          <Head s={DARK} cls="tract-dark" />
-          <p>{dark}</p>
-        </div>
-        <svg viewBox="0 0 40 24" className="tract-arrow" focusable="false">
-          <path d="M3 12 H33 M26 5 L35 12 L26 19" />
-        </svg>
-        <div className="tract-col tract-bright">
-          <Head s={BRIGHT} cls="tract-bright" />
-          <p>{bright}</p>
-        </div>
+        {only !== "bright" && (
+          <div className="tract-col tract-dark">
+            <Head s={DARK} cls="tract-dark" />
+            <p>{dark}</p>
+          </div>
+        )}
+        {!only && (
+          <svg viewBox="0 0 40 24" className="tract-arrow" focusable="false">
+            <path d="M3 12 H33 M26 5 L35 12 L26 19" />
+          </svg>
+        )}
+        {only !== "dark" && (
+          <div className="tract-col tract-bright">
+            <Head s={BRIGHT} cls="tract-bright" />
+            <p>{bright}</p>
+          </div>
+        )}
       </div>
+      <ul className="tract-legend">
+        <li>{t("The coloured tube is your throat and mouth. A longer, wider tube sounds darker; a shorter, narrower one sounds brighter.")}</li>
+        <li>{t("The circle is the larynx (voice box). Your vocal folds sit inside it and set the pitch, the note you sing.")}</li>
+        <li>{t("Pitch and dark/bright are separate dials. Keep the same note and change only the shape of the tube.")}</li>
+      </ul>
       <figcaption aria-hidden="true">{t("An illustration, not a measurement.")}</figcaption>
     </figure>
   );

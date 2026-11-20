@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  captureStep, newCapture, nextStep, progress, resultFromCaptures, shouldAutoOpen, loadDismissed, saveDismissed,
+  captureStep, confidenceOf, newCapture, nextStep, progress, resultFromCaptures, shouldAutoOpen, loadDismissed, saveDismissed,
   type Capture, type Reading,
 } from "./calibrationFlow";
 import { simulate } from "./simulator";
@@ -110,5 +110,22 @@ describe("wizard against the simulator", () => {
       return s;
     };
     expect(resultFromCaptures({ levels: [-30], darkRaws: drv(0).values, brightRaws: drv(4).values }).problem).toBe("too-close");
+  });
+});
+
+describe("calibration requirements", () => {
+  it("brightness takes only count at the mic distance from step 1", () => {
+    expect(captureStep(newCapture("brightness"), { ...good, levelDb: -10 }, 50, -30).voicedMs).toBe(0); // too close
+    expect(captureStep(newCapture("brightness"), good, 50, -30).voicedMs).toBe(50);
+    expect(captureStep(newCapture("brightness"), { ...good, levelDb: -10 }, 50, null).voicedMs).toBe(50); // no reference yet
+  });
+  it("rejects dark and bright takes that wander more than they differ", () => {
+    const wobblyDark = [-30, -10, -28, -12, -20, -25, -15, -22, -18, -20];
+    const wobblyBright = [-24, -6, -22, -8, -14, -19, -9, -16, -12, -14];
+    expect(confidenceOf(wobblyDark, wobblyBright)).toBeLessThan(1);
+    expect(resultFromCaptures({ levels: [-30], darkRaws: wobblyDark, brightRaws: wobblyBright }).problem).toBe("unsteady");
+  });
+  it("accepts steady takes", () => {
+    expect(confidenceOf([-20, -21, -20, -22], [-8, -9, -8, -10])).toBeGreaterThan(1);
   });
 });

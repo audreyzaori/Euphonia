@@ -14,6 +14,8 @@
 .tract-lips { fill: var(--card); stroke: var(--ink); stroke-width: 2.5; }
 .tract-larynx { fill: var(--card); stroke: var(--ink); stroke-width: 3; }
 .tract-arrow { flex: 0 0 36px; width: 36px; fill: none; stroke: var(--ink-soft); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.tract-legend { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.45; color: var(--ink); }
+.tract-legend li { margin: 2px 0; }
 .tract figcaption { text-align: center; font-size: 12px; color: var(--ink-soft); margin-top: 6px; }
 @media (max-width: 520px) {
   .tract-row { flex-direction: column; }

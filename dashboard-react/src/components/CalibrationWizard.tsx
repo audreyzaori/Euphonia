@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { distanceCue, GOOD_WINDOW_DB, normalizeX, saveCalibration, type Calibration } from "../live/calibration";
 import {
-  captureStep, loadDismissed, newCapture, nextStep, prevStep, progress, resultFromCaptures, saveDismissed,
+  CAL_PHRASE_IDS, captureStep, checkReading, loadDismissed, newCapture, nextStep, prevStep, progress, resultFromCaptures, saveDismissed,
   type CalStep, type Capture, type Reading, type WizardResult,
 } from "../live/calibrationFlow";
 import { DEFAULT_EDGES } from "../live/resonance";
+import { PHRASES } from "../phrases";
+import { TractDiagram } from "./TractDiagram";
 import { t } from "../i18n";
 import "./CalibrationWizard.css";
 
@@ -13,7 +15,31 @@ const METER_MIN = -70; // dB shown at the left end of the level meter
 const pct = (v: number) => `${Math.round(Math.min(1, Math.max(0, v)) * 100)}%`;
 const levelPos = (db: number) => (db - METER_MIN) / -METER_MIN;
 const CUE = { close: () => t("a bit close"), good: () => t("good distance"), far: () => t("a bit far") } as const;
+const SELENE_URL = "https://selenearchive.github.io"; // clips are linked out, never copied
 const kindOf = (s: CalStep): Capture["kind"] => (s === "distance" ? "distance" : "brightness");
+
+// Local copies of Selene's clips (gitignored). A missing file just hides its player.
+const CLIPS = [
+  { file: "size.mp3", label: () => t("Size: dark vs bright") },
+  { file: "fullness.mp3", label: () => t("Fullness") },
+  { file: "weight.mp3", label: () => t("Weight") },
+];
+function ClipExamples() {
+  const [missing, setMissing] = useState<string[]>([]);
+  const shown = CLIPS.filter((c) => !missing.includes(c.file));
+  if (!shown.length) return null;
+  return (
+    <details className="calwiz-clips">
+      <summary>{t("Listen to a Selene example first")}</summary>
+      {shown.map((c) => (
+        <label key={c.file} className="calwiz-clip">
+          <span className="cap">{c.label()}</span>
+          <audio controls preload="none" src={`${import.meta.env.BASE_URL}calibration-clips/${c.file}`} onError={() => setMissing((m) => [...m, c.file])} />
+        </label>
+      ))}
+    </details>
+  );
+}
 
 export function CalibrationWizard(props: {
   reading: Reading;
@@ -30,6 +56,8 @@ export function CalibrationWizard(props: {
   const [cap, setCap] = useState(() => newCapture("distance"));
   const [result, setResult] = useState<WizardResult | null>(null);
   const [note, setNote] = useState("");
+  const [phraseIdx, setPhraseIdx] = useState(0);
+  const phrase = PHRASES.find((p) => p.id === CAL_PHRASE_IDS[phraseIdx % CAL_PHRASE_IDS.length]);
   const data = useRef<{ levels: number[]; dark: number[]; bright: number[] }>({ levels: [], dark: [], bright: [] });
   const readingRef = useRef(reading);
   readingRef.current = reading;
@@ -58,21 +86,32 @@ export function CalibrationWizard(props: {
       const now = performance.now();
       const dt = now - last;
       last = now;
-      setCap((c) => captureStep(c, readingRef.current, dt));
+      setCap((c) => captureStep(c, readingRef.current, dt, calRef.current.refLevelDb));
     }, TICK_MS);
     return () => clearInterval(id);
   }, [active, step]);
 
   // The microphone went away mid-capture: drop the partial run, no stuck state.
+  const wasActive = useRef(active);
   useEffect(() => {
     if (!active) {
       setCap(newCapture(kindOf(step)));
-      setNote(t("The microphone stopped. Start it again to continue this step."));
+      // Only a mic that was running and stopped is news; a wizard opened before the first Start is not.
+      if (wasActive.current) setNote(t("The microphone stopped. Start it again to continue this step."));
     } else {
       setNote("");
     }
+    wasActive.current = active;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
+
+  // Esc leaves the wizard, same as "Not now".
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && skip();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // A capture finished: keep its values and move on.
   useEffect(() => {
@@ -116,7 +155,7 @@ export function CalibrationWizard(props: {
     body = (
       <>
         <p className="calwiz-instr">
-          {e ? t("All set. Your dark and bright are saved.") : result.problem === "too-close" ? t("Dark and bright sounded too alike") : t("We didn't hear enough")}
+          {e ? t("All set. Your dark and bright are saved.") : result.problem === "too-close" ? t("Dark and bright sounded too alike") : result.problem === "unsteady" ? t("Your takes were too uneven to trust") : t("We didn't hear enough")}
         </p>
         {e ? (
           <div className="calwiz-result" role="img" aria-label={t("Your dark and bright markers")}>
@@ -127,7 +166,9 @@ export function CalibrationWizard(props: {
           </div>
         ) : (
           <p className="cap">
-            {result.problem === "too-close"
+            {result.problem === "unsteady"
+              ? t("Hold the same note and keep the sound steady for the full 3 seconds, so dark and bright don't overlap.")
+              : result.problem === "too-close"
               ? t("Try a bigger difference: for dark, yawn a little and round your lips; for bright, smile and bring the tongue forward. Keep the same note both times. Your mic distance is kept.")
               : t("Speak a little louder or closer, and keep the sound going for the full 3 seconds.")}
           </p>
@@ -161,10 +202,42 @@ export function CalibrationWizard(props: {
           ? t("Yawn a little, let the larynx drop, round your lips.")
           : t("Smile slightly, tongue forward, larynx gently up.");
     const ref = calibration.refLevelDb;
+    const chk = checkReading(reading, step === "distance" ? null : ref, step !== "distance");
+    const checks: [boolean, string][] = [
+      [chk.voice, t("Voice heard")],
+      [chk.loud, t("Loud enough")],
+      ...(step === "distance" ? [] : ([[chk.distance, t("Same mic distance as step 1")], [chk.resonance, t("Brightness measured")]] as [boolean, string][])),
+    ];
     body = (
       <>
         <p className="calwiz-instr">{instr}</p>
+        {phrase && (
+          <p className="calwiz-phrase">
+            {t("Read this:")} <q>{phrase.text}</q>{" "}
+            <button type="button" className="text-btn" onClick={() => setPhraseIdx(phraseIdx + 1)}>{t("Next phrase")}</button>
+          </p>
+        )}
         <p className="cap">{how}</p>
+        {step !== "distance" && (
+          <details className="calwiz-clips">
+            <summary>{t("What am I changing in my throat and mouth?")}</summary>
+            <p className="cap">
+              {step === "dark"
+                ? t("Dark: a longer, roomier tube. The larynx sits low and the lips are rounded, like a yawn or saying “oo”.")
+                : t("Bright: a shorter, narrower tube. The larynx rises a little, the tongue moves forward and the lips spread, like a smile or saying “ee”.")}
+            </p>
+            <TractDiagram only={step === "dark" ? "dark" : "bright"} />
+          </details>
+        )}
+        <ul className="calwiz-checks" aria-label={t("Requirements for this take")}>
+          {checks.map(([ok, label]) => (
+            <li key={label} className={ok ? "is-ok" : ""}>{ok ? "✓" : "○"} {label}</li>
+          ))}
+        </ul>
+        {step !== "distance" && <ClipExamples />}
+        <p className="cap">
+          <a href={SELENE_URL} target="_blank" rel="noreferrer">{t("Hear Selene's calibration clips")}</a>
+        </p>
         <div className="calwiz-row">
           <span className="cap">{step === "distance" ? t("Level") : t("Voice heard")}</span>
           <div
