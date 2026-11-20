@@ -486,7 +486,6 @@
   "typically masculine end": "Extremo típicamente masculino",
   "upper limit": "límite superior",
   "variab Hz": "variab Hz",
-  "viewing:": "visualización:",
   "vocal weight": "peso vocal",
   "waiting for the microphone": "esperando el micrófono",
   "what are you trying this take? ✨": "¿qué estás intentando grabar en esta toma? ✨",
@@ -583,5 +582,7 @@
   "Voice range": "Rango vocal",
   "Scenario": "Escenario",
   "Same mic distance as step 1": "Misma distancia al micrófono que en el paso 1",
-  "Where your voice sits": "Dónde se ubica tu voz"
+  "Where your voice sits": "Dónde se ubica tu voz",
+  "Your takes": "Tus tomas",
+  "latest": "última"
 }

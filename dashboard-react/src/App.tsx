@@ -224,25 +224,29 @@ export function App() {
 
       {tab === "takes" && (
       <>
+      <div className="takes-layout">
+      <aside className="takes-rail">
       <RecordButton onRecorded={refetchRecordings} onRecordingChange={setRecording} />
-      <Teleprompter running={recording || practiceIds.size > 0} />
 
       {/* recording switcher */}
       {R.length > 1 && (
-        <div className="picker">
-          <span className="picker-label">{t("viewing:")}</span>
+        <div className="takes-list" role="group" aria-label={t("Your takes")}>
           {[...R].reverse().map((r) => (
             <button
               key={r.id}
-              className={active && r.id === active.id ? "active" : ""}
+              type="button"
+              aria-current={active && r.id === active.id ? "true" : undefined}
               onClick={() => setSelectedId(r.id)}
             >
-              #{r.id} · {r.label}
-              {latest && r.id === latest.id ? " 🌟" : ""}
+              <span className="take-name">#{r.id} · {r.label}</span>
+              {latest && r.id === latest.id && <span className="cap">{t("latest")}</span>}
             </button>
           ))}
         </div>
       )}
+      </aside>
+      <div className="takes-main">
+      <Teleprompter running={recording || practiceIds.size > 0} />
 
       {active && (
         <AnnotationsProvider recording={active}>
@@ -508,6 +512,8 @@ export function App() {
         </h2>
         <CheatSheet />
       </section>
+      </div>
+      </div>
       </>
       )}
       </div>

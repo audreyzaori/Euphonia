@@ -3,6 +3,7 @@ import type { Session } from "../vg-bridge";
 import { LineChart } from "./LineChart";
 import { deleteOutcomeMessage, formatDate, headline, progressSeries, type Kind } from "../lib/progress";
 import { t } from "../i18n";
+import { LESSONS, loadDone } from "../lessons/lessons";
 
 const dash = (v: number | null | undefined, f: (n: number) => string) =>
   v == null || !Number.isFinite(v) ? "—" : f(v);
@@ -57,8 +58,13 @@ export function Progress({ refreshKey }: { refreshKey: number }) {
   }
 
   const list = sessions ?? [];
+  const lessonsDone = loadDone().size;
   return (
     <>
+      <div className="lessons-chip">
+        <span>{t("{done} of {total} lessons done", { done: lessonsDone, total: LESSONS.length })}</span>
+        <progress value={lessonsDone} max={LESSONS.length} aria-label={t("Lessons progress")} />
+      </div>
       <p className="cap">
         {t("Every scored take is saved here (numbers only, never audio). A trend is a compass, not a grade.")}
       </p>
@@ -87,11 +93,11 @@ export function Progress({ refreshKey }: { refreshKey: number }) {
       </div>
       {list.length > 0 && (
         <>
-          <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: 6, margin: "12px 0" }}>
+          <ul className="results-list">
             {list.map((s) => {
               const when = formatDate(s.date, locale);
               return (
-                <li key={s.id} style={{ display: "flex", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
+                <li key={s.id} className="result-row">
                   <span className="cap">{when}</span>
                   <b>{s.kind === "sing" ? t("Singing") : t("Phrase")}</b>
                   <span>{s.label}</span>
