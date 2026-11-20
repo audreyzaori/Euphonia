@@ -108,6 +108,7 @@ export function OnboardingModal({
         </ol>
         <input
           type="password"
+          aria-label={t("paste your API key here")}
           placeholder={t("paste your API key here")}
           value={key}
           onChange={(e) => setKey(e.target.value)}

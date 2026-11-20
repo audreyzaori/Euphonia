@@ -219,14 +219,6 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
         )}
       </div>
       {(message || live.error) && <p className="cap">{message ?? live.error}</p>}
-      <div className="picker" role="group" aria-label={t("View")}>
-        <button type="button" className={view === "map" ? "active" : ""} aria-pressed={view === "map"} onClick={() => setView("map")}>
-          {t("Map")}
-        </button>
-        <button type="button" className={view === "time" ? "active" : ""} aria-pressed={view === "time"} onClick={() => setView("time")}>
-          {t("Over time")}
-        </button>
-      </div>
       {wizard && (
         <CalibrationWizard
           reading={wizardReading}
@@ -239,6 +231,16 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
         />
       )}
       {steps && !wizard && <DrillPanel steps={steps} rounds={rounds} state={drill} calibrated={calibration.edges !== null} onRestart={() => setDrill(initialDrill)} />}
+      <div className="live-layout">
+        <section className="live-card live-main" aria-label={t("Where your voice sits")}>
+      <div className="picker" role="group" aria-label={t("View")}>
+        <button type="button" className={view === "map" ? "active" : ""} aria-pressed={view === "map"} onClick={() => setView("map")}>
+          {t("Map")}
+        </button>
+        <button type="button" className={view === "time" ? "active" : ""} aria-pressed={view === "time"} onClick={() => setView("time")}>
+          {t("Over time")}
+        </button>
+      </div>
       {view === "map" ? (
         <div>
           {sim && (
@@ -259,7 +261,10 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
       {view === "map" && calibration.edges === null && !wizard && (
         <p className="cap">{t("Not calibrated yet: the bright/dark position is a rough guess. Press Calibrate.")}</p>
       )}
-      <p className="live-readout">
+        </section>
+        <aside className="live-side">
+      <div className="live-card">
+      <p className={`live-readout${hz === null ? " is-idle" : ""}`}>
         {readout}
         {note && (
           <span className="cap">
@@ -270,11 +275,12 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
       </p>
       {cue !== "unset" && <p className="cap">{t("Mic distance: {cue}", { cue: CUE_TEXT[cue] })}</p>}
       {overCap(hz, goal) && <p className="cap">{t("Ease off, that's above the comfortable range.")}</p>}
-      <details className="live-options">
+      </div>
+      <details className="live-options live-card">
         <summary>{t("Options")}</summary>
         <div className="picker">
           <label className="picker-label" htmlFor="live-target">
-            {t("band:")}
+            {t("Target band")}
           </label>
           <select id="live-target" value={targetId} onChange={(e) => setTargetId(e.target.value)}>
             <option value="">{t("no goal band")}</option>
@@ -285,7 +291,7 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
             ))}
           </select>
           <label className="picker-label" htmlFor="live-range">
-            {t("range:")}
+            {t("Voice range")}
           </label>
           <select
             id="live-range"
@@ -312,7 +318,7 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
             {t("Simulate voice")}
           </button>
           <label className="picker-label" htmlFor="live-scenario">
-            {t("scenario:")}
+            {t("Scenario")}
           </label>
           <select id="live-scenario" value={scenario} onChange={(e) => setScenario(e.target.value as Scenario)}>
             {SCENARIOS.map((s) => (
@@ -323,6 +329,8 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
           </select>
         </div>
       </details>
+        </aside>
+      </div>
       <div aria-live="polite" className="sr-only" style={{ position: "absolute", left: -9999 }}>
         {announce}
       </div>

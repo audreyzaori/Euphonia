@@ -56,7 +56,7 @@ function LessonCard(props: {
   const drill = l.drill ? drillGoal(l.drill) : null;
   const guided = l.drill ? drillSteps(l.drill) : null;
   return (
-    <div className="lesson-card">
+    <div className={`lesson-card${done ? " is-done" : ""}`}>
       <div className="lesson-head">
         <input type="checkbox" checked={done} onChange={onToggleDone} aria-label={t('Mark "{title}" as done', { title: l.title })} />
         <button
@@ -65,8 +65,10 @@ function LessonCard(props: {
           aria-controls={open ? `lesson-${l.id}` : undefined}
           onClick={onToggleOpen}
         >
-          {l.title} <span className="cap">· {DIFFICULTY[l.difficulty]}</span>
+          {l.title}
         </button>
+        <span className={`badge badge--${l.difficulty}`}>{DIFFICULTY[l.difficulty]}</span>
+        <span className="tag">{l.drill ? t("Live drill") : t("Self-study")}</span>
       </div>
       {open && (
         <div id={`lesson-${l.id}`} className="lesson-body">
@@ -106,6 +108,7 @@ function LessonCard(props: {
 export function LessonsView({ openId }: { openId?: number }) {
   const [done, setDone] = useState<Set<number>>(loadDone);
   const [open, setOpen] = useState<number | null>(openId ?? null);
+  const [level, setLevel] = useState(0); // 0 = all levels
 
   function toggleDone(id: number) {
     const next = new Set(done);
@@ -116,8 +119,18 @@ export function LessonsView({ openId }: { openId?: number }) {
 
   return (
     <div className="lessons">
-      {LEVELS.map((name, i) => (
-        <section key={name}>
+      <div className="lessons-summary">
+        <span>{t("{done} of {total} lessons done", { done: done.size, total: LESSONS.length })}</span>
+        <progress value={done.size} max={LESSONS.length} aria-label={t("Lessons progress")} />
+      </div>
+      <div className="chips" role="group" aria-label={t("Filter by level")}>
+        {[0, 1, 2, 3, 4].map((n) => (
+          <button key={n} className="chip" aria-pressed={level === n} onClick={() => setLevel(n)}>
+            {n === 0 ? t("All levels") : t("Level {n}", { n })}
+          </button>
+        ))}
+      </div>
+      {LEVELS.map((name, i) => (level && level !== i + 1 ? null : <section key={name}>
           <h2 className="section-title">
             {t("Level {n} · {name}", { n: i + 1, name })}
           </h2>

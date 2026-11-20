@@ -41,3 +41,6 @@ export function setLang(l: Lang): void {
 }
 
 export const t = (en: string, vars?: Record<string, string | number>): string => translate(table, getLang(), en, vars);
+
+// Screen readers pick the voice from <html lang>; language changes reload, so setting it once at load is enough.
+if (typeof document !== "undefined") document.documentElement.lang = getLang();
