@@ -1,4 +1,5 @@
-import { levelFraction, resonanceLabel } from "../live/readout";
+import { levelFraction, resonanceLabel, tractView } from "../live/readout";
+import { TractDiagram } from "./TractDiagram";
 import { useEffect, useRef, useState } from "react";
 import { getSavedDeviceId } from "../audio/inputDevices";
 import { RAW_AUDIO } from "../audio/recorderController";
@@ -315,6 +316,7 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
         </div>
         <details>
           <summary>{t("How do I change this?")}</summary>
+          <TractDiagram only={tractView(x)} />
           <p className="cap"><strong>{t("brighter")}:</strong> {t("Smile slightly, tongue forward, larynx gently up.")}</p>
           <p className="cap"><strong>{t("darker")}:</strong> {t("Yawn a little, let the larynx drop, round your lips.")}</p>
         </details>

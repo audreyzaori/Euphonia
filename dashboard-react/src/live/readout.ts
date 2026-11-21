@@ -18,5 +18,11 @@ export function resonanceLabel(x: number | null): string {
   }
 }
 
+// Which throat-and-mouth sketch to show for the current reading; undefined means both.
+export function tractView(x: number | null): "dark" | "bright" | undefined {
+  const w = resonanceWord(x);
+  return w === "toward-dark" ? "dark" : w === "toward-bright" ? "bright" : undefined;
+}
+
 export const METER_MIN_DB = -70; // level shown at the left end of the mic meter
 export const levelFraction = (db: number): number => Math.min(1, Math.max(0, (db - METER_MIN_DB) / -METER_MIN_DB));

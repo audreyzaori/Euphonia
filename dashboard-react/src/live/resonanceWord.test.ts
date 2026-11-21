@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { levelFraction, resonanceWord } from "./readout";
+import { levelFraction, resonanceWord, tractView } from "./readout";
 
 describe("resonanceWord", () => {
   it("says nothing when there is no voice", () => expect(resonanceWord(null)).toBe("none"));
@@ -37,5 +37,16 @@ describe("levelFraction", () => {
   it("clamps readings outside the meter", () => {
     expect(levelFraction(-120)).toBe(0);
     expect(levelFraction(6)).toBe(1);
+  });
+});
+
+describe("tractView", () => {
+  it("shows the sketch that matches the reading", () => {
+    expect(tractView(0.2)).toBe("dark");
+    expect(tractView(0.8)).toBe("bright");
+  });
+  it("shows both sketches (undefined) in the middle or with no voice", () => {
+    expect(tractView(0.5)).toBeUndefined();
+    expect(tractView(null)).toBeUndefined();
   });
 });
