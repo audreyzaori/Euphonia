@@ -128,7 +128,7 @@ export function ContourChart({ detail, femThreshold = 165, overlay, plain = fals
         x2={W - pad.r}
         y1={y(floor)}
         y2={y(floor)}
-        stroke="#7c9fd6"
+        stroke={colors.zoneMascInk}
         strokeWidth={1.5}
         strokeDasharray="5 4"
       />
