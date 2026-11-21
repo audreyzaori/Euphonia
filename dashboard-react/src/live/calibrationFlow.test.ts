@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  captureStep, confidenceOf, newCapture, nextStep, progress, resultFromCaptures, shouldAutoOpen, loadDismissed, saveDismissed,
+  captureStep, confidenceOf, spreadOf, newCapture, stepSegments, takeSpans, nextStep, progress, resultFromCaptures, shouldAutoOpen, loadDismissed, saveDismissed,
   type Capture, type Reading,
 } from "./calibrationFlow";
 import { simulate } from "./simulator";
@@ -127,5 +127,35 @@ describe("calibration requirements", () => {
   });
   it("accepts steady takes", () => {
     expect(confidenceOf([-20, -21, -20, -22], [-8, -9, -8, -10])).toBeGreaterThan(1);
+  });
+});
+
+describe("stepSegments", () => {
+  it("marks the current step active, earlier ones done, later ones todo", () => {
+    expect(stepSegments("distance")).toEqual(["active", "todo", "todo"]);
+    expect(stepSegments("dark")).toEqual(["done", "active", "todo"]);
+    expect(stepSegments("bright")).toEqual(["done", "done", "active"]);
+  });
+  it("marks everything done on the result step", () => {
+    expect(stepSegments("result")).toEqual(["done", "done", "done"]);
+  });
+});
+
+describe("takeSpans", () => {
+  const wobblyDark = [-30, -10, -28, -12, -20, -25, -15, -22, -18, -20];
+  const wobblyBright = [-24, -6, -22, -8, -14, -19, -9, -16, -12, -14];
+  const steadyDark = [-20, -21, -20, -22];
+  const steadyBright = [-8, -9, -8, -10];
+  it("centres each range on its median, as wide as the take wandered", () => {
+    const s = takeSpans(steadyDark, steadyBright);
+    expect((s.dark.lo + s.dark.hi) / 2).toBeCloseTo(-20.5);
+    expect(s.dark.hi - s.dark.lo).toBeCloseTo(spreadOf(steadyDark));
+  });
+  it("overlaps exactly when the takes were judged too uneven", () => {
+    expect(takeSpans(wobblyDark, wobblyBright).overlaps).toBe(true);
+    expect(takeSpans(steadyDark, steadyBright).overlaps).toBe(false);
+    for (const [d, b] of [[wobblyDark, wobblyBright], [steadyDark, steadyBright]] as const) {
+      expect(takeSpans(d, b).overlaps).toBe(confidenceOf(d, b) < 1);
+    }
   });
 });

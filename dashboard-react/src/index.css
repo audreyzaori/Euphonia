@@ -2886,3 +2886,8 @@ input[type="number"]:disabled {
 .lessons-chip progress { flex: 0 1 160px; height: 10px; accent-color: var(--ink-accent); }
 .results-list { list-style: none; margin: 12px 0; padding: 0; display: flex; flex-direction: column; }
 .result-row { display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line-soft); }
+.live-card-title { margin: 0; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.res-bar { position: relative; height: 14px; border-radius: 999px; background: linear-gradient(90deg, var(--zone-masc), var(--zone-fem)); }
+.res-dot { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--card); border: 3px solid var(--ink-accent); }
+.res-ends { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; color: var(--ink); }
+.live-card details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--ink-accent); }

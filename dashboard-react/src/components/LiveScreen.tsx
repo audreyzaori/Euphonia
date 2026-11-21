@@ -1,3 +1,4 @@
+import { resonanceLabel } from "../live/readout";
 import { useEffect, useRef, useState } from "react";
 import { getSavedDeviceId } from "../audio/inputDevices";
 import { RAW_AUDIO } from "../audio/recorderController";
@@ -275,6 +276,22 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
       </p>
       {cue !== "unset" && <p className="cap">{t("Mic distance: {cue}", { cue: CUE_TEXT[cue] })}</p>}
       {overCap(hz, goal) && <p className="cap">{t("Ease off, that's above the comfortable range.")}</p>}
+      </div>
+      <div className="live-card">
+        <h3 className="live-card-title">{t("Dark or bright")}</h3>
+        <div className="res-bar" role="img" aria-label={resonanceLabel(x)}>
+          {x !== null && <span className="res-dot" style={{ left: `${Math.round(Math.min(1, Math.max(0, x)) * 100)}%` }} />}
+        </div>
+        <div className="res-ends">
+          <span>{t("darker")}</span>
+          <strong>{resonanceLabel(x)}</strong>
+          <span>{t("brighter")}</span>
+        </div>
+        <details>
+          <summary>{t("How do I change this?")}</summary>
+          <p className="cap"><strong>{t("brighter")}:</strong> {t("Smile slightly, tongue forward, larynx gently up.")}</p>
+          <p className="cap"><strong>{t("darker")}:</strong> {t("Yawn a little, let the larynx drop, round your lips.")}</p>
+        </details>
       </div>
       <details className="live-options live-card">
         <summary>{t("Options")}</summary>

@@ -1,3 +1,4 @@
+import { resonanceLabel } from "../live/readout";
 import { useEffect, useRef, useState } from "react";
 import { clipBand, RANGE_HZ, type LiveRange } from "../live/livePitch";
 import { canvasLabelsFit, clampDot, gridLines, spreadLabels, zoneBands, inGoal, mapPoint, overCap, regionRects, trailStyle, type MapGoal } from "../live/mapGeometry";
@@ -49,7 +50,7 @@ export function fade(c: string): string {
 
 function describe(hz: number | null, x: number | null, xOnly: boolean): string {
   if (x === null) return t("no voice detected");
-  const res = x < 0.4 ? t("toward dark") : x > 0.6 ? t("toward bright") : t("in the middle");
+  const res = resonanceLabel(x);
   if (xOnly || hz === null) return t("resonance {res}", { res });
   return t("pitch about {hz} Hz, resonance {res}", { hz: Math.round(hz / 10) * 10, res });
 }

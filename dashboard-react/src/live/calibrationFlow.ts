@@ -66,6 +66,25 @@ export const confidenceOf = (dark: number[], bright: number[]): number => {
   return wander === 0 ? Infinity : Math.abs(b - d) / wander;
 };
 
+export type SegmentState = "done" | "active" | "todo";
+// The 3-segment step bar: distance, dark, bright.
+export function stepSegments(step: CalStep): SegmentState[] {
+  const at = ORDER.indexOf(step);
+  return [0, 1, 2].map((i) => (i < at ? "done" : i === at ? "active" : "todo"));
+}
+
+export interface Span { lo: number; hi: number }
+// Each take as median +/- half its spread. Two spans overlap exactly when confidenceOf() < 1,
+// so the retry diagram can never disagree with the verdict.
+export function takeSpans(dark: number[], bright: number[]): { dark: Span; bright: Span; overlaps: boolean } {
+  const span = (v: number[]): Span => {
+    const m = medianOf(v) ?? 0, h = spreadOf(v) / 2;
+    return { lo: m - h, hi: m + h };
+  };
+  const d = span(dark), b = span(bright);
+  return { dark: d, bright: b, overlaps: confidenceOf(dark, bright) < 1 };
+}
+
 export type Problem = "none" | "too-close" | "too-few" | "unsteady";
 export interface WizardResult { refLevelDb: number | null; edges: Edges | null; problem: Problem }
 

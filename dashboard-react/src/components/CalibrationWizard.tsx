@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { distanceCue, GOOD_WINDOW_DB, normalizeX, saveCalibration, type Calibration } from "../live/calibration";
 import {
-  CAL_PHRASE_IDS, captureStep, checkReading, loadDismissed, newCapture, nextStep, prevStep, progress, resultFromCaptures, saveDismissed,
+  CAL_PHRASE_IDS, captureStep, checkReading, stepSegments, takeSpans, loadDismissed, newCapture, nextStep, prevStep, progress, resultFromCaptures, saveDismissed,
   type CalStep, type Capture, type Reading, type WizardResult,
 } from "../live/calibrationFlow";
 import { DEFAULT_EDGES } from "../live/resonance";
@@ -17,6 +17,27 @@ const levelPos = (db: number) => (db - METER_MIN) / -METER_MIN;
 const CUE = { close: () => t("a bit close"), good: () => t("good distance"), far: () => t("a bit far") } as const;
 const SELENE_URL = "https://selenearchive.github.io"; // clips are linked out, never copied
 const kindOf = (s: CalStep): Capture["kind"] => (s === "distance" ? "distance" : "brightness");
+
+// Two takes as ranges on one axis; the dashed box is where they overlap (the reason the take was rejected).
+function OverlapDiagram({ dark, bright }: { dark: number[]; bright: number[] }) {
+  const s = takeSpans(dark, bright);
+  const lo = Math.min(s.dark.lo, s.bright.lo), hi = Math.max(s.dark.hi, s.bright.hi);
+  const pos = (v: number) => (hi === lo ? 50 : 6 + ((v - lo) / (hi - lo)) * 88);
+  const box = (a: { lo: number; hi: number }, y: number, cls: string) => (
+    <rect x={pos(a.lo)} y={y} width={Math.max(2, pos(a.hi) - pos(a.lo))} height="22" rx="11" className={cls} />
+  );
+  const ov = { lo: Math.max(s.dark.lo, s.bright.lo), hi: Math.min(s.dark.hi, s.bright.hi) };
+  return (
+    <figure className="calwiz-overlap">
+      <svg viewBox="0 0 100 64" role="img" aria-label={t("Dark and bright takes overlapped")} preserveAspectRatio="none">
+        {box(s.dark, 8, "calwiz-span-dark")}
+        {box(s.bright, 34, "calwiz-span-bright")}
+        {ov.lo < ov.hi && <rect x={pos(ov.lo)} y="4" width={pos(ov.hi) - pos(ov.lo)} height="56" rx="4" className="calwiz-span-overlap" />}
+      </svg>
+      <figcaption className="cap">{t("The dashed area is where they overlap. We want two clear, separate ranges.")}</figcaption>
+    </figure>
+  );
+}
 
 // Local copies of Selene's clips (gitignored). A missing file just hides its player.
 const CLIPS = [
@@ -157,6 +178,7 @@ export function CalibrationWizard(props: {
         <p className="calwiz-instr">
           {e ? t("All set. Your dark and bright are saved.") : result.problem === "too-close" ? t("Dark and bright sounded too alike") : result.problem === "unsteady" ? t("Your takes were too uneven to trust") : t("We didn't hear enough")}
         </p>
+        {result.problem === "unsteady" && <OverlapDiagram dark={data.current.dark} bright={data.current.bright} />}
         {e ? (
           <div className="calwiz-result" role="img" aria-label={t("Your dark and bright markers")}>
             <span className="calwiz-mark calwiz-mark-dark" style={{ left: "10%" }} />
@@ -288,6 +310,9 @@ export function CalibrationWizard(props: {
 
   return (
     <section className="calwiz" aria-label={t("Calibration")}>
+      <div className="calwiz-steps" role="img" aria-label={t("Step {n} of 3", { n: num })}>
+        {stepSegments(step).map((st, i) => <span key={i} className={`calwiz-seg is-${st}`} />)}
+      </div>
       <p className="calwiz-meta" aria-live="polite">
         {step === "result" ? t("Calibration result") : t("Step {n} of 3", { n: num })}
       </p>

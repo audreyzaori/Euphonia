@@ -584,5 +584,9 @@
   "Same mic distance as step 1": "Misma distancia al micrófono que en el paso 1",
   "Where your voice sits": "Dónde se ubica tu voz",
   "Your takes": "Tus tomas",
-  "latest": "última"
+  "latest": "última",
+  "Dark or bright": "Oscuro o brillante",
+  "How do I change this?": "¿Cómo lo cambio?",
+  "Dark and bright takes overlapped": "Las tomas oscura y brillante se solaparon",
+  "The dashed area is where they overlap. We want two clear, separate ranges.": "El área punteada es donde se solapan. Queremos dos rangos claros y separados."
 }

@@ -30,3 +30,12 @@
 .calwiz-clips summary { cursor: pointer; }
 .calwiz-clip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
 .calwiz-clip audio { max-width: 100%; }
+.calwiz-steps { display: flex; gap: 6px; margin-bottom: 8px; }
+.calwiz-seg { flex: 1; height: 6px; border-radius: 999px; background: var(--line-soft); }
+.calwiz-seg.is-done, .calwiz-seg.is-active { background: var(--ink-accent); }
+.calwiz-seg.is-active { opacity: 0.55; }
+.calwiz-overlap { margin: 8px 0; }
+.calwiz-overlap svg { width: 100%; height: 64px; display: block; }
+.calwiz-span-dark { fill: var(--zone-masc); }
+.calwiz-span-bright { fill: var(--zone-fem); }
+.calwiz-span-overlap { fill: none; stroke: var(--ink); stroke-width: 0.6; stroke-dasharray: 2 1.5; vector-effect: non-scaling-stroke; }
