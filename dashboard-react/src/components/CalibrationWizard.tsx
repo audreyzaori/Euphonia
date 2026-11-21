@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { distanceCue, GOOD_WINDOW_DB, normalizeX, saveCalibration, type Calibration } from "../live/calibration";
 import {
-  CAL_PHRASE_IDS, captureStep, checkReading, stepSegments, takeSpans, loadDismissed, newCapture, nextStep, prevStep, progress, resultFromCaptures, saveDismissed,
+  CAL_PHRASE_IDS, captureStep, checkReading, stepSegments, takeSpans, unmetChecks, loadDismissed, newCapture, nextStep, prevStep, progress, resultFromCaptures, saveDismissed,
   type CalStep, type Capture, type Reading, type WizardResult,
 } from "../live/calibrationFlow";
 import { DEFAULT_EDGES } from "../live/resonance";
@@ -224,11 +224,8 @@ export function CalibrationWizard(props: {
           : t("Smile slightly, tongue forward, larynx gently up.");
     const ref = calibration.refLevelDb;
     const chk = checkReading(reading, step === "distance" ? null : ref, step !== "distance");
-    const checks: [boolean, string][] = [
-      [chk.voice, t("Voice heard")],
-      [chk.loud, t("Loud enough")],
-      ...(step === "distance" ? [] : ([[chk.distance, t("Same mic distance as step 1")], [chk.resonance, t("Brightness measured")]] as [boolean, string][])),
-    ];
+    const NEEDS = { voice: t("Voice heard"), loud: t("Loud enough"), distance: t("Same mic distance as step 1"), resonance: t("Brightness measured") };
+    const unmet = unmetChecks(chk).filter((k) => step !== "distance" || k === "voice" || k === "loud");
     body = (
       <>
         <p className="calwiz-instr">{instr}</p>
@@ -250,11 +247,13 @@ export function CalibrationWizard(props: {
             <TractDiagram only={step === "dark" ? "dark" : "bright"} />
           </details>
         )}
-        <ul className="calwiz-checks" aria-label={t("Requirements for this take")}>
-          {checks.map(([ok, label]) => (
-            <li key={label} className={ok ? "is-ok" : ""}>{ok ? "✓" : "○"} {label}</li>
-          ))}
-        </ul>
+        {unmet.length === 0 ? (
+          <p className="cap" role="status">{t("Everything is in place.")}</p>
+        ) : (
+          <ul className="calwiz-checks" aria-label={t("Requirements for this take")}>
+            {unmet.map((k) => <li key={k}>○ {NEEDS[k]}</li>)}
+          </ul>
+        )}
         {step !== "distance" && <ClipExamples />}
         <p className="cap">
           <a href={SELENE_URL} target="_blank" rel="noreferrer">{t("Hear Selene's calibration clips")}</a>

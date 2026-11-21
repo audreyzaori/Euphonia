@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  captureStep, confidenceOf, spreadOf, newCapture, stepSegments, takeSpans, nextStep, progress, resultFromCaptures, shouldAutoOpen, loadDismissed, saveDismissed,
+  captureStep, confidenceOf, spreadOf, newCapture, stepSegments, takeSpans, unmetChecks, checkReading, nextStep, progress, resultFromCaptures, shouldAutoOpen, loadDismissed, saveDismissed,
   type Capture, type Reading,
 } from "./calibrationFlow";
 import { simulate } from "./simulator";
@@ -157,5 +157,18 @@ describe("takeSpans", () => {
     for (const [d, b] of [[wobblyDark, wobblyBright], [steadyDark, steadyBright]] as const) {
       expect(takeSpans(d, b).overlaps).toBe(confidenceOf(d, b) < 1);
     }
+  });
+});
+
+describe("unmetChecks", () => {
+  it("lists only what a take still needs", () => {
+    const c = checkReading({ voiced: true, levelDb: -28, raw: null }, -30, true); // at distance, no brightness reading yet
+    expect(unmetChecks(c)).toEqual(["resonance"]);
+  });
+  it("is empty when everything is met", () => {
+    expect(unmetChecks(checkReading({ voiced: true, levelDb: -30, raw: -15 }, -30, true))).toEqual([]);
+  });
+  it("names voice and loudness first when nothing is heard", () => {
+    expect(unmetChecks(checkReading({ voiced: false, levelDb: -90, raw: null }, null, true))).toEqual(["voice", "loud", "resonance"]);
   });
 });

@@ -34,6 +34,11 @@ export function checkReading(r: Reading, refDb: number | null, needsRaw: boolean
   };
 }
 
+// The requirements still failing, in the order the user should fix them.
+export function unmetChecks(c: ReturnType<typeof checkReading>): (keyof typeof c)[] {
+  return (["voice", "loud", "distance", "resonance"] as const).filter((k) => !c[k]);
+}
+
 export function captureStep(s: Capture, r: Reading, dtMs: number, refDb: number | null = null): Capture {
   if (s.done) return s;
   // Dark/bright takes only count at the mic distance set in step 1, so levels stay comparable.
