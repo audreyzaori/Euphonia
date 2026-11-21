@@ -125,9 +125,11 @@ export function CalibrationWizard(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
 
-  // Esc leaves the wizard, same as "Not now".
+  // Esc leaves the wizard, same as "Not now". The ref keeps the handler on the latest props.
+  const skipRef = useRef(skip);
+  skipRef.current = skip;
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && skip();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && skipRef.current();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
