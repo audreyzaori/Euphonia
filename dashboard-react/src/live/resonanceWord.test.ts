@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resonanceWord } from "./readout";
+import { levelFraction, resonanceWord } from "./readout";
 
 describe("resonanceWord", () => {
   it("says nothing when there is no voice", () => expect(resonanceWord(null)).toBe("none"));
@@ -25,5 +25,17 @@ describe("resonanceLabel", () => {
     expect(resonanceLabel(0.5)).toBe("in the middle");
     expect(resonanceLabel(0.8)).toBe("toward bright");
     expect(resonanceLabel(null)).toBe("no voice detected");
+  });
+});
+
+describe("levelFraction", () => {
+  it("maps the meter range -70..0 dB onto 0..1", () => {
+    expect(levelFraction(-70)).toBe(0);
+    expect(levelFraction(-35)).toBe(0.5);
+    expect(levelFraction(0)).toBe(1);
+  });
+  it("clamps readings outside the meter", () => {
+    expect(levelFraction(-120)).toBe(0);
+    expect(levelFraction(6)).toBe(1);
   });
 });

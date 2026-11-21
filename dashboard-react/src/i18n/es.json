@@ -531,7 +531,6 @@
   "✨ Euphonia {version} is downloading in the background…": "✨ Euphonia {version} se está descargando en segundo plano…",
   "✨ Euphonia {version} is ready.": "✨ Euphonia {version} ya está disponible.",
   "✨ Resonance (F2 & formants)": "✨ Resonancia (F2 y formantes)",
-  "✨ browser prototype — Praat running via WebAssembly": "✨ Prototipo del navegador: Praat ejecutándose a través de WebAssembly",
   "✨ downloading update… {percent}%": "✨ Descargando la actualización… {percent}%",
   "✨ generate insight": "✨ Generar información",
   "✨ upgrade to an AI-written insight": "✨ Actualizar a una información generada por IA",
@@ -579,7 +578,6 @@
   "The circle is the larynx (voice box). Your vocal folds sit inside it and set the pitch, the note you sing.": "El círculo es la laringe (caja de voz). Tus cuerdas vocales están dentro y determinan el tono, la nota que cantas.",
   "Pitch and dark/bright are separate dials. Keep the same note and change only the shape of the tube.": "El tono y oscuro/brillante son controles independientes. Mantén la misma nota y cambia solo la forma del conducto.",
   "Target band": "Banda objetivo",
-  "Voice range": "Rango vocal",
   "Scenario": "Escenario",
   "Same mic distance as step 1": "Misma distancia al micrófono que en el paso 1",
   "Where your voice sits": "Dónde se ubica tu voz",
@@ -588,5 +586,9 @@
   "Dark or bright": "Oscuro o brillante",
   "How do I change this?": "¿Cómo lo cambio?",
   "Dark and bright takes overlapped": "Las tomas oscura y brillante se solaparon",
-  "The dashed area is where they overlap. We want two clear, separate ranges.": "El área punteada es donde se solapan. Queremos dos rangos claros y separados."
+  "The dashed area is where they overlap. We want two clear, separate ranges.": "El área punteada es donde se solapan. Queremos dos rangos claros y separados.",
+  "Microphone": "Micrófono",
+  "Press Calibrate to set your mic distance.": "Pulsa \"Calibrar\" para ajustar la distancia del micrófono.",
+  "Next up": "Siguiente lección",
+  "Start this lesson": "Empezar esta lección"
 }

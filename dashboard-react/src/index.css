@@ -2891,3 +2891,9 @@ input[type="number"]:disabled {
 .res-dot { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--card); border: 3px solid var(--ink-accent); }
 .res-ends { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; color: var(--ink); }
 .live-card details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--ink-accent); }
+.mic-bar { position: relative; height: 12px; border-radius: 999px; background: var(--line-soft); overflow: hidden; }
+.mic-window { position: absolute; top: 0; bottom: 0; background: rgba(var(--accent-glow-rgb), 0.28); }
+.mic-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink-accent); border-radius: 999px; }
+.engine-badge { position: static; max-width: none; margin: 0 0 12px; text-align: center; box-shadow: none; }
+.next-up { margin-bottom: 16px; }
+.next-up-title { margin: 0; font-size: 28px; color: var(--ink-heading); }

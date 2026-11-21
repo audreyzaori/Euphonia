@@ -17,3 +17,6 @@ export function resonanceLabel(x: number | null): string {
     default: return t("in the middle");
   }
 }
+
+export const METER_MIN_DB = -70; // level shown at the left end of the mic meter
+export const levelFraction = (db: number): number => Math.min(1, Math.max(0, (db - METER_MIN_DB) / -METER_MIN_DB));

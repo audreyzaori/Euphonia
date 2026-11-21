@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { drillGoal, drillSteps } from "../lessons/drillGoals";
-import { LESSONS, loadDone, saveDone, type Lesson } from "../lessons/lessons";
+import { LESSONS, loadDone, nextLesson, saveDone, type Lesson } from "../lessons/lessons";
 import { shouldRest } from "../lib/restTimer";
 import { TractDiagram } from "./TractDiagram";
 import { LiveScreen } from "./LiveScreen";
@@ -117,8 +117,29 @@ export function LessonsView({ openId }: { openId?: number }) {
     saveDone(next);
   }
 
+  const next = done.size < LESSONS.length ? nextLesson(done) : null;
   return (
     <div className="lessons">
+      {next && (
+        <section className="next-up live-card" aria-labelledby="next-up-title">
+          <span className="live-card-title">
+            {t("Next up")} · {t("Level {n}", { n: next.level })} · {next.drill ? t("Live drill") : t("Self-study")}
+          </span>
+          <h2 id="next-up-title" className="next-up-title">{next.title}</h2>
+          <div className="picker">
+            <button
+              type="button"
+              className="live-primary"
+              onClick={() => {
+                setLevel(0);
+                setOpen(next.id);
+              }}
+            >
+              {t("Start this lesson")}
+            </button>
+          </div>
+        </section>
+      )}
       <div className="lessons-summary">
         <span>{t("{done} of {total} lessons done", { done: done.size, total: LESSONS.length })}</span>
         <progress value={done.size} max={LESSONS.length} aria-label={t("Lessons progress")} />

@@ -1,4 +1,4 @@
-import { resonanceLabel } from "../live/readout";
+import { levelFraction, resonanceLabel } from "../live/readout";
 import { useEffect, useRef, useState } from "react";
 import { getSavedDeviceId } from "../audio/inputDevices";
 import { RAW_AUDIO } from "../audio/recorderController";
@@ -9,6 +9,7 @@ import {
   loadCalibration,
   normalizeX,
   type Calibration,
+  GOOD_WINDOW_DB,
 } from "../live/calibration";
 import { loadDismissed, shouldAutoOpen } from "../live/calibrationFlow";
 import { hzToCents, pushSample, useLivePitch, type LiveRange } from "../live/livePitch";
@@ -203,6 +204,15 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
     return () => clearInterval(id);
   }, [stream, sim, xOnly]);
 
+  function chooseRange(r: LiveRange) {
+    setRange(r);
+    try {
+      localStorage.setItem(RANGE_KEY, r);
+    } catch {
+      /* preference just won't persist */
+    }
+  }
+
   return (
     <>
       {!hideIntro && <p className="cap">{t("Live listens without saving anything. Takes records a take for analysis.")}</p>}
@@ -213,6 +223,11 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
         <button type="button" className={wizard ? "active" : ""} aria-pressed={wizard} onClick={() => setWizard((w) => !w)}>
           {t("Calibrate")}
         </button>
+        {(["speech", "singing"] as const).map((r) => (
+          <button key={r} type="button" className={range === r ? "active" : ""} aria-pressed={range === r} onClick={() => chooseRange(r)}>
+            {r === "speech" ? t("Speech (80-400 Hz)") : t("Singing (100-1100 Hz)")}
+          </button>
+        ))}
         {sim && (
           <span id="live-sim-hint" className="cap">
             {t("Simulation is on: turn it off to use the microphone")}
@@ -274,9 +289,20 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
           </span>
         )}
       </p>
-      {cue !== "unset" && <p className="cap">{t("Mic distance: {cue}", { cue: CUE_TEXT[cue] })}</p>}
       {overCap(hz, goal) && <p className="cap">{t("Ease off, that's above the comfortable range.")}</p>}
       </div>
+      {(listening || sim) && (
+        <div className="live-card">
+          <h3 className="live-card-title">{t("Microphone")}</h3>
+          <div className="mic-bar" role="img" aria-label={t("Mic level")}>
+            {calibration.refLevelDb !== null && (
+              <span className="mic-window" style={{ left: `${levelFraction(calibration.refLevelDb - GOOD_WINDOW_DB) * 100}%`, width: `${(levelFraction(calibration.refLevelDb + GOOD_WINDOW_DB) - levelFraction(calibration.refLevelDb - GOOD_WINDOW_DB)) * 100}%` }} />
+            )}
+            <span className="mic-fill" style={{ width: `${levelFraction(live.levelDb) * 100}%` }} />
+          </div>
+          <p className="cap">{cue !== "unset" ? t("Mic distance: {cue}", { cue: CUE_TEXT[cue] }) : t("Press Calibrate to set your mic distance.")}</p>
+        </div>
+      )}
       <div className="live-card">
         <h3 className="live-card-title">{t("Dark or bright")}</h3>
         <div className="res-bar" role="img" aria-label={resonanceLabel(x)}>
@@ -306,25 +332,6 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
                 {t.label} ({Math.round(t.f0_p10)}–{Math.round(t.f0_p90)} Hz)
               </option>
             ))}
-          </select>
-          <label className="picker-label" htmlFor="live-range">
-            {t("Voice range")}
-          </label>
-          <select
-            id="live-range"
-            value={range}
-            onChange={(e) => {
-              const r = e.target.value as LiveRange;
-              setRange(r);
-              try {
-                localStorage.setItem(RANGE_KEY, r);
-              } catch {
-                /* preference just won't persist */
-              }
-            }}
-          >
-            <option value="speech">{t("Speech (80-400 Hz)")}</option>
-            <option value="singing">{t("Singing (100-1100 Hz)")}</option>
           </select>
         </div>
         <div className="picker">

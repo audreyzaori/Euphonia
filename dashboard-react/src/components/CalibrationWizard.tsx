@@ -6,14 +6,13 @@ import {
 } from "../live/calibrationFlow";
 import { DEFAULT_EDGES } from "../live/resonance";
 import { PHRASES } from "../phrases";
+import { levelFraction } from "../live/readout";
 import { TractDiagram } from "./TractDiagram";
 import { t } from "../i18n";
 import "./CalibrationWizard.css";
 
 const TICK_MS = 50;
-const METER_MIN = -70; // dB shown at the left end of the level meter
 const pct = (v: number) => `${Math.round(Math.min(1, Math.max(0, v)) * 100)}%`;
-const levelPos = (db: number) => (db - METER_MIN) / -METER_MIN;
 const CUE = { close: () => t("a bit close"), good: () => t("good distance"), far: () => t("a bit far") } as const;
 const SELENE_URL = "https://selenearchive.github.io"; // clips are linked out, never copied
 const kindOf = (s: CalStep): Capture["kind"] => (s === "distance" ? "distance" : "brightness");
@@ -281,10 +280,10 @@ export function CalibrationWizard(props: {
               {ref !== null && (
                 <span
                   className="calwiz-window"
-                  style={{ left: pct(levelPos(ref - GOOD_WINDOW_DB)), width: pct(levelPos(ref + GOOD_WINDOW_DB) - levelPos(ref - GOOD_WINDOW_DB)) }}
+                  style={{ left: pct(levelFraction(ref - GOOD_WINDOW_DB)), width: pct(levelFraction(ref + GOOD_WINDOW_DB) - levelFraction(ref - GOOD_WINDOW_DB)) }}
                 />
               )}
-              <span className="calwiz-level" style={{ width: pct(levelPos(reading.levelDb)) }} />
+              <span className="calwiz-level" style={{ width: pct(levelFraction(reading.levelDb)) }} />
             </div>
             <span className="cap calwiz-pct" />
           </div>
