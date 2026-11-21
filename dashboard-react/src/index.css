@@ -2897,3 +2897,7 @@ input[type="number"]:disabled {
 .engine-badge { position: static; max-width: none; margin: 0 0 12px; text-align: center; box-shadow: none; }
 .next-up { margin-bottom: 16px; }
 .next-up-title { margin: 0; font-size: 28px; color: var(--ink-heading); }
+/* ---- Lessons: drill first, reading folded away ---- */
+.lesson-fold { border-top: 1px solid var(--line-soft); }
+.lesson-fold summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; color: var(--ink-heading); }
+.lesson-safety { margin: 12px 0; padding: 12px 16px; border-radius: 16px; background: var(--card-2); font-size: 14px; line-height: 1.5; color: var(--ink); }

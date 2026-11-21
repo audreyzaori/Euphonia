@@ -72,33 +72,40 @@ function LessonCard(props: {
       </div>
       {open && (
         <div id={`lesson-${l.id}`} className="lesson-body">
-          <h3>{t("Hear it")}</h3>
-          <p>{l.summary}</p>
-          <ul>
-            {l.links.map((k) => (
-              <li key={k.url}>
-                <a href={k.url} target="_blank" rel="noreferrer">
-                  {k.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-          {(l.id === 2 || l.id === 4) && (
-            <details className="why">
-              <summary>{t("Why does the sound change?")}</summary>
-              <TractDiagram />
-            </details>
-          )}
           <h3>{t("Try it")}</h3>
           {drill ? (
             <LiveScreen goal={drill.goal} xOnly={drill.xOnly} hideIntro steps={guided?.steps} rounds={guided?.rounds} />
           ) : (
             <p className="cap">{t("This one is for self-study: the app can't measure it, so go by ear and by feel.")}</p>
           )}
-          <h3>{t("Use it")}</h3>
-          <p>{l.routine}</p>
-          <PracticeTimer />
-          {l.safety && <p className="cap">{l.safety}</p>}
+          {l.safety && <p className="lesson-safety" role="note">{l.safety}</p>}
+          <details className="lesson-fold" open={!drill}>
+            <summary>{t("Hear it")}</summary>
+            <p>{l.summary}</p>
+            <ul>
+              {l.links.map((k) => (
+                <li key={k.url}>
+                  <a href={k.url} target="_blank" rel="noreferrer">
+                    {k.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            {(l.id === 2 || l.id === 4) && (
+              <details className="why">
+                <summary>{t("Why does the sound change?")}</summary>
+                <TractDiagram />
+              </details>
+            )}
+          </details>
+          <details className="lesson-fold">
+            <summary>{t("Use it")}</summary>
+            <p>{l.routine}</p>
+          </details>
+          <details className="lesson-fold">
+            <summary>{t("Practice timer")}</summary>
+            <PracticeTimer />
+          </details>
         </div>
       )}
     </div>
