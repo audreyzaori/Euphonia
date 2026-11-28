@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-> **Voice Coach fork.** This is a fork of [Euphonia](https://github.com/Yuuzulight/Euphonia) by Yuuzulight (itself based on [voice-training-ui](https://github.com/scratchyone/voice-training-ui) by scratchyone), extended with a live resonance map, guided lessons, calibration, singing and phrase matching. Because it bundles/uses GPL tools (Praat via Parselmouth, ffmpeg) it is licensed **GPL-3.0-or-later**; the original MIT notice is kept in `LICENSE-EUPHONIA-MIT`. Pieces that suit upstream are sent there as pull requests. `electron/resources/ffmpeg/ffmpeg.exe` is not tracked: download an ffmpeg Windows build (see `electron/electron-builder.yml`) and place it there before packaging.
+> **About this fork.** This is a fork of [Euphonia](https://github.com/Yuuzulight/Euphonia) (itself based on [voice-training-ui](https://github.com/scratchyone/voice-training-ui)) that I keep working on, and anyone is welcome to use it. It adds a live resonance map, guided lessons, calibration, singing and phrase matching. It is licensed GPL-3.0-or-later because of the tools it uses (Praat, ffmpeg); the original MIT notice is in `LICENSE-EUPHONIA-MIT`. Parts that suit the original project are sent there as pull requests. To package the desktop app, download an ffmpeg Windows build to `electron/resources/ffmpeg/ffmpeg.exe` (it is not committed).
 
 Euphonia is a voice-feminization training tool. Record yourself, and it analyzes the recording and surfaces clear, actionable metrics so you can track your progress over time.
 
