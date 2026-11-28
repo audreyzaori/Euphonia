@@ -61,3 +61,6 @@ ffmpeg-*_build/
 # Selene calibration clips: kept local, never committed (see Brain/projects/Voice-Coach/why.md)
 /calibration clips/
 /dashboard-react/public/calibration-clips/
+
+# ffmpeg binary is fetched locally, not committed (GPL build, 100 MB)
+electron/resources/ffmpeg/ffmpeg.exe
