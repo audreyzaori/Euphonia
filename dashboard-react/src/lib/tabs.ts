@@ -17,3 +17,11 @@ export function parseTab(v: string | null): TabId {
 export function canSwitch(locked: boolean, from: TabId, to: TabId): boolean {
   return !locked || from === to;
 }
+
+export function nextTabIndex(i: number, n: number, key: string): number | null {
+  if (key === "ArrowRight" || key === "ArrowDown") return (i + 1) % n;
+  if (key === "ArrowLeft" || key === "ArrowUp") return (i - 1 + n) % n;
+  if (key === "Home") return 0;
+  if (key === "End") return n - 1;
+  return null;
+}

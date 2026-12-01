@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { TABS, canSwitch, type TabId } from "../lib/tabs";
+import { TABS, canSwitch, nextTabIndex, type TabId } from "../lib/tabs";
 import { t } from "../i18n";
 
 export function AppTabs({ active, onChange, locked = false }: { active: TabId; onChange: (t: TabId) => void; locked?: boolean }) {
@@ -15,12 +15,8 @@ export function AppTabs({ active, onChange, locked = false }: { active: TabId; o
   function onKeyDown(e: React.KeyboardEvent) {
     if (locked) return;
     const i = TABS.findIndex((t) => t.id === active);
-    let n = i;
-    if (e.key === "ArrowRight") n = (i + 1) % TABS.length;
-    else if (e.key === "ArrowLeft") n = (i - 1 + TABS.length) % TABS.length;
-    else if (e.key === "Home") n = 0;
-    else if (e.key === "End") n = TABS.length - 1;
-    else return;
+    const n = nextTabIndex(i, TABS.length, e.key);
+    if (n === null) return;
     e.preventDefault();
     onChange(TABS[n].id);
     document.getElementById(`tab-${TABS[n].id}`)?.focus();
