@@ -44,6 +44,7 @@ import { GeneratedInsight } from "./components/GeneratedInsight";
 import { OnboardingModal } from "./components/OnboardingModal";
 import { EngineStatusBadge } from "./components/EngineStatusBadge";
 import { isBrowserMode } from "./browser/installBridge";
+import { requestPersistentStorage } from "./browser/persistStorage";
 import { loadRecordingsWithAudio } from "./browser/browserBridge";
 import {
   AnnotationsProvider,
@@ -107,6 +108,10 @@ export function App() {
   }
 
   useEffect(refetchRecordings, []);
+
+  useEffect(() => {
+    if (isBrowserMode) void requestPersistentStorage();
+  }, []);
 
   // auto-hiding scrollbar: fades in while actively scrolling (see
   // html.is-scrolling in index.css), fades back out shortly after.
