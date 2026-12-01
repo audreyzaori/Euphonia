@@ -1,4 +1,5 @@
-import { levelFraction, resonanceLabel, tractView } from "../live/readout";
+import { nextStep } from "../live/nextStep";
+import { levelFraction, resonanceWord, resonanceLabel, tractView } from "../live/readout";
 import { TractDiagram } from "./TractDiagram";
 import { useEffect, useRef, useState } from "react";
 import { getSavedDeviceId } from "../audio/inputDevices";
@@ -186,6 +187,7 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
         ? t("listening to your whisper")
         : t("no voice detected")
       : `${note.name} · ${Math.round(hz)} Hz`;
+  const step = nextStep({ pitchHz: hz, resonance: resonanceWord(x) });
   const cue =
     calibration.refLevelDb !== null && listening && !gated ? distanceCue(live.levelDb, calibration.refLevelDb) : "unset";
 
@@ -290,6 +292,7 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
           </span>
         )}
       </p>
+      {step && <p className="live-next"><strong>{t("Next step")}:</strong> {t(step)}</p>}
       {overCap(hz, goal) && <p className="cap">{t("Ease off, that's above the comfortable range.")}</p>}
       </div>
       {(listening || sim) && (

@@ -42,6 +42,7 @@ export interface ThemeColors {
    *  axis labels that were never actually `inkSoft` in the original design. */
   inkFaint: string;
   inkAccent: string;
+  inkHeading: string;
   card: string;
   line: string;
   lineSoft: string;
@@ -86,6 +87,7 @@ const TOKEN_OF: Record<keyof ThemeColors, string> = {
   inkSoft: "--ink-soft",
   inkFaint: "--ink-faint",
   inkAccent: "--ink-accent",
+  inkHeading: "--ink-heading",
   card: "--card",
   line: "--line",
   lineSoft: "--line-soft",
