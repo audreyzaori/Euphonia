@@ -27,6 +27,8 @@ export function LessonPlayer(props: { lesson: Lesson; done: boolean; onToggleDon
   const [drillState, setDrillState] = useState<DrillState | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
+  const stay = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (confirmLeave) stay.current?.focus(); }, [confirmLeave]);
   const drill = lesson.drill ? drillGoal(lesson.drill) : null;
   const guided = lesson.drill ? drillSteps(lesson.drill) : null;
   const kind = steps[step].kind;
@@ -56,9 +58,9 @@ export function LessonPlayer(props: { lesson: Lesson; done: boolean; onToggleDon
       </div>
       {confirmLeave && (
         <div className="lplayer-confirm" role="alertdialog" aria-label={t("Close lesson")}>
-          <p>{t("Leave this lesson? Your current take will be lost.")}</p>
+          <p>{t("Leave this lesson? A recording in progress keeps running.")}</p>
           <button type="button" className="lesson-btn" onClick={onExit}>{t("Leave")}</button>
-          <button type="button" className="lesson-btn" onClick={() => setConfirmLeave(false)}>{t("Stay")}</button>
+          <button type="button" className="lesson-btn" ref={stay} onClick={() => setConfirmLeave(false)}>{t("Stay")}</button>
         </div>
       )}
 

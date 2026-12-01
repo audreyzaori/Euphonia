@@ -61,7 +61,7 @@ const SCENARIO_NAMES: Record<Scenario, () => string> = {
 export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?: boolean; steps?: DrillStep[]; rounds?: number; onDrill?: (d: DrillState) => void }) {
   const { goal: goalProp, xOnly = false, hideIntro = false, steps, rounds = 1 } = props;
   const [drill, setDrill] = useState(initialDrill);
-  useEffect(() => props.onDrill?.(drill), [drill]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { props.onDrill?.(drill); }, [drill]); // eslint-disable-line react-hooks/exhaustive-deps
   const drillIn = useRef<{ hz: number | null; x: number | null }>({ hz: null, x: null });
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [message, setMessage] = useState<string | null>(null);
