@@ -4,9 +4,9 @@ import { LESSONS, loadDone, nextLesson, saveDone, type Lesson } from "../lessons
 import { shouldRest } from "../lib/restTimer";
 import { TractDiagram } from "./TractDiagram";
 import { LiveScreen } from "./LiveScreen";
+import { LessonPath } from "./LessonPath";
 import { t } from "../i18n";
 
-const LEVELS = [t("Foundations"), t("Intermediate"), t("Advanced"), t("Mastery")];
 const DIFFICULTY = { easy: t("easy"), medium: t("medium"), hard: t("hard") };
 
 function PracticeTimer() {
@@ -54,7 +54,6 @@ export function LessonsView({ openId }: { openId?: number }) {
   const [done, setDone] = useState<Set<number>>(loadDone);
   const next = done.size < LESSONS.length ? nextLesson(done) : null;
   const [open, setOpen] = useState<number>(() => openId ?? (loadDone().size < LESSONS.length ? nextLesson(loadDone()).id : 1));
-  const [level, setLevel] = useState(0); // 0 = all levels
   const [showMap, setShowMap] = useState(false);
 
   useEffect(() => {
@@ -93,7 +92,6 @@ export function LessonsView({ openId }: { openId?: number }) {
               type="button"
               className="btn-primary"
               onClick={() => {
-                setLevel(0);
                 setOpen(next.id);
                 setShowMap(true);
               }}
@@ -112,76 +110,16 @@ export function LessonsView({ openId }: { openId?: number }) {
       <div className="lessons-two-pane">
         {/* Left Column: Lesson Path List */}
         <section className="lessons-path-col" aria-labelledby="path-heading">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
-            <h2 id="path-heading" className="section-title" style={{ margin: 0 }}>
-              {t("All lessons")}
-            </h2>
-            <div className="chips" role="group" aria-label={t("Filter by level")} style={{ margin: 0 }}>
-              {[0, 1, 2, 3, 4].map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  className="chip"
-                  aria-pressed={level === n}
-                  onClick={() => setLevel(n)}
-                >
-                  {n === 0 ? t("All") : t("Level {n}", { n })}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {LEVELS.map((name, i) => {
-            const lvl = i + 1;
-            if (level && level !== lvl) return null;
-            const levelLessons = LESSONS.filter((l) => l.level === lvl);
-            return (
-              <div key={name}>
-                <h3 className="level-heading" style={{ margin: "10px 0 6px" }}>
-                  {t("Level {n} · {name}", { n: lvl, name })}
-                </h3>
-                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                  {levelLessons.map((l) => {
-                    const isDone = done.has(l.id);
-                    const isActive = open === l.id;
-                    return (
-                      <button
-                        key={l.id}
-                        type="button"
-                        className={`lesson-item-row${isActive ? " is-active" : ""}${isDone ? " is-done" : ""}`}
-                        onClick={() => {
-                          setOpen(l.id);
-                          setShowMap(false);
-                        }}
-                        aria-current={isActive ? "true" : undefined}
-                      >
-                        <span className="lesson-row-icon" aria-hidden="true">
-                          {isDone ? (
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: "var(--ink-accent)" }}>
-                              <circle cx="12" cy="12" r="10" />
-                              <path d="M7 12.5l3.2 3.2L17 9" />
-                            </svg>
-                          ) : isActive ? (
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ color: "var(--accent)" }}>
-                              <circle cx="12" cy="12" r="10" />
-                              <circle cx="12" cy="12" r="4" fill="var(--accent)" />
-                            </svg>
-                          ) : (
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: "var(--line-strong, var(--ink-soft))" }}>
-                              <circle cx="12" cy="12" r="10" />
-                            </svg>
-                          )}
-                        </span>
-                        <span className="lesson-row-name">{l.title}</span>
-                        <span className="tag">{l.drill ? t("Live drill") : t("Self-study")}</span>
-                        <span className={`badge badge--${l.difficulty}`}>{DIFFICULTY[l.difficulty]}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
+          <h2 id="path-heading" className="section-title">
+            {t("All lessons")}
+          </h2>
+          <LessonPath
+            done={done}
+            onOpen={(id) => {
+              setOpen(id);
+              setShowMap(false);
+            }}
+          />
         </section>
 
         {/* Right Column: Open Lesson Detail Panel */}

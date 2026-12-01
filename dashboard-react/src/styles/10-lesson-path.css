@@ -1,0 +1,17 @@
+.lpath-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+.lpath-head .cap { flex-basis: 100%; margin: 0; }
+.lpath-list { list-style: none; margin: 0 0 12px; padding: 0 0 0 14px; }
+.lpath-list li { position: relative; padding: 4px 0 4px 18px; }
+/* vertical connector between nodes */
+.lpath-list li::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: var(--line-soft); }
+.lpath-node {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px;
+  background: transparent; color: var(--ink); border: 1px solid var(--line-soft); border-radius: 12px;
+  font: inherit; text-align: left; cursor: pointer;
+}
+.lpath-node.is-done { color: var(--ink-accent); }
+.lpath-node.is-current { border-color: var(--accent); }
+.lpath-pill { background: var(--accent); color: var(--on-accent); border-radius: 999px; padding: 2px 10px; font-weight: 600; }
+.lpath-check { flex: none; animation: lpath-check 180ms ease-out; }
+@keyframes lpath-check { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .lpath-check { animation: none; } }
