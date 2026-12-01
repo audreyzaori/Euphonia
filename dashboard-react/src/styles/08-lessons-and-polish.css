@@ -186,7 +186,6 @@ input[type="number"]:disabled {
     flex-direction: column;
   }
 }
-}
 .detail-header {
   display: flex;
   flex-direction: column;
