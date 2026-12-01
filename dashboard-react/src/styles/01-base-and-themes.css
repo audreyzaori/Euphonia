@@ -40,8 +40,8 @@
   --ink: #6b5876;
   --ink-soft: #7c6789;
   --ink-strong: #7a5a92;
-  --ink-heading: #8a6aa8;
-  --ink-accent: #b06a96;
+  --ink-heading: #7a5a9a;
+  --ink-accent: #9e3b6b;
   --ink-callout: #a25688;
   --ink-warm: #855;
   --on-accent: #3a2c42;
@@ -82,7 +82,7 @@
   --chart-4-band: #c9b6ff;
   --accent-emphasis: #c04886;
   --wave-icon: #c0a9d6;
-  --ink-faint: #b7a8c2;
+  --ink-faint: #6c6276;
   /* data — meaning-bearing, see zones.ts */
   --zone-masc: #bcd3f0;
   --zone-masc-ink: #5e7fb8;
@@ -121,7 +121,7 @@
   --ink-soft: #716a5f;
   --ink-strong: #5c4a30;
   --ink-heading: #7a5f34;
-  --ink-accent: #8a6b3a;
+  --ink-accent: #7f6030;
   --ink-callout: #6e5228;
   --ink-warm: #7c5a3c;
   --on-accent: #201b15;
@@ -158,7 +158,7 @@
   --chart-4-band: #c9b6ff;
   --accent-emphasis: #8e6f1e;
   --wave-icon: #b9b093;
-  --ink-faint: #937e62;
+  --ink-faint: #756245;
   /* data — meaning-bearing, see zones.ts */
   --zone-masc: #bcd3f0;
   --zone-masc-ink: #5e7fb8;
@@ -234,7 +234,7 @@
   --chart-4-band: #c9b6ff;
   --accent-emphasis: #148364;
   --wave-icon: #95bab1;
-  --ink-faint: #629274;
+  --ink-faint: #477a5a;
   /* data — meaning-bearing, see zones.ts */
   --zone-masc: #bcd3f0;
   --zone-masc-ink: #5e7fb8;
