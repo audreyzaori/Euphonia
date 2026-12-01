@@ -25,7 +25,7 @@
 /* LineChart's viewBox is a fixed 300 wide, so its 9px axis/tick text renders
    at 9 * (rendered/300) actual px. .chart-grid's minmax(300px, 1fr) column
    doesn't shrink below 300px even when the grid's own container is narrower
-   (it eats into .wrap's side padding instead of overflowing the viewport),
+   (it eats into the page's side padding instead of overflowing the viewport),
    so the card itself always stays 300px wide down to 320px viewports. Below
    that, its 16px left/right padding was the only thing still squeezing the
    chart's actual rendered width down to 264px -- 7.92px text, under the 8px

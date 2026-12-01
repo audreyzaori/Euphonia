@@ -762,13 +762,6 @@ header.hero {
   text-align: center;
   margin-bottom: 28px;
 }
-header.hero h1 {
-  font-size: clamp(28px, 5vw, 44px);
-  margin: 0 0 6px;
-  letter-spacing: 0.5px;
-  color: var(--ink-accent);
-  text-shadow: 0 2px 0 var(--line);
-}
 header.hero p {
   margin: 0;
   color: var(--ink-soft);

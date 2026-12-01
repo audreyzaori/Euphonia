@@ -38,15 +38,6 @@ const LEGEND: Record<string, () => string> = {
   masc: () => t("Blue: typically masculine (approximate)"),
 };
 
-// same colour fully transparent, so a gradient fades without a grey fringe
-export function fade(c: string): string {
-  c = c.trim();
-  if (/^#[0-9a-f]{3}$/i.test(c)) c = "#" + [...c.slice(1)].map((d) => d + d).join("");
-  if (/^#[0-9a-f]{6}$/i.test(c)) return `${c}00`;
-  const m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(c);
-  return m ? `rgba(${m[1]}, ${m[2]}, ${m[3]}, 0)` : "transparent";
-}
-
 function describe(hz: number | null, x: number | null, xOnly: boolean): string {
   if (x === null) return t("no voice detected");
   const res = resonanceLabel(x);

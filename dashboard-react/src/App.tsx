@@ -197,7 +197,7 @@ export function App() {
       <main className="shell-main">
       <header className="hero">
         <div className="hero-text">
-          <p>{t("finding the sound that feels like you 💗✨")}</p>
+          <p>{t("finding the sound that feels like you")}</p>
         </div>
         {active && (
           <div className="latest-banner">
