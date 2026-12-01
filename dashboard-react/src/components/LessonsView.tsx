@@ -16,10 +16,12 @@ export function LessonsView({ openId, busy }: { openId?: number; busy?: boolean 
   const [open, setOpen] = useState<number>(() => openId ?? (loadDone().size < LESSONS.length ? nextLesson(loadDone()).id : 1));
   const [showMap, setShowMap] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [showDetail, setShowDetail] = useState(true);
 
   useEffect(() => {
     if (openId !== undefined) {
       setOpen(openId);
+      setShowDetail(true);
     }
   }, [openId]);
 
@@ -57,6 +59,7 @@ export function LessonsView({ openId, busy }: { openId?: number; busy?: boolean 
               className="btn-primary"
               onClick={() => {
                 setOpen(next.id);
+                setShowDetail(true);
                 setShowMap(true);
               }}
             >
@@ -78,13 +81,17 @@ export function LessonsView({ openId, busy }: { openId?: number; busy?: boolean 
             openId={open}
             onOpen={(id) => {
               setOpen(id);
+              setShowDetail(true);
               setShowMap(false);
             }}
           />
         </section>
 
         {/* Right Column: Open Lesson Detail Panel */}
-        <section className="lessons-detail-col" id="open-lesson-panel" aria-labelledby="open-lesson-heading">
+        <section className="lessons-detail-col" id="open-lesson-panel" aria-labelledby="open-lesson-heading" hidden={!showDetail}>
+          <button type="button" className="lesson-btn" onClick={() => setShowDetail(false)}>
+            {t("Back to all lessons")}
+          </button>
           <div className="detail-header">
             <span className="detail-tag">
               {t("Level {n}", { n: activeLesson.level })} · {DIFFICULTY[activeLesson.difficulty]} · {activeLesson.drill ? t("Live drill") : t("Self-study")}

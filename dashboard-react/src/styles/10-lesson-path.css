@@ -17,3 +17,7 @@
 @media (prefers-reduced-motion: reduce) { .lpath-check { animation: none; } }
 /* currently open lesson: outline + bold, not color alone */
 .lpath-node.is-open { outline: 2px solid var(--ink-heading); outline-offset: 1px; font-weight: 700; }
+
+.lessons-detail-col[hidden] {
+  display: none;
+}
