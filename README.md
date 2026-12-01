@@ -184,6 +184,21 @@ To run it in dev without packaging: `cd electron && npm run build && npx electro
 
 The full architecture — the Electron shell, the `app://` protocol that bridges the renderer to your local files, the IPC surface, the Gemini insight generation — is documented in `ARCHITECTURE.md`.
 
+## Android (experimental)
+
+The browser build can be wrapped as an Android app with Capacitor (project in `dashboard-react/android`). **The debug APK build has not been verified**: Gradle was never run here and the app has not been tested on a device or emulator, microphone capture included.
+
+Prerequisites: **Android Studio** (SDK 34+ and build-tools), the `ANDROID_HOME` environment variable pointing at the SDK, and Android Studio's bundled **JBR** (JDK 21) as the Gradle JDK. A system JDK 25 is too new for the Android Gradle plugin; point `JAVA_HOME` at the JBR (`<Android Studio>\jbr`).
+
+```bash
+cd dashboard-react && npm install
+npm run android:build        # build web app, cap sync android, gradlew assembleDebug
+```
+
+The APK lands in `dashboard-react/android/app/build/outputs/apk/debug/app-debug.apk`. To run on an emulator or phone instead, use `npx cap run android`.
+
+If you distribute the APK, it is a GPL-3.0-or-later work like the rest of this fork. Keep the fork notice and `LICENSE`, and offer the source. See License below.
+
 ## License
 
 **Voice Coach (this fork)** is licensed under the **GNU General Public License, version 3 or (at your option) any later version** — see `LICENSE`. That covers the additions in this repo (`vc_analysis/`, the teleprompter, reference targets, phrase matching, singing, live view, device picker, packaging scripts and docs) and the combined work.
