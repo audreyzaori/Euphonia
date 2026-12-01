@@ -15,7 +15,7 @@ import {
 } from "../live/calibration";
 import { loadDismissed, shouldAutoOpen } from "../live/calibrationFlow";
 import { hzToCents, pushSample, useLivePitch, type LiveRange } from "../live/livePitch";
-import { feed, initialDrill, type DrillStep } from "../lessons/drillRunner";
+import { feed, initialDrill, type DrillState, type DrillStep } from "../lessons/drillRunner";
 import { stepGoal } from "../lessons/drillGoals";
 import { PITCH_ZONES } from "../zones";
 import { overCap, type MapGoal } from "../live/mapGeometry";
@@ -58,9 +58,10 @@ const SCENARIO_NAMES: Record<Scenario, () => string> = {
   silence: () => t("Silence"),
 };
 
-export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?: boolean; steps?: DrillStep[]; rounds?: number }) {
+export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?: boolean; steps?: DrillStep[]; rounds?: number; onDrill?: (d: DrillState) => void }) {
   const { goal: goalProp, xOnly = false, hideIntro = false, steps, rounds = 1 } = props;
   const [drill, setDrill] = useState(initialDrill);
+  useEffect(() => props.onDrill?.(drill), [drill]); // eslint-disable-line react-hooks/exhaustive-deps
   const drillIn = useRef<{ hz: number | null; x: number | null }>({ hz: null, x: null });
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [message, setMessage] = useState<string | null>(null);

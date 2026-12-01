@@ -221,7 +221,7 @@ export function App() {
 
       {tab === "live" && <LiveScreen />}
 
-      {tab === "lessons" && <LessonsView openId={lessonId} />}
+      {tab === "lessons" && <LessonsView openId={lessonId} busy={locked} />}
 
       {tab === "progress" && <Progress refreshKey={refreshKey} />}
 

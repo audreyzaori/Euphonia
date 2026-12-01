@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { drillGoal, drillSteps } from "../lessons/drillGoals";
 import { LESSONS, loadDone, nextLesson, saveDone, type Lesson } from "../lessons/lessons";
-import { shouldRest } from "../lib/restTimer";
+import { PracticeTimer } from "./PracticeTimer";
+import { LessonPlayer } from "./LessonPlayer";
 import { TractDiagram } from "./TractDiagram";
 import { LiveScreen } from "./LiveScreen";
 import { LessonPath } from "./LessonPath";
@@ -9,52 +10,12 @@ import { t } from "../i18n";
 
 const DIFFICULTY = { easy: t("easy"), medium: t("medium"), hard: t("hard") };
 
-function PracticeTimer() {
-  const [startedAt, setStartedAt] = useState<number | null>(null);
-  const [elapsed, setElapsed] = useState(0);
-
-  useEffect(() => {
-    if (startedAt === null) return;
-    const id = setInterval(() => setElapsed(Date.now() - startedAt), 500);
-    return () => clearInterval(id);
-  }, [startedAt]);
-
-  const secs = Math.floor(elapsed / 1000);
-  const clock = `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
-  return (
-    <div className="lesson-timer">
-      <button
-        type="button"
-        className="lesson-btn"
-        onClick={() => (startedAt === null ? setStartedAt(Date.now() - elapsed) : setStartedAt(null))}
-      >
-        {startedAt === null ? t("Start timer") : t("Stop timer")}
-      </button>
-      <button
-        type="button"
-        className="lesson-btn"
-        onClick={() => {
-          setStartedAt(null);
-          setElapsed(0);
-        }}
-      >
-        {t("Reset")}
-      </button>
-      <span className="lesson-clock" role="timer" aria-label={t("practice time")}>
-        {clock}
-      </span>
-      <div aria-live="polite">
-        {shouldRest(elapsed) && <p className="cap">{t("Time for a break: sip some water and rest your voice.")}</p>}
-      </div>
-    </div>
-  );
-}
-
-export function LessonsView({ openId }: { openId?: number }) {
+export function LessonsView({ openId, busy }: { openId?: number; busy?: boolean }) {
   const [done, setDone] = useState<Set<number>>(loadDone);
   const next = done.size < LESSONS.length ? nextLesson(done) : null;
   const [open, setOpen] = useState<number>(() => openId ?? (loadDone().size < LESSONS.length ? nextLesson(loadDone()).id : 1));
   const [showMap, setShowMap] = useState(false);
+  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     if (openId !== undefined) {
@@ -70,6 +31,9 @@ export function LessonsView({ openId }: { openId?: number }) {
   }
 
   const activeLesson: Lesson = LESSONS.find((l) => l.id === open) ?? next ?? LESSONS[0];
+  if (playing) {
+    return <LessonPlayer key={activeLesson.id} lesson={activeLesson} done={done.has(activeLesson.id)} onToggleDone={toggleDone} onExit={() => setPlaying(false)} busy={busy} />;
+  }
   const drill = activeLesson.drill ? drillGoal(activeLesson.drill) : null;
   const guided = activeLesson.drill ? drillSteps(activeLesson.drill) : null;
 
@@ -129,6 +93,10 @@ export function LessonsView({ openId }: { openId?: number }) {
               {activeLesson.title}
             </h2>
           </div>
+
+          <button type="button" className="btn-primary" onClick={() => setPlaying(true)}>
+            {t("Step-by-step")}
+          </button>
 
           {/* Guided Steps (if present) */}
           {guided?.steps && (
