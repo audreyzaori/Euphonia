@@ -41,3 +41,15 @@
 .lesson-fold { border-top: 1px solid var(--line-soft); }
 .lesson-fold summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; color: var(--ink-heading); }
 .lesson-safety { margin: 12px 0; padding: 12px 16px; border-radius: 16px; background: var(--card-2); font-size: 14px; line-height: 1.5; color: var(--ink); }
+/* ---- Live: calmer surfaces from design/euphonia-gui.figcraft (flat accent, sentence-case labels, lighter weights) ---- */
+.live-card { border-radius: 22px; }
+.live-card-title { font-size: 14px; letter-spacing: 0; text-transform: none; font-weight: 500; }
+.live-readout { font-size: 28px; font-weight: 500; }
+.live-readout.is-idle { font-weight: 500; }
+.picker .live-primary { background: var(--accent); color: var(--on-accent); box-shadow: none; font-size: 16px; font-weight: 600; }
+.live-main .picker button.active { background: var(--zone-fem-soft); color: var(--on-accent); font-weight: 600; }
+.live-options summary { font-weight: 600; }
+
+/* numbers keep a fixed width so live readings do not jitter (design review 2026-11-30) */
+body { font-variant-numeric: tabular-nums; }
+.live-next { margin: 0; font-size: 14px; color: var(--ink); }

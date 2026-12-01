@@ -133,7 +133,7 @@ const KEY = "vc:lessonsDone";
 export function loadDone(): Set<number> {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    return Array.isArray(raw) ? new Set(raw.filter((n): n is number => Number.isInteger(n))) : new Set();
+    return Array.isArray(raw) ? new Set(raw.filter((n): n is number => LESSONS.some((l) => l.id === n))) : new Set();
   } catch {
     return new Set();
   }

@@ -22,7 +22,8 @@ node_modules/
 
 # local agent worktrees
 .claude/worktrees/
-
+.agents
+.*
 # Unrelated local tooling
 .design-sync/
 

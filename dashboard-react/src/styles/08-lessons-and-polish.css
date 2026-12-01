@@ -1,20 +1,4 @@
 /* ---- polish: tabs on one row, themed lesson controls, Today actions ---- */
-.app-tabs {
-  flex-wrap: nowrap;
-}
-.app-tabs button {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-@media (max-width: 520px) {
-  .app-tabs {
-    gap: 4px;
-  }
-  .app-tabs button {
-    padding: 8px 6px;
-    font-size: 13px;
-  }
-}
 .today-actions {
   display: flex;
   flex-wrap: wrap;
@@ -117,3 +101,168 @@ input[type="number"]:disabled {
 .map-legend i.dashed { border-style: dashed; opacity: 0.8; }
 .lesson-body details.why { margin: 6px 0 10px; }
 .lesson-body details.why summary { cursor: pointer; }
+
+/* ---- Lessons two-pane redesign (Artboard specification) ---- */
+.next-up-hero {
+  background: var(--card);
+  border: 1px solid var(--line-soft);
+  border-radius: 24px;
+  padding: 24px 28px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 28px;
+  margin-bottom: 20px;
+}
+.next-up-hero-main {
+  flex: 1 1 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.next-up-tag {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-accent);
+}
+.next-up-hero-title {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+  color: var(--ink-heading);
+}
+.next-up-hero-desc {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.next-up-hero-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: stretch;
+  min-width: 220px;
+}
+.lessons-two-pane {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+  margin-top: 16px;
+}
+.lessons-path-col {
+  flex: 1 1 380px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.lessons-detail-col {
+  flex: 1 1 420px;
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--line-soft);
+  border-radius: 24px;
+  padding: 24px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+@media (min-width: 861px) {
+  .lessons-detail-col {
+    position: sticky;
+    top: 24px;
+  }
+}
+@media (max-width: 860px) {
+  .lessons-two-pane {
+    flex-direction: column;
+  }
+}
+.detail-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.detail-tag {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-accent);
+}
+.detail-title {
+  margin: 0;
+  font-size: 26px;
+  color: var(--ink-heading);
+}
+.lesson-steps-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lesson-step-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.lesson-step-num {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--card);
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+}
+.lesson-step-num.outlined {
+  background: transparent;
+  border: 2px solid var(--line-soft);
+  color: var(--ink-soft);
+}
+.lesson-step-text {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink);
+  font-weight: 600;
+}
+.drill-btn-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.lesson-done-check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.lesson-done-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+.drill-map-container {
+  margin: 8px 0;
+  border: 1px solid var(--line-soft);
+  border-radius: 16px;
+  overflow: hidden;
+}
+

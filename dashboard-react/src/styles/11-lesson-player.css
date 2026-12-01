@@ -1,0 +1,17 @@
+.lplayer { display: flex; flex-direction: column; gap: 16px; max-width: 720px; margin: 0 auto; }
+.lplayer-bar { display: flex; align-items: center; gap: 12px; }
+.lplayer-progress { flex: 1; height: 8px; accent-color: var(--accent); }
+.lplayer-bar .lesson-btn, .lplayer-nav .lesson-btn, .lplayer-nav .btn-primary, .lplayer-confirm .lesson-btn { min-height: 44px; min-width: 44px; }
+.lplayer-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; border: 2px solid var(--line-soft); border-radius: 12px; background: var(--card); color: var(--ink); }
+.lplayer-confirm p { flex-basis: 100%; margin: 0; }
+.lplayer-heading { margin: 0 0 8px; color: var(--ink-heading); }
+.lplayer-heading:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lplayer-step { animation: lplayer-in 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes lplayer-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .lplayer-step { animation: none; } }
+.lplayer-nav { display: flex; gap: 10px; justify-content: space-between; }
+.lplayer-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.lplayer-chip { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border: 2px solid var(--line-soft); border-radius: 999px; background: var(--card); color: var(--ink); cursor: pointer; }
+.lplayer-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.lplayer-chip.is-on { border-color: var(--ink-heading); font-weight: 700; outline: 2px solid var(--ink-heading); outline-offset: 1px; }
+.lplayer-chip:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }

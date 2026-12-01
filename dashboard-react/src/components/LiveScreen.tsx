@@ -1,4 +1,5 @@
-import { levelFraction, resonanceLabel, tractView } from "../live/readout";
+import { nextStep } from "../live/nextStep";
+import { levelFraction, resonanceWord, resonanceLabel, tractView } from "../live/readout";
 import { TractDiagram } from "./TractDiagram";
 import { useEffect, useRef, useState } from "react";
 import { getSavedDeviceId } from "../audio/inputDevices";
@@ -14,7 +15,7 @@ import {
 } from "../live/calibration";
 import { loadDismissed, shouldAutoOpen } from "../live/calibrationFlow";
 import { hzToCents, pushSample, useLivePitch, type LiveRange } from "../live/livePitch";
-import { feed, initialDrill, type DrillStep } from "../lessons/drillRunner";
+import { feed, initialDrill, type DrillState, type DrillStep } from "../lessons/drillRunner";
 import { stepGoal } from "../lessons/drillGoals";
 import { PITCH_ZONES } from "../zones";
 import { overCap, type MapGoal } from "../live/mapGeometry";
@@ -57,9 +58,10 @@ const SCENARIO_NAMES: Record<Scenario, () => string> = {
   silence: () => t("Silence"),
 };
 
-export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?: boolean; steps?: DrillStep[]; rounds?: number }) {
+export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?: boolean; steps?: DrillStep[]; rounds?: number; onDrill?: (d: DrillState) => void }) {
   const { goal: goalProp, xOnly = false, hideIntro = false, steps, rounds = 1 } = props;
   const [drill, setDrill] = useState(initialDrill);
+  useEffect(() => { props.onDrill?.(drill); }, [drill]); // eslint-disable-line react-hooks/exhaustive-deps
   const drillIn = useRef<{ hz: number | null; x: number | null }>({ hz: null, x: null });
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -186,6 +188,7 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
         ? t("listening to your whisper")
         : t("no voice detected")
       : `${note.name} · ${Math.round(hz)} Hz`;
+  const step = nextStep({ pitchHz: hz, resonance: resonanceWord(x) });
   const cue =
     calibration.refLevelDb !== null && listening && !gated ? distanceCue(live.levelDb, calibration.refLevelDb) : "unset";
 
@@ -290,6 +293,7 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
           </span>
         )}
       </p>
+      {step && <p className="live-next"><strong>{t("Next step")}:</strong> {t(step)}</p>}
       {overCap(hz, goal) && <p className="cap">{t("Ease off, that's above the comfortable range.")}</p>}
       </div>
       {(listening || sim) && (

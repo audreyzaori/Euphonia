@@ -37,7 +37,6 @@ const LEGEND: Record<string, () => string> = {
   neutral: () => t("Yellow: in between"),
   masc: () => t("Blue: typically masculine (approximate)"),
 };
-const BAND_ALPHA = 0.2;
 
 // same colour fully transparent, so a gradient fades without a grey fringe
 export function fade(c: string): string {
@@ -118,32 +117,12 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regi
       g.fillText(text, left, y);
     };
 
-    // ambient gradients: blue (dark, low) lower-left, pink (bright, high) upper-right
-    const glow = (cx: number, cy: number, color: string) => {
-      const gr = g.createRadialGradient(cx, cy, 0, cx, cy, pw * 0.6);
-      gr.addColorStop(0, color);
-      gr.addColorStop(1, fade(color));
-      g.globalAlpha = 0.28;
-      g.fillStyle = gr;
-      g.fillRect(PAD_L, 0, pw, ph);
-      g.globalAlpha = 1;
-    };
-    glow(PAD_L, ph, colors.zoneMasc);
-    glow(W, 0, colors.zoneFem);
-
-    // soft typical-voice pitch bands behind the grid, labels at the right edge
+    // solid typical-voice pitch bands behind the grid, labels at the right edge
     if (pitchZones && !xOnly) {
       const bands = zoneBands(pitchZones, rng, ph);
       for (const b of bands) {
-        const c = zoneColor(pitchZones[b.i].color, colors);
-        const gr = g.createLinearGradient(0, b.y0, 0, b.y1);
-        const hh = b.y1 - b.y0 || 1;
-        gr.addColorStop(0, b.fadeTop ? fade(c) : c);
-        gr.addColorStop(Math.min(0.5, b.fadeTop / hh), c);
-        gr.addColorStop(Math.max(0.5, 1 - b.fadeBottom / hh), c);
-        gr.addColorStop(1, b.fadeBottom ? fade(c) : c);
-        g.globalAlpha = BAND_ALPHA;
-        g.fillStyle = gr;
+        const key = pitchZones[b.i].color;
+        g.fillStyle = key === "fem" ? colors.zoneFemSoft : zoneColor(key, colors);
         g.fillRect(PAD_L, b.y0, pw, b.y1 - b.y0);
       }
       g.globalAlpha = 1;
@@ -201,8 +180,8 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regi
       const rr = regionRects(pw, ph);
       const small = fs * 0.85;
       g.font = `${small}px sans-serif`;
-      g.setLineDash([6, 5]);
-      g.lineWidth = 1.5;
+      g.setLineDash([6, 4]);
+      g.lineWidth = 2;
       for (const [r, text, color] of [
         [rr.upperLeft, t("High pitch, dark sound"), colors.zoneMasc],
         [rr.lowerRight, t("Low pitch, very bright sound"), colors.zoneFem],
@@ -210,19 +189,31 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regi
         const lines = text.split(", ");
         // lower-right text sits at the bottom of its box, clear of the right-hand band labels
         const ty = r === rr.lowerRight ? r.y + r.h - 8 - lines.length * small * 1.25 : r.y + 8;
-        g.strokeStyle = color;
+        g.strokeStyle = colors.inkHeading;
         g.fillStyle = color;
         g.globalAlpha = 0.1;
         g.beginPath();
         g.roundRect(PAD_L + r.x, r.y, r.w, r.h, 14);
         g.fill();
-        g.globalAlpha = 0.7;
+        g.globalAlpha = 1;
+        // card-coloured underlay keeps the dashes visible on the pale bands in dark themes
+        g.setLineDash([]);
+        g.strokeStyle = colors.card;
+        g.lineWidth = 5;
         g.stroke();
-        g.globalAlpha = 0.9;
-        g.fillStyle = colors.inkSoft;
+        g.setLineDash([6, 4]);
+        g.strokeStyle = colors.inkHeading;
+        g.lineWidth = 2;
+        g.stroke();
+        g.fillStyle = colors.ink;
+        g.strokeStyle = colors.card;
+        g.lineJoin = "round";
         g.textBaseline = "top";
         if (wide) lines.forEach((ln, i, a) => {
-          g.fillText(i < a.length - 1 ? `${ln},` : ln, PAD_L + r.x + 10, ty + i * small * 1.25);
+          const txt = i < a.length - 1 ? `${ln},` : ln;
+          g.lineWidth = 3;
+          g.strokeText(txt, PAD_L + r.x + 10, ty + i * small * 1.25);
+          g.fillText(txt, PAD_L + r.x + 10, ty + i * small * 1.25);
         });
       }
       g.setLineDash([]);
@@ -307,24 +298,15 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regi
       const py = c.py;
       const ok = inGoal(hz, x, goal) && !overCap(hz, goal);
       g.globalAlpha = ok ? 1 : 0.5;
-      const halo = g.createRadialGradient(px, py, DOT_R * 0.5, px, py, DOT_R * 2);
-      halo.addColorStop(0, colors.accent);
-      halo.addColorStop(1, fade(colors.accent));
-      g.globalAlpha *= 0.45;
-      g.fillStyle = halo;
+      g.fillStyle = colors.card; // 3px ring in the card colour keeps the dot visible on any band
       g.beginPath();
-      g.arc(px, py, DOT_R * 2, 0, Math.PI * 2);
+      g.arc(px, py, DOT_R + 3, 0, Math.PI * 2);
       g.fill();
-      g.globalAlpha = ok ? 1 : 0.5;
-      g.fillStyle = colors.card; // theme card colour: contrasts with the accent ring in light and dark
+      g.fillStyle = colors.inkHeading;
       g.beginPath();
       g.arc(px, py, DOT_R, 0, Math.PI * 2);
       g.fill();
-      g.strokeStyle = colors.accent;
-      g.lineWidth = 4;
-      g.stroke();
-      g.lineWidth = 1;
-      g.fillStyle = colors.accent;
+      g.fillStyle = colors.inkHeading;
       if (c.clampedX !== 0) {
         // edge marker: a small triangle on the wall the voice has gone past
         const ex = c.clampedX === 1 ? W - 2 : PAD_L + 2;
