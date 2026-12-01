@@ -177,9 +177,9 @@ export function App() {
       {isBrowserMode && <EngineStatusBadge />}
       <div className="shell">
       <aside className="shell-nav">
-        <div className="shell-brand">
+        <h1 className="shell-brand">
           <EuphoniaIcon title="Euphonia" /> Euphonia
-        </div>
+        </h1>
         <AppTabs active={tab} onChange={goTab} locked={locked} />
         <div className="shell-footer">
           <ThemeToggle />
