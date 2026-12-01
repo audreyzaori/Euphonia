@@ -65,3 +65,11 @@ ffmpeg-*_build/
 
 # ffmpeg binary is fetched locally, not committed (GPL build, 100 MB)
 electron/resources/ffmpeg/ffmpeg.exe
+
+# Android build outputs (project sources stay committed)
+dashboard-react/android/.gradle
+dashboard-react/android/build
+dashboard-react/android/app/build
+dashboard-react/android/local.properties
+*.keystore
+*.jks

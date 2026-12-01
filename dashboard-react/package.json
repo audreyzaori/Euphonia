@@ -10,6 +10,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
     "@wavesurfer/react": "^1.0.12",
     "pitchy": "4.1.0",
     "react": "^18.3.1",
@@ -18,6 +20,7 @@
     "wavesurfer.js": "^7.12.8"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.0.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^6.1.2",
