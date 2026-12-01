@@ -104,6 +104,7 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regi
       const w = g.measureText(text).width;
       const left = Math.min(Math.max(align === "left" ? edge : edge - w, INSET), W - INSET - w);
       g.textAlign = "left";
+      g.setLineDash([]); // a leftover dash pattern turns the halo into garbled stripes
       if (halo) g.strokeText(text, left, y);
       g.fillText(text, left, y);
     };
@@ -200,6 +201,7 @@ export function LiveMap({ hz, x, range, goal, xOnly = false, reducedMotion, regi
         g.strokeStyle = colors.card;
         g.lineJoin = "round";
         g.textBaseline = "top";
+        g.setLineDash([]);
         if (wide) lines.forEach((ln, i, a) => {
           const txt = i < a.length - 1 ? `${ln},` : ln;
           g.lineWidth = 3;
