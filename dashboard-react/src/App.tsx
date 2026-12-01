@@ -52,6 +52,7 @@ import {
 } from "./annotations/AnnotationsProvider";
 import {
   EuphoniaIcon,
+  GearIcon,
   BowIcon,
   SparkleIcon,
   ContourIcon,
@@ -174,26 +175,29 @@ export function App() {
       {!isBrowserMode && <TitleBar />}
       {!isBrowserMode && <UpdateBanner />}
       {isBrowserMode && <EngineStatusBadge />}
-      <div className="wrap">
+      <div className="shell">
+      <aside className="shell-nav">
+        <div className="shell-brand">
+          <EuphoniaIcon title="Euphonia" /> Euphonia
+        </div>
+        <AppTabs active={tab} onChange={goTab} locked={locked} />
+        <div className="shell-footer">
+          <ThemeToggle />
+          <LangToggle disabled={locked} />
+          <button
+            className="settings-btn"
+            onClick={() => setShowOnboarding(true)}
+            title={t("Settings")}
+            aria-label={t("Settings")}
+          >
+            <GearIcon />
+          </button>
+        </div>
+      </aside>
+      <main className="shell-main">
       <header className="hero">
-        <div style={{ position: "relative" }}>
-          <div className="hero-text">
-            <h1>
-              <EuphoniaIcon title="Euphonia" /> Euphonia
-            </h1>
-            <p>{t("finding the sound that feels like you 💗✨")}</p>
-          </div>
-          <div style={{ position: "absolute", top: 0, right: 0, display: "flex", gap: 6 }}>
-            <ThemeToggle />
-            <LangToggle disabled={locked} />
-            <button
-              className="settings-btn"
-              onClick={() => setShowOnboarding(true)}
-              title={t("Settings")}
-            >
-              ⚙️
-            </button>
-          </div>
+        <div className="hero-text">
+          <p>{t("finding the sound that feels like you 💗✨")}</p>
         </div>
         {active && (
           <div className="latest-banner">
@@ -211,7 +215,6 @@ export function App() {
         </div>
       )}
 
-      <AppTabs active={tab} onChange={goTab} locked={locked} />
       <div className="tab-panel" id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
 
       {tab === "today" && <TodayTab onOpenLesson={(id) => { setLessonId(id); goTab("lessons"); }} onListen={() => goTab("live")} />}
@@ -521,6 +524,8 @@ export function App() {
       <footer>
         {t("made with 🩷")} &middot; {t("numbers are a compass, not a judge")} &middot; {t("your ears matter most")}
       </footer>
+      </main>
+      </div>
 
       {modal && (
         <MetricModal
@@ -541,7 +546,6 @@ export function App() {
           refetchRecordings();
         }}
       />
-      </div>
     </>
   );
 }

@@ -1,20 +1,4 @@
 /* ---- polish: tabs on one row, themed lesson controls, Today actions ---- */
-.app-tabs {
-  flex-wrap: nowrap;
-}
-.app-tabs button {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-@media (max-width: 520px) {
-  .app-tabs {
-    gap: 4px;
-  }
-  .app-tabs button {
-    padding: 8px 6px;
-    font-size: 13px;
-  }
-}
 .today-actions {
   display: flex;
   flex-wrap: wrap;

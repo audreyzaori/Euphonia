@@ -24,7 +24,7 @@ export function AppTabs({ active, onChange, locked = false }: { active: TabId; o
 
   return (
     <>
-    <div className="app-tabs" role="tablist" aria-label={t("Sections")} onKeyDown={onKeyDown}>
+    <div className="app-tabs" role="tablist" aria-orientation="vertical" aria-label={t("Sections")} onKeyDown={onKeyDown}>
       {TABS.map((t) => (
         <button
           key={t.id}
