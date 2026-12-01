@@ -359,7 +359,7 @@
 }
 .teleprompter-controls select,
 .teleprompter-controls input[type="range"] {
-  accent-color: var(--accent-soft);
+  accent-color: var(--accent);
 }
 .teleprompter-controls select {
   padding: 8px 12px;

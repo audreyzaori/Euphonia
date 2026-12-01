@@ -53,3 +53,11 @@
 /* numbers keep a fixed width so live readings do not jitter (design review 2026-11-30) */
 body { font-variant-numeric: tabular-nums; }
 .live-next { margin: 0; font-size: 14px; color: var(--ink); }
+
+/* Takes: flat record button like the rest of the redesign */
+.record-panel button { background: var(--accent); box-shadow: none; font-weight: 600; }
+.record-panel button:hover { box-shadow: none; filter: brightness(0.96); }
+.record-panel button.is-recording { background: var(--live); }
+.teleprompter-controls input[type="range"] { appearance: none; -webkit-appearance: none; height: 8px; border-radius: 999px; background: var(--line-soft); }
+.teleprompter-controls input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); border: 2px solid var(--card); }
+.teleprompter-controls input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); border: 2px solid var(--card); }

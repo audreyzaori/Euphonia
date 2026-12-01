@@ -53,7 +53,7 @@ export function LessonPlayer(props: { lesson: Lesson; done: boolean; onToggleDon
           aria-valuetext={t("Step {n} of {total}", { n: step + 1, total: steps.length })}
         />
         <button type="button" className="lesson-btn" onClick={close} aria-label={t("Close lesson")}>
-          X
+          ×
         </button>
       </div>
       {confirmLeave && (

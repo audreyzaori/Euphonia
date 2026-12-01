@@ -69,8 +69,8 @@ export function RecordButton({
           {rec.dropout && <span className="rec-error">{dropoutMessage(rec.dropout)}</span>}
           <input
             type="text"
-            aria-label={t("what are you trying this take? ✨")}
-            placeholder={t("what are you trying this take? ✨")}
+            aria-label={t("what are you trying this take?")}
+            placeholder={t("what are you trying this take?")}
             value={label}
             onChange={(e) => setLabel(e.target.value)}
           />

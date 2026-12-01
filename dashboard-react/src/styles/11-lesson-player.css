@@ -15,3 +15,12 @@
 .lplayer-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .lplayer-chip.is-on { border-color: var(--ink-heading); font-weight: 700; outline: 2px solid var(--ink-heading); outline-offset: 1px; }
 .lplayer-chip:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* card around the step flow; native progress restyled so the track reads on every theme */
+.lplayer { padding: 32px; gap: 24px; background: var(--card); border: 1px solid var(--line-soft); border-radius: var(--radius); }
+.lplayer-progress { appearance: none; -webkit-appearance: none; border: 0; border-radius: 999px; overflow: hidden; background: var(--line-soft); height: 8px; }
+.lplayer-progress::-webkit-progress-bar { background: var(--line-soft); }
+.lplayer-progress::-webkit-progress-value { background: var(--accent); border-radius: 999px; }
+.lplayer-progress::-moz-progress-bar { background: var(--accent); }
+.lplayer-bar .lesson-btn { font-size: 20px; line-height: 1; padding: 0; }
+.lplayer-nav { padding-top: 8px; }
