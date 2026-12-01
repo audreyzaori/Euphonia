@@ -186,42 +186,6 @@ input[type="number"]:disabled {
     flex-direction: column;
   }
 }
-.lesson-item-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: var(--card);
-  border: 2px solid var(--line-soft);
-  border-radius: 16px;
-  padding: 10px 14px;
-  min-height: 48px;
-  width: 100%;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-  font-family: inherit;
-  box-sizing: border-box;
-}
-.lesson-item-row:hover {
-  border-color: var(--accent);
-}
-.lesson-item-row.is-active {
-  border-color: var(--accent);
-  box-shadow: var(--shadow);
-}
-.lesson-item-row.is-done .lesson-row-name {
-  color: var(--ink-soft);
-}
-.lesson-row-icon {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-}
-.lesson-row-name {
-  flex: 1;
-  font-weight: 600;
-  font-size: 15px;
-  color: var(--ink);
 }
 .detail-header {
   display: flex;

@@ -4,7 +4,7 @@ import { t } from "../i18n";
 
 const LEVELS = [t("Foundations"), t("Intermediate"), t("Advanced"), t("Mastery")];
 
-export function LessonPath({ done, onOpen }: { done: ReadonlySet<number>; onOpen: (id: number) => void }) {
+export function LessonPath({ done, onOpen, openId }: { done: ReadonlySet<number>; onOpen: (id: number) => void; openId?: number }) {
   const states = new Map(pathState(done).map((s) => [s.id, s.state]));
   return (
     <div className="lpath">
@@ -14,8 +14,8 @@ export function LessonPath({ done, onOpen }: { done: ReadonlySet<number>; onOpen
         <p className="cap">{t("Nothing here is locked or required.")}</p>
       </div>
       {LEVELS.map((name, i) => (
-        <section key={name} aria-label={t("Level {n} · {name}", { n: i + 1, name })}>
-          <h3 className="level-heading">{t("Level {n} · {name}", { n: i + 1, name })}</h3>
+        <section key={name} aria-labelledby={`lpath-l${i + 1}`}>
+          <h3 id={`lpath-l${i + 1}`} className="level-heading">{t("Level {n} · {name}", { n: i + 1, name })}</h3>
           <ol className="lpath-list">
             {LESSONS.filter((l) => l.level === i + 1).map((l) => {
               const state = states.get(l.id) ?? "open";
@@ -23,7 +23,8 @@ export function LessonPath({ done, onOpen }: { done: ReadonlySet<number>; onOpen
                 <li key={l.id}>
                   <button
                     type="button"
-                    className={`lpath-node is-${state}`}
+                    className={`lpath-node is-${state}${openId === l.id ? " is-open" : ""}`}
+                    aria-pressed={openId === l.id}
                     aria-label={state === "done" ? t("{title}, done", { title: l.title }) : undefined}
                     aria-current={state === "current" ? "step" : undefined}
                     onClick={() => onOpen(l.id)}

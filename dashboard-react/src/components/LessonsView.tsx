@@ -98,10 +98,6 @@ export function LessonsView({ openId }: { openId?: number }) {
             >
               {t("Start this lesson")}
             </button>
-            <div className="lessons-summary" style={{ margin: 0, justifyContent: "center" }}>
-              <span>{t("{done} of {total} lessons done", { done: done.size, total: LESSONS.length })}</span>
-              <progress value={done.size} max={LESSONS.length} aria-label={t("Lessons progress")} />
-            </div>
           </div>
         </section>
       )}
@@ -115,6 +111,7 @@ export function LessonsView({ openId }: { openId?: number }) {
           </h2>
           <LessonPath
             done={done}
+            openId={open}
             onOpen={(id) => {
               setOpen(id);
               setShowMap(false);
