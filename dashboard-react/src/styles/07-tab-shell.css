@@ -34,7 +34,7 @@
   gap: 6px;
 }
 .shell-main {
-  max-width: 1120px;
+  max-width: 1760px;
   width: 100%;
   padding: 40px 40px 120px; /* bottom keeps the fixed engine badge off the content */
   box-sizing: border-box;
