@@ -61,3 +61,22 @@ body { font-variant-numeric: tabular-nums; }
 .teleprompter-controls input[type="range"] { appearance: none; -webkit-appearance: none; height: 8px; border-radius: 999px; background: var(--line-soft); }
 .teleprompter-controls input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); border: 2px solid var(--card); }
 .teleprompter-controls input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); border: 2px solid var(--card); }
+
+/* ---- page distribution: title, Today grid, empty notes, sidebar status ---- */
+.page-title { margin: 0 0 4px; font-size: 28px; font-weight: 500; color: var(--ink-heading); }
+.shell-main header.hero { margin-bottom: 24px; }
+.shell-nav .engine-badge { margin: 0; text-align: left; font-weight: 500; font-size: 12px; padding: 8px 12px; border-radius: 12px; }
+.today { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+.today-next { grid-column: span 8; padding: 28px 32px; }
+.today-next h3 { margin: 0 0 8px; font-size: 24px; font-weight: 500; color: var(--ink-heading); }
+.today-next p { max-width: 52ch; }
+.today-ring { grid-column: span 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.today-ring .cap { margin: 0; }
+.today-stat { grid-column: span 4; background: var(--card); border: 1px solid var(--line-soft); border-radius: var(--radius); padding: 16px 20px; display: flex; flex-direction: column; gap: 4px; }
+.today-stat b { font-size: 24px; font-weight: 500; color: var(--ink-heading); }
+.today-note { grid-column: 1 / -1; margin: 0; }
+.today-btn.is-quiet { background: transparent; color: var(--ink-accent); box-shadow: inset 0 0 0 1px var(--line); }
+.empty-note { margin: 0; padding: 16px 20px; background: var(--card); border: 1px dashed var(--line); border-radius: var(--radius); }
+.chart-grid.is-empty .chart-card { display: none; }
+@media (max-width: 859px) { .today-next, .today-ring, .today-stat { grid-column: 1 / -1; } .today-stat { flex-direction: row; justify-content: space-between; align-items: baseline; } }
+.takes-main > .empty-note { margin-top: 24px; }

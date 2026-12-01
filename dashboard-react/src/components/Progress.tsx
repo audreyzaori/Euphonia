@@ -43,7 +43,7 @@ export function Progress({ refreshKey }: { refreshKey: number }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [confirming]);
 
-  if (!vc) return <p className="cap">{t("Your saved progress is in the desktop app only for now.")}</p>;
+  if (!vc) return <p className="cap empty-note">{t("Your saved progress is in the desktop app only for now.")}</p>;
 
   async function act(kind: "one" | "all", fn: () => Promise<boolean | number>) {
     const listed = sessions?.length ?? 0;

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AppTabs } from "./components/AppTabs";
 import { parseTab, canSwitch, type TabId } from "./lib/tabs";
-import { nextLesson, loadDone } from "./lessons/lessons";
+import { nextLesson, loadDone, LESSONS } from "./lessons/lessons";
 import { setActive } from "./audio/activeSet";
 import type { Recording, ReferenceVoice } from "./types";
 import {
@@ -174,13 +174,13 @@ export function App() {
     <>
       {!isBrowserMode && <TitleBar />}
       {!isBrowserMode && <UpdateBanner />}
-      {isBrowserMode && <EngineStatusBadge />}
       <div className="shell">
       <aside className="shell-nav">
         <h1 className="shell-brand">
           <EuphoniaIcon title="Euphonia" /> Euphonia
         </h1>
         <AppTabs active={tab} onChange={goTab} locked={locked} />
+        {isBrowserMode && <EngineStatusBadge />}
         <div className="shell-footer">
           <ThemeToggle />
           <LangToggle disabled={locked} />
@@ -197,6 +197,7 @@ export function App() {
       <main className="shell-main">
       <header className="hero">
         <div className="hero-text">
+          <h2 className="page-title">{TAB_TITLE[tab]()}</h2>
           <p>{t("finding the sound that feels like you")}</p>
         </div>
         {active && (
@@ -217,7 +218,7 @@ export function App() {
 
       <div className="tab-panel" id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
 
-      {tab === "today" && <TodayTab onOpenLesson={(id) => { setLessonId(id); goTab("lessons"); }} onListen={() => goTab("live")} />}
+      {tab === "today" && <TodayTab takes={R.length} latestLabel={latest ? `#${latest.id}` : null} onOpenLesson={(id) => { setLessonId(id); goTab("lessons"); }} onListen={() => goTab("live")} />}
 
       {tab === "live" && <LiveScreen />}
 
@@ -417,6 +418,10 @@ export function App() {
         </AnnotationsProvider>
       )}
 
+      {isBrowserMode ? (
+        <p className="cap empty-note">{t("Reference targets and singing practice are in the desktop app only for now.")}</p>
+      ) : (
+      <>
       {/* 🎯 Reference targets */}
       <section>
         <h2 className="section-title">{t("Reference targets")}</h2>
@@ -429,15 +434,18 @@ export function App() {
         <Singing onRecordingChange={reportPracticing} onSaved={onSaved} />
       </section>
 
+      </>
+      )}
+
       {/* 📈 Trends over time (across all recordings) */}
       <section>
         <h2 className="section-title">
           <TrendsIcon /> {t("Trends over time")}
         </h2>
-        <div className="chart-grid">
+        <div className={R.length < 2 ? "chart-grid is-empty" : "chart-grid"}>
           {R.length < 2 && (
-            <p className="cap" style={{ gridColumn: "1/-1", margin: "0 0 4px" }}>
-              {t("add another recording to watch your trends take shape ✨")}
+            <p className="cap empty-note">
+              {t("add another recording to watch your trends take shape")}
             </p>
           )}
           <ChartCard
@@ -560,20 +568,41 @@ interface ChartCardProps {
   bands?: Zone[];
 }
 
-function TodayTab({ onOpenLesson, onListen }: { onOpenLesson: (id: number) => void; onListen: () => void }) {
-  const lesson = nextLesson(loadDone());
+const TAB_TITLE: Record<string, () => string> = {
+  today: () => t("Today"), live: () => t("Live"), lessons: () => t("Lessons"),
+  takes: () => t("Takes"), progress: () => t("Progress"),
+};
+
+function TodayTab({ onOpenLesson, onListen, takes, latestLabel }: { onOpenLesson: (id: number) => void; onListen: () => void; takes: number; latestLabel: string | null }) {
+  const done = loadDone();
+  const lesson = nextLesson(done);
+  const total = LESSONS.length;
+  const pct = Math.round((done.size / total) * 100);
+  const C = 2 * Math.PI * 44;
   return (
     <div className="today">
-      <div className="today-card">
+      <div className="today-card today-next">
         <p className="today-kicker">{t("Next lesson")}</p>
-        <h2>{lesson.title}</h2>
+        <h3>{lesson.title}</h3>
         <p>{lesson.summary.split(/(?<=\.)\s/)[0]}</p>
         <div className="today-actions">
           <button className="today-btn" onClick={() => onOpenLesson(lesson.id)}>{t("Open lesson")}</button>
-          <button className="today-btn" onClick={onListen}>{t("Go to Live")}</button>
+          <button className="today-btn is-quiet" onClick={onListen}>{t("Go to Live")}</button>
         </div>
-        <p className="cap">{t("Live listens without saving anything; Takes records a take for analysis.")}</p>
       </div>
+      <div className="today-card today-ring">
+        <svg viewBox="0 0 100 100" width="112" height="112" role="img" aria-label={t("{done} of {total} lessons done", { done: done.size, total })}>
+          <circle cx="50" cy="50" r="44" fill="none" stroke="var(--line)" strokeWidth="8" />
+          <circle cx="50" cy="50" r="44" fill="none" stroke="var(--accent)" strokeWidth="8" strokeLinecap="round"
+            strokeDasharray={`${(C * pct) / 100} ${C}`} transform="rotate(-90 50 50)" />
+          <text x="50" y="56" textAnchor="middle" fontSize="22" fontWeight="500" fill="var(--ink-heading)">{pct}%</text>
+        </svg>
+        <p className="cap">{t("{done} of {total} lessons done", { done: done.size, total })}</p>
+      </div>
+      <div className="today-stat"><span className="cap">{t("Lessons done")}</span><b>{done.size}</b></div>
+      <div className="today-stat"><span className="cap">{t("Takes")}</span><b>{takes}</b></div>
+      <div className="today-stat"><span className="cap">{t("Latest take")}</span><b>{latestLabel ?? "—"}</b></div>
+      <p className="cap today-note">{t("Live listens without saving anything; Takes records a take for analysis.")}</p>
     </div>
   );
 }
