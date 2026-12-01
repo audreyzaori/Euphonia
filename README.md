@@ -23,6 +23,17 @@ Here's the dashboard after a take — the headline metrics up top, then resonanc
 
 Shown in **blossom**, the default. There are eight themes — three light, five dark — switchable from the header or ⚙️ Settings.
 
+### The app at a glance
+
+A sidebar with five tabs, one job each. Shown in the default **blossom** theme at 1440 px.
+
+| | |
+|---|---|
+| **Today** — your next lesson, how far along the path you are, and your take count.<br>![Today tab: next lesson card, progress ring and three counters](docs/images/today.png) | **Live** — a map of pitch against resonance while you speak. Nothing is saved.<br>![Live tab: the pitch and resonance map with a simulated voice](docs/images/live.png) |
+| **Lessons** — a guided path following L's Voice Training Guide.<br>![Lessons tab: next lesson and the level list](docs/images/lessons.png) | **Takes** — record a passage and read the analysis.<br>![Takes tab: record button, teleprompter and trends](docs/images/takes.png) |
+
+The Live shot uses the built-in voice simulator (Options → Simulate voice), so no microphone is needed to try it.
+
 There are three ways to use Euphonia, depending on your platform and how comfortable you are working in the code:
 
 ## Desktop app (recommended if you just want to use it)
