@@ -186,9 +186,9 @@ The full architecture — the Electron shell, the `app://` protocol that bridges
 
 ## Android (experimental)
 
-The browser build can be wrapped as an Android app with Capacitor (project in `dashboard-react/android`). **The debug APK build has not been verified**: Gradle was never run here and the app has not been tested on a device or emulator, microphone capture included.
+The browser build can be wrapped as an Android app with Capacitor (project in `dashboard-react/android`). The debug APK builds (checked on Windows with JDK 21 and SDK platform 37), but the app has not been tested on a device or emulator, microphone capture included.
 
-Prerequisites: **Android Studio** (SDK 34+ and build-tools), the `ANDROID_HOME` environment variable pointing at the SDK, and Android Studio's bundled **JBR** (JDK 21) as the Gradle JDK. A system JDK 25 is too new for the Android Gradle plugin; point `JAVA_HOME` at the JBR (`<Android Studio>\jbr`).
+Prerequisites: a **JDK 21** (`JAVA_HOME`; JDK 25 is too new for the Android Gradle plugin) and the Android SDK (`ANDROID_HOME`) with `platform-tools`, `platforms;android-37.0` and `build-tools;37.0.0`, installed with Android Studio or the command-line `sdkmanager`.
 
 ```bash
 cd dashboard-react && npm install
