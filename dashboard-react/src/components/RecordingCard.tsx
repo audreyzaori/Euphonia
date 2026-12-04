@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { FiTrash2 } from "react-icons/fi";
 import type { Recording } from "../types";
 import { fmt } from "../zones";
 import { WaveformPlayer } from "./WaveformPlayer";
@@ -6,9 +7,13 @@ import { t } from "../i18n";
 
 export function RecordingCard({
   r,
+  selected,
+  onSelect,
   onDelete,
 }: {
   r: Recording;
+  selected?: boolean;
+  onSelect?: () => void;
   onDelete?: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
@@ -16,24 +21,39 @@ export function RecordingCard({
   return (
     <div className="rec">
       <div className="top">
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span className="num">{r.id}</span>
-          <span className="label-txt">{r.label}</span>
-        </div>
+        {onSelect ? (
+          <button
+            type="button"
+            className="rec-select"
+            onClick={onSelect}
+            aria-pressed={selected}
+            title={t("click to view this take above")}
+          >
+            <span className="num">{r.id}</span>
+            <span className="label-txt">{r.label}</span>
+          </button>
+        ) : (
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <span className="num">{r.id}</span>
+            <span className="label-txt">{r.label}</span>
+          </div>
+        )}
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <span className="date">
             {r.date} · {fmt(r.duration_s, "s")}
           </span>
           {onDelete && !confirming && (
             <button
+              type="button"
               className="rec-delete"
               title={t("delete this take")}
+              aria-label={t("delete this take")}
               onClick={(e) => {
                 e.stopPropagation();
                 setConfirming(true);
               }}
             >
-              🗑️
+              <FiTrash2 aria-hidden="true" />
             </button>
           )}
         </div>
@@ -45,6 +65,7 @@ export function RecordingCard({
             {r.audio ? t(" — you can download the audio below first if you want to keep it.") : "."}
           </span>
           <button
+            type="button"
             className="rec-confirm-yes"
             onClick={(e) => {
               e.stopPropagation();
@@ -54,6 +75,7 @@ export function RecordingCard({
             {t("yes, delete")}
           </button>
           <button
+            type="button"
             className="rec-confirm-no"
             onClick={(e) => {
               e.stopPropagation();

@@ -23,7 +23,7 @@ export function LessonPlayer(props: { lesson: Lesson; done: boolean; onToggleDon
   const [step, setStep] = useState(0);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [feel, setFeel] = useState<string | null>(null);
-  const [showMap, setShowMap] = useState(false);
+  const [showMap, setShowMap] = useState(true);
   const [drillState, setDrillState] = useState<DrillState | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);

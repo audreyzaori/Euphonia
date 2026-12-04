@@ -60,7 +60,7 @@ export function StatCard({
       aria-label={
         clickable ? t("Open {title} reference scale", { title }) : undefined
       }
-      title={clickable ? t("tap to see how you compare to real voices 🔍") : undefined}
+      title={clickable ? t("tap to see how you compare to real voices") : undefined}
     >
       {clickable && (
         <span className="stat-expand" aria-hidden="true">

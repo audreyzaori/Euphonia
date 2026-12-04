@@ -103,6 +103,7 @@ export function Progress({ refreshKey }: { refreshKey: number }) {
                   <span>{s.label}</span>
                   <span className="cap">{numbers(s)}</span>
                   <button
+                    type="button"
                     className="text-btn"
                     aria-label={t("Delete result from {when}", { when })}
                     onClick={() => act("one", () => vc.deleteSession(s.id))}
@@ -117,6 +118,7 @@ export function Progress({ refreshKey }: { refreshKey: number }) {
             <div role="group" aria-label={t("Confirm clearing history")} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
               <span>{t("Delete all {count} saved results? This can't be undone.", { count: list.length })}</span>
               <button
+                type="button"
                 className="text-btn"
                 onClick={() => {
                   setConfirming(false);
@@ -125,12 +127,12 @@ export function Progress({ refreshKey }: { refreshKey: number }) {
               >
                 {t("Yes, delete all")}
               </button>
-              <button className="text-btn" autoFocus onClick={() => setConfirming(false)}>
+              <button type="button" className="text-btn" onClick={() => setConfirming(false)}>
                 {t("Keep them")}
               </button>
             </div>
           ) : (
-            <button className="text-btn" onClick={() => setConfirming(true)}>
+            <button type="button" className="text-btn" onClick={() => setConfirming(true)}>
               {t("Clear all history")}
             </button>
           )}

@@ -60,7 +60,7 @@ export function LessonsView({ openId, busy }: { openId?: number; busy?: boolean 
               onClick={() => {
                 setOpen(next.id);
                 setShowDetail(true);
-                setShowMap(true);
+                setPlaying(true);
               }}
             >
               {t("Start this lesson")}
@@ -89,7 +89,7 @@ export function LessonsView({ openId, busy }: { openId?: number; busy?: boolean 
 
         {/* Right Column: Open Lesson Detail Panel */}
         <section className="lessons-detail-col" id="open-lesson-panel" aria-labelledby="open-lesson-heading" hidden={!showDetail}>
-          <button type="button" className="lesson-btn" onClick={() => setShowDetail(false)}>
+          <button type="button" className="lesson-btn lesson-back-btn" onClick={() => setShowDetail(false)}>
             {t("Back to all lessons")}
           </button>
           <div className="detail-header">

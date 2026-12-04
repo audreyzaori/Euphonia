@@ -10,7 +10,7 @@ export function ThemeToggle() {
   const dark = isDarkTheme(resolved);
   const label = dark ? t("switch to light theme") : t("switch to dark theme");
   return (
-    <button className="theme-toggle" onClick={toggle} title={label} aria-label={label}>
+    <button type="button" className="theme-toggle" onClick={toggle} title={label} aria-label={label}>
       {dark ? <FiSun /> : <FiMoon />}
     </button>
   );

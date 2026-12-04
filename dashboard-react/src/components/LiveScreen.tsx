@@ -221,7 +221,7 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
     <>
       {!hideIntro && <p className="cap">{t("Live listens without saving anything. Takes records a take for analysis.")}</p>}
       <div className="picker">
-        <button className="live-primary" onClick={listening ? stop : start} disabled={sim && !listening} aria-describedby={sim ? "live-sim-hint" : undefined}>
+        <button type="button" className="live-primary" onClick={listening ? stop : start} disabled={sim && !listening} aria-describedby={sim ? "live-sim-hint" : undefined}>
           {listening ? t("Stop") : t("Start listening")}
         </button>
         <button type="button" className={wizard ? "active" : ""} aria-pressed={wizard} onClick={() => setWizard((w) => !w)}>
@@ -238,7 +238,7 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
           </span>
         )}
       </div>
-      {(message || live.error) && <p className="cap">{message ?? live.error}</p>}
+      {(message || live.error) && <p className="cap" role="alert">{message ?? live.error}</p>}
       {wizard && (
         <CalibrationWizard
           reading={wizardReading}
@@ -265,7 +265,7 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
         <div>
           {sim && (
             <div style={{ textAlign: "right", marginBottom: 4 }}>
-              <span className="cap" style={{ padding: "2px 8px", borderRadius: 999, background: "var(--card)", border: "1px solid var(--border, currentColor)" }}>
+              <span className="cap" style={{ padding: "2px 8px", borderRadius: 999, background: "var(--card)", border: "1px solid var(--line-soft)" }}>
                 {t("Simulation")}
               </span>
             </div>

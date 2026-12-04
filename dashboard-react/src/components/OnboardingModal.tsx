@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { FiDownload, FiTrash2 } from "react-icons/fi";
 import { ThemePicker } from "./ThemePicker";
 import { InputDevicePicker } from "./InputDevicePicker";
 import { t } from "../i18n";
@@ -28,6 +29,22 @@ export function OnboardingModal({
   const [exporting, setExporting] = useState(false);
   const [exportPath, setExportPath] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    prevFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeBtnRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      prevFocusRef.current?.focus();
+    };
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -82,12 +99,20 @@ export function OnboardingModal({
   }
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true">
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="onboarding-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="modal onboarding">
-        <h2>{t("⚙️ Settings")}</h2>
+        <h2 id="onboarding-title">{t("Settings")}</h2>
         <ThemePicker />
         <InputDevicePicker />
-        <h3>{t("💗 Gemini key (optional)")}</h3>
+        <h3>{t("Gemini key (optional)")}</h3>
         <p>
           {t("Euphonia already writes a short insight for every take — no setup needed. Add a free Gemini key for a richer, more personalized version instead:")}
         </p>
@@ -108,42 +133,45 @@ export function OnboardingModal({
         </ol>
         <input
           type="password"
+          autoComplete="off"
+          spellCheck={false}
           aria-label={t("paste your API key here")}
           placeholder={t("paste your API key here")}
           value={key}
           onChange={(e) => setKey(e.target.value)}
           disabled={saving}
         />
-        {error && <p className="modal-error">{error}</p>}
+        {error && <p className="modal-error" role="alert">{error}</p>}
         <div className="modal-actions">
-          <button onClick={onClose}>{t("close")}</button>
-          <button onClick={save} disabled={saving || !key.trim()}>
+          <button type="button" ref={closeBtnRef} onClick={onClose}>{t("close")}</button>
+          <button type="button" onClick={save} disabled={saving || !key.trim()}>
             {saving ? t("saving…") : t("save key")}
           </button>
         </div>
 
         <div className="backup-zone">
           <p className="danger-zone-label">{t("back up")}</p>
-          <button className="backup-btn" onClick={exportBackup} disabled={exporting}>
-            {exporting ? t("saving…") : t("💾 export all recordings")}
+          <button type="button" className="backup-btn" onClick={exportBackup} disabled={exporting}>
+            <FiDownload aria-hidden="true" /> {exporting ? t("saving…") : t("export all recordings")}
           </button>
           {exportPath && <p className="backup-success">{t("saved to {path}", { path: exportPath })}</p>}
-          {exportError && <p className="modal-error">{exportError}</p>}
+          {exportError && <p className="modal-error" role="alert">{exportError}</p>}
         </div>
 
         <div className="danger-zone">
           <p className="danger-zone-label">{t("danger zone")}</p>
           {!deleteConfirming ? (
-            <button className="danger-btn" onClick={() => setDeleteConfirming(true)}>
-              {t("🗑️ delete all recordings")}
+            <button type="button" className="danger-btn" onClick={() => setDeleteConfirming(true)}>
+              <FiTrash2 aria-hidden="true" /> {t("delete all recordings")}
             </button>
           ) : (
             <div className="danger-confirm">
               <span>{t("delete every recording? this can't be undone — export a backup above first if you want to keep them.")}</span>
-              <button className="rec-confirm-yes" onClick={deleteAll} disabled={deleting}>
+              <button type="button" className="rec-confirm-yes" onClick={deleteAll} disabled={deleting}>
                 {deleting ? t("deleting…") : t("yes, delete everything")}
               </button>
               <button
+                type="button"
                 className="rec-confirm-no"
                 onClick={() => setDeleteConfirming(false)}
                 disabled={deleting}
@@ -152,7 +180,7 @@ export function OnboardingModal({
               </button>
             </div>
           )}
-          {deleteError && <p className="modal-error">{deleteError}</p>}
+          {deleteError && <p className="modal-error" role="alert">{deleteError}</p>}
         </div>
       </div>
     </div>

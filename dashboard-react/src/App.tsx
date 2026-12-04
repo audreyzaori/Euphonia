@@ -180,16 +180,18 @@ export function App() {
       {!isBrowserMode && <TitleBar />}
       {!isBrowserMode && <UpdateBanner />}
       <div className="shell">
+      <a className="skip-link" href="#main-content">{t("Skip to main content")}</a>
       <aside className="shell-nav">
-        <h1 className="shell-brand">
+        <div className="shell-brand">
           <EuphoniaIcon title="Euphonia" /> Euphonia
-        </h1>
+        </div>
         <AppTabs active={tab} onChange={goTab} locked={locked} />
         {isBrowserMode && <EngineStatusBadge />}
         <div className="shell-footer">
           <ThemeToggle />
           <LangToggle disabled={locked} />
           <button
+            type="button"
             className="settings-btn"
             onClick={() => setShowOnboarding(true)}
             title={t("Settings")}
@@ -199,15 +201,15 @@ export function App() {
           </button>
         </div>
       </aside>
-      <main className="shell-main">
+      <main className="shell-main" id="main-content" tabIndex={-1}>
       <header className="hero">
         <div className="hero-text">
-          <h2 className="page-title">{TAB_TITLE[tab]()}</h2>
+          <h1 className="page-title">{TAB_TITLE[tab]()}</h1>
           <p>{t("finding the sound that feels like you")}</p>
         </div>
-        {active && (
+        {active && (tab === "takes" || tab === "today") && (
           <div className="latest-banner">
-            💗 <b>#{active.id}</b> &middot; {active.label} &middot;{" "}
+            <b>#{active.id}</b> &middot; {active.label} &middot;{" "}
             <span style={{ color: "var(--ink-soft)" }}>{active.date}</span>
           </div>
         )}
@@ -267,7 +269,7 @@ export function App() {
               <BowIcon /> {isLatest ? t("Latest take") : t("Take #{id}", { id: active.id })}
             </h2>
             <p className="take-hint">
-              {t("🔍 tap any card with a colored bar to see how you compare to real voices")}
+              {t("tap any card with a colored bar to see how you compare to real voices")}
             </p>
             <div className="stat-grid">
               <StatCard
@@ -508,14 +510,13 @@ export function App() {
             </div>
           ) : (
             [...R].reverse().map((r) => (
-              <div
+              <RecordingCard
                 key={r.id}
-                onClick={() => setSelectedId(r.id)}
-                style={{ cursor: "pointer" }}
-                title={t("click to view this take above")}
-              >
-                <RecordingCard r={r} onDelete={() => handleDeleteRecording(r.id)} />
-              </div>
+                r={r}
+                selected={active?.id === r.id}
+                onSelect={() => setSelectedId(r.id)}
+                onDelete={() => handleDeleteRecording(r.id)}
+              />
             ))
           )}
         </div>
@@ -591,8 +592,8 @@ function TodayTab({ onOpenLesson, onListen, takes, latestLabel }: { onOpenLesson
         <h3>{lesson.title}</h3>
         <p>{lesson.summary.split(/(?<=\.)\s/)[0]}</p>
         <div className="today-actions">
-          <button className="today-btn" onClick={() => onOpenLesson(lesson.id)}>{t("Open lesson")}</button>
-          <button className="today-btn is-quiet" onClick={onListen}>{t("Go to Live")}</button>
+          <button type="button" className="today-btn" onClick={() => onOpenLesson(lesson.id)}>{t("Open lesson")}</button>
+          <button type="button" className="today-btn is-quiet" onClick={onListen}>{t("Go to Live")}</button>
         </div>
       </div>
       <div className="today-card today-ring">

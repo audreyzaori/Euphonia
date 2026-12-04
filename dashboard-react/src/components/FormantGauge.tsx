@@ -51,7 +51,7 @@ export function FormantGauge({
           : undefined
       }
       aria-label={clickable ? t("Open {name} resonance reference scale", { name }) : undefined}
-      title={clickable ? t("tap to see how you compare to real voices 🔍") : undefined}
+      title={clickable ? t("tap to see how you compare to real voices") : undefined}
     >
       <div className="fgauge-head">
         <span className="fname">
