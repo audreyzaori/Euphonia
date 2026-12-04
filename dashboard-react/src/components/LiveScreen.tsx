@@ -27,6 +27,7 @@ import { CalibrationWizard } from "./CalibrationWizard";
 import { DrillPanel } from "./DrillPanel";
 import { LiveMap } from "./LiveMap";
 import { PitchTrace } from "./PitchTrace";
+import { VocalBench } from "../iso/vocal/VocalBench";
 import { t } from "../i18n";
 
 const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -71,7 +72,7 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
   const [range, setRange] = useState<LiveRange>(savedRange);
   const [calibration, setCalibration] = useState<Calibration>(loadCalibration);
   const reduced = useReducedMotion();
-  const [view, setView] = useState<"map" | "time">("map");
+  const [view, setView] = useState<"map" | "time" | "body">("map");
   const trace = useRef(new Float32Array(TRACE_LEN).fill(NaN));
   const [wizard, setWizard] = useState(false);
   const autoTried = useRef(false);
@@ -260,6 +261,9 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
         <button type="button" className={view === "time" ? "active" : ""} aria-pressed={view === "time"} onClick={() => setView("time")}>
           {t("Over time")}
         </button>
+        <button type="button" className={view === "body" ? "active" : ""} aria-pressed={view === "body"} onClick={() => setView("body")}>
+          {t("Body")}
+        </button>
       </div>
       {view === "map" ? (
         <div>
@@ -272,8 +276,10 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
           )}
           <LiveMap hz={hz} x={x} range={range} goal={goal} xOnly={xOnly} reducedMotion={reduced} regions={calibration.edges !== null || sim} pitchZones={PITCH_ZONES} />
         </div>
-      ) : (
+      ) : view === "time" ? (
         <PitchTrace buffer={trace.current} range={range} goal={goal} listening={listening} reducedMotion={reduced} />
+      ) : (
+        <VocalBench hz={hz} x={x} levelDb={live.levelDb} range={range} active={(listening || sim) && !gated} xOnly={xOnly} />
       )}
       {view === "map" && x !== null && (x <= 0 || x >= 1) && (
         <p className="cap">{t("Your voice is past the edge of the map. Press Calibrate to fit it.")}</p>
@@ -323,6 +329,11 @@ export function LiveScreen(props: { goal?: MapGoal; xOnly?: boolean; hideIntro?:
           <TractDiagram only={tractView(x)} />
           <p className="cap"><strong>{t("brighter")}:</strong> {t("Smile slightly, tongue forward, larynx gently up.")}</p>
           <p className="cap"><strong>{t("darker")}:</strong> {t("Yawn a little, let the larynx drop, round your lips.")}</p>
+          {view !== "body" && (
+            <button type="button" className="lesson-btn" onClick={() => setView("body")} style={{ marginTop: 8 }}>
+              {t("Open live body view")}
+            </button>
+          )}
         </details>
       </div>
       <details className="live-options live-card">
