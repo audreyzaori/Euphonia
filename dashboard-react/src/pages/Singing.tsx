@@ -220,7 +220,7 @@ export function Singing({
       </div>
       {melodies.length === 0 && <p className="cap">{t("No melodies found.")}</p>}
       {notes.length > 0 && (
-        <p style={{ fontSize: 28, fontWeight: 600, lineHeight: 1.5, letterSpacing: 1 }}>
+        <p style={{ fontSize: "1.75rem", fontWeight: 600, lineHeight: 1.5, letterSpacing: 1 }}>
           {notes.map((n, i) => {
             const now = state === "recording" && elapsed >= n.start_s && elapsed < n.start_s + n.dur_s;
             return (
@@ -265,7 +265,7 @@ export function Singing({
           <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: 6 }}>
             {result.notes.map((n, i) => (
               <li key={i} style={{ display: "flex", gap: 12, alignItems: "baseline" }}>
-                <b style={{ fontSize: 20, width: 56 }}>{noteName(n.midi)}</b>
+                <b style={{ fontSize: "1.25rem", width: 56 }}>{noteName(n.midi)}</b>
                 <span
                   style={{
                     background: zoneColor(n.hit ? FEM : GROW, colors),

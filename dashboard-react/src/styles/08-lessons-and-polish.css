@@ -20,7 +20,7 @@
   background: var(--card);
   color: var(--ink-accent);
   font-weight: 600;
-  font-size: 14px;
+  font-size: 0.875rem;
   border-radius: 999px;
   padding: 6px 18px;
   box-shadow: var(--shadow);
@@ -39,13 +39,15 @@
   background: var(--card);
   color: var(--ink-accent);
   font-weight: 600;
-  font-size: 14px;
+  font-size: 0.875rem;
   border-radius: 999px;
   padding: 6px 18px;
   box-shadow: var(--shadow);
 }
-.text-btn:hover:not(:disabled) {
-  background: rgba(var(--overlay-rgb), 0.6);
+@media (hover: hover) {
+  .text-btn:hover:not(:disabled) {
+    background: rgba(var(--overlay-rgb), 0.6);
+  }
 }
 .text-btn:disabled {
   background: var(--control-disabled);
@@ -124,7 +126,7 @@ input[type="number"]:disabled {
   min-width: 0;
 }
 .next-up-tag {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -132,13 +134,13 @@ input[type="number"]:disabled {
 }
 .next-up-hero-title {
   margin: 0;
-  font-size: 30px;
+  font-size: 1.875rem;
   line-height: 1.2;
   color: var(--ink-heading);
 }
 .next-up-hero-desc {
   margin: 0;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.5;
   color: var(--ink-soft);
 }
@@ -175,13 +177,13 @@ input[type="number"]:disabled {
   flex-direction: column;
   gap: 16px;
 }
-@media (min-width: 861px) {
+@media (min-width: 53.8125em) {
   .lessons-detail-col {
     position: sticky;
     top: 24px;
   }
 }
-@media (max-width: 860px) {
+@media (max-width: 53.75em) {
   .lessons-two-pane {
     flex-direction: column;
   }
@@ -192,7 +194,7 @@ input[type="number"]:disabled {
   gap: 4px;
 }
 .detail-tag {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -200,7 +202,7 @@ input[type="number"]:disabled {
 }
 .detail-title {
   margin: 0;
-  font-size: 26px;
+  font-size: 1.625rem;
   color: var(--ink-heading);
 }
 .lesson-steps-list {
@@ -226,7 +228,7 @@ input[type="number"]:disabled {
   font-weight: 700;
   display: grid;
   place-items: center;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .lesson-step-num.outlined {
   background: transparent;
@@ -234,7 +236,7 @@ input[type="number"]:disabled {
   color: var(--ink-soft);
 }
 .lesson-step-text {
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.5;
   color: var(--ink);
   font-weight: 600;
@@ -250,7 +252,7 @@ input[type="number"]:disabled {
   gap: 10px;
   align-items: center;
   min-height: 44px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--ink);
   cursor: pointer;
 }

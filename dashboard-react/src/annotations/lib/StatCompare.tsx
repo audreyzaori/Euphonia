@@ -41,17 +41,17 @@ export function StatCompare({
         gap: "2px 14px",
         alignItems: "center",
         margin: "12px 0 4px",
-        fontSize: 13,
+        fontSize: "0.8125rem",
       }}
     >
-      <div style={{ fontWeight: 600, color: "var(--ink-soft)", fontSize: 11.5 }} />
-      <div style={{ fontWeight: 700, textAlign: "right", fontSize: 11.5 }}>{aTitle}</div>
+      <div style={{ fontWeight: 600, color: "var(--ink-soft)", fontSize: "0.75rem" }} />
+      <div style={{ fontWeight: 700, textAlign: "right", fontSize: "0.75rem" }}>{aTitle}</div>
       <div style={{ width: 18 }} />
       <div
         style={{
           fontWeight: 600,
           textAlign: "right",
-          fontSize: 11.5,
+          fontSize: "0.75rem",
           color: "var(--ink-soft)",
         }}
       >

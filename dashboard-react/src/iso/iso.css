@@ -82,13 +82,13 @@
 .iso-figure{margin:32px 0 36px}
 .iso-plate{position:relative;padding:52px 24px;border-radius:0;background:var(--anatomy-card);box-shadow:0 0 0 1px var(--anatomy-mid);--anatomy-paper:var(--anatomy-card)}
 .iso-plate-corners{position:absolute;inset:18px 20px;pointer-events:none}
-.iso-plate-corner{position:absolute;color:var(--anatomy-muted);font-family:var(--anatomy-mono);font-size:10.5px;line-height:1;letter-spacing:.04em;white-space:nowrap}
+.iso-plate-corner{position:absolute;color:var(--anatomy-muted);font-family:var(--anatomy-mono);font-size:0.6562rem;line-height:1;letter-spacing:.04em;white-space:nowrap}
 .iso-plate-corner[data-corner="fig"]{top:0;left:0;color:var(--anatomy-text)}
 .iso-plate-corner[data-corner="title"]{top:0;right:0;text-transform:uppercase;letter-spacing:.1em}
 .iso-plate-corner[data-corner="hint"]{bottom:0;left:0;text-transform:uppercase;letter-spacing:.1em}
 .iso-plate-corner[data-corner="readout"]{right:0;bottom:0;color:var(--anatomy-text);font-variant-numeric:tabular-nums}
 .iso-plate .iso-svg{margin:0 auto}
-.iso-legend{display:grid;gap:8px;margin-top:12px;color:var(--anatomy-muted);font-size:13px;line-height:1.55}
+.iso-legend{display:grid;gap:8px;margin-top:12px;color:var(--anatomy-muted);font-size:0.8125rem;line-height:1.55}
 .iso-keys{display:flex;flex-wrap:wrap;gap:6px 18px}
 .iso-key{display:inline-flex;align-items:center;gap:7px}
 .iso-swatch{width:16px;height:10px;flex:none;overflow:visible}
@@ -102,7 +102,7 @@
 .iso-swatch[data-mark="green"] path{stroke:var(--anatomy-green)}
 .iso-swatch[data-mark="blue"] path{stroke:var(--anatomy-blue)}
 .iso-swatch-crease{stroke:var(--anatomy-lo)!important}
-@media (max-width:560px){.iso-plate{padding:48px 12px 70px}.iso-plate-corner[data-corner="hint"]{bottom:18px}}
+@media (max-width:35em){.iso-plate{padding:48px 12px 70px}.iso-plate-corner[data-corner="hint"]{bottom:18px}}
 @media (prefers-reduced-motion:reduce){.iso-line[data-flow],.iso-dots circle[data-pulse]{animation:none}}
 
 /* ---- Euphonia theme bridge (works across all 8 light/dark themes) ---- */
@@ -139,7 +139,7 @@
 .euphonia-iso .iso-stage:active{cursor:grabbing}
 .euphonia-iso .iso-stage:focus-visible{outline:2px solid var(--ink-accent);outline-offset:4px}
 .euphonia-iso .iso-plate-corner[data-corner="readout"]{color:var(--ink-accent);font-weight:600}
-@media (max-width:560px){.euphonia-iso .iso-plate{padding:44px 10px 62px}}
+@media (max-width:35em){.euphonia-iso .iso-plate{padding:44px 10px 62px}}
 
 /* ---- Dual-panel anatomical vocal tract & laryngoscopy styles ---- */
 .euphonia-iso .anat-tissue{
@@ -263,7 +263,7 @@
 }
 .euphonia-iso .anat-label{
   font-family:inherit;
-  font-size:10px;
+  font-size:0.625rem;
   font-weight:600;
   fill:var(--anatomy-muted);
   letter-spacing:.03em;
@@ -271,7 +271,7 @@
 }
 .euphonia-iso .anat-sublabel{
   font-family:inherit;
-  font-size:8.5px;
+  font-size:0.5312rem;
   font-weight:500;
   fill:var(--anatomy-muted);
   letter-spacing:.04em;
@@ -279,7 +279,7 @@
 }
 .euphonia-iso .anat-state-text{
   font-family:inherit;
-  font-size:9.5px;
+  font-size:0.5938rem;
   font-weight:600;
   fill:var(--ink-accent);
   letter-spacing:.02em;

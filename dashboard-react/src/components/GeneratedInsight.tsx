@@ -87,7 +87,7 @@ export function GeneratedInsight({ recording }: { recording: Recording }) {
         <p>{insight.summary}</p>
         <Drill title={t("Try this")}>{insight.tip}</Drill>
         {canUpgrade && (
-          <p style={{ marginTop: 12, fontSize: 12.5 }}>
+          <p style={{ marginTop: 12, fontSize: "0.7813rem" }}>
             <button onClick={upgrade} disabled={upgrading}>
               {upgrading ? t("writing…") : t("✨ upgrade to an AI-written insight")}
             </button>

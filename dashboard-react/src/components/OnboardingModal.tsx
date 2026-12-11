@@ -150,7 +150,7 @@ export function OnboardingModal({
         </div>
 
         <div className="backup-zone">
-          <p className="danger-zone-label">{t("back up")}</p>
+          <p className="danger-zone-label">{t("Back up")}</p>
           <button type="button" className="backup-btn" onClick={exportBackup} disabled={exporting}>
             <FiDownload aria-hidden="true" /> {exporting ? t("saving…") : t("export all recordings")}
           </button>
@@ -159,7 +159,7 @@ export function OnboardingModal({
         </div>
 
         <div className="danger-zone">
-          <p className="danger-zone-label">{t("danger zone")}</p>
+          <p className="danger-zone-label">{t("Danger zone")}</p>
           {!deleteConfirming ? (
             <button type="button" className="danger-btn" onClick={() => setDeleteConfirming(true)}>
               <FiTrash2 aria-hidden="true" /> {t("delete all recordings")}
