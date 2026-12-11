@@ -388,7 +388,7 @@ export function App() {
           <section>
             <h2 className="section-title">
               <SparkleIcon /> {t("Resonance")}{" "}
-              <span style={{ fontSize: 12, fontWeight: 400, color: "var(--ink-soft)" }}>
+              <span style={{ fontSize: "0.75rem", fontWeight: 400, color: "var(--ink-soft)" }}>
                 {t('· the "size" your voice sounds, separate from pitch')}
               </span>
             </h2>
@@ -401,7 +401,7 @@ export function App() {
           <section>
             <h2 className="section-title">
               <ContourIcon /> {t("Register & phrasing")}{" "}
-              <span style={{ fontSize: 12, fontWeight: 400, color: "var(--ink-soft)" }}>
+              <span style={{ fontSize: "0.75rem", fontWeight: 400, color: "var(--ink-soft)" }}>
                 {t("· where your voice holds vs. falls out of register")}
               </span>
             </h2>
@@ -414,7 +414,7 @@ export function App() {
           <section>
             <h2 className="section-title">
               <InsightIcon /> {t("Insights for this take")}{" "}
-              <span style={{ fontSize: 12, fontWeight: 400, color: "var(--ink-soft)" }}>
+              <span style={{ fontSize: "0.75rem", fontWeight: 400, color: "var(--ink-soft)" }}>
                 {t("· custom analysis of what to work on next")}
               </span>
             </h2>

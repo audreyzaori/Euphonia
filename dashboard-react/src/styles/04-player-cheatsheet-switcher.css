@@ -9,9 +9,11 @@
   border-radius: 16px;
   transition: box-shadow 0.18s ease, background 0.18s ease;
 }
-.player:hover {
-  background: var(--bg-base);
-  box-shadow: 0 6px 18px rgba(var(--shadow-rgb), 0.16);
+@media (hover: hover) {
+  .player:hover {
+    background: var(--bg-base);
+    box-shadow: 0 6px 18px rgba(var(--shadow-rgb), 0.16);
+  }
 }
 .player .wave {
   cursor: pointer;
@@ -31,8 +33,10 @@
   justify-content: center;
   transition: transform 0.12s ease;
 }
-.player .play:hover {
-  transform: scale(1.06);
+@media (hover: hover) {
+  .player .play:hover {
+    transform: scale(1.06);
+  }
 }
 .player .play:active {
   transform: scale(0.95);
@@ -43,7 +47,7 @@
 }
 .player .time {
   flex: 0 0 auto;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -62,7 +66,7 @@
   accent-color: var(--accent);
   cursor: pointer;
 }
-@media (max-width: 520px) {
+@media (max-width: 32.5em) {
   .player .vol {
     display: none;
   }
@@ -81,10 +85,12 @@
   text-decoration: none;
   transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
 }
-.player .dl:hover {
-  background: var(--card);
-  border-color: var(--accent);
-  transform: translateY(1px);
+@media (hover: hover) {
+  .player .dl:hover {
+    background: var(--card);
+    border-color: var(--accent);
+    transform: translateY(1px);
+  }
 }
 .player .dl:active {
   transform: scale(0.94);
@@ -102,7 +108,7 @@ details.cheat {
 details.cheat summary {
   cursor: pointer;
   list-style: none;
-  font-size: 18px;
+  font-size: 1.125rem;
   color: var(--ink-heading);
   padding: 12px 0;
   font-weight: 700;
@@ -114,7 +120,7 @@ details.cheat summary::-webkit-details-marker {
 details.cheat summary::after {
   content: " ▾";
   color: var(--ink-soft);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 details.cheat[open] summary::after {
   content: " ▴";
@@ -132,7 +138,7 @@ details.cheat[open] summary::after {
 }
 .gloss-item h4 {
   margin: 0 0 4px;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink-strong);
   display: flex;
   gap: 6px;
@@ -140,11 +146,11 @@ details.cheat[open] summary::after {
 }
 .gloss-item p {
   margin: 0 0 6px;
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   color: var(--ink);
 }
 .gloss-item .guide {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--ink-strong);
   background: var(--card);
   border-radius: 10px;
@@ -152,12 +158,12 @@ details.cheat[open] summary::after {
   margin-bottom: 6px;
 }
 .gloss-item .tip {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--ink-soft);
 }
 .gloss-note {
   grid-column: 1 / -1;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--ink-soft);
   font-style: italic;
   background: var(--card-2);
@@ -172,7 +178,7 @@ details.cheat[open] summary::after {
 footer {
   text-align: center;
   color: var(--ink-soft);
-  font-size: 12px;
+  font-size: 0.75rem;
   margin-top: 50px;
 }
 a.legend-link {
@@ -188,7 +194,7 @@ a.legend-link {
   margin: 4px 0 8px;
 }
 .picker .picker-label {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--ink-soft);
   margin-right: 2px;
 }
@@ -200,12 +206,14 @@ a.legend-link {
   color: var(--ink-soft);
   border-radius: 999px;
   padding: 7px 14px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   box-shadow: var(--shadow);
   transition: color 0.15s, background 0.15s;
 }
-.picker button:hover {
-  color: var(--ink-accent);
+@media (hover: hover) {
+  .picker button:hover {
+    color: var(--ink-accent);
+  }
 }
 .picker button.active {
   background: linear-gradient(135deg, var(--bg-glow-1), var(--bg-glow-2));

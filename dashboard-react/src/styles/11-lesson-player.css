@@ -22,5 +22,20 @@
 .lplayer-progress::-webkit-progress-bar { background: var(--line-soft); }
 .lplayer-progress::-webkit-progress-value { background: var(--accent); border-radius: 999px; }
 .lplayer-progress::-moz-progress-bar { background: var(--accent); }
-.lplayer-bar .lesson-btn { font-size: 20px; line-height: 1; padding: 0; }
+.lplayer-bar .lesson-btn { font-size: 1.25rem; line-height: 1; padding: 0; }
 .lplayer-nav { padding-top: 8px; }
+
+/* Increase Contrast / Reduce Transparency: glass becomes a solid surface (qw-glass-kit rule 2) */
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  .latest-banner,
+  .record-panel input[type="text"] {
+    background: var(--card);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* the phone header is sticky, so anchored jumps land below it (qw-glass-kit rule 7) */
+@media (max-width: 61.1875em) {
+  html { scroll-padding-top: 8rem; }
+}
