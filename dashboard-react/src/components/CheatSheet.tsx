@@ -17,7 +17,7 @@ export function CheatSheet() {
       </summary>
       <div className="gloss">
         <div className="gloss-item">
-          <h4>{t("🎵 Pitch (avg F0)")}</h4>
+          <h4>{t("Pitch (avg F0)")}</h4>
           <p>
             {t("The average highness of your voice — the single biggest cue people hear.")}
           </p>
